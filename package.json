@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "description": "YMT Group internal PWA: lead research, CRM pipeline and client service hub (MVP).",
   "workspaces": [
+    "supabase",
+    "tools/*",
     "server",
     "client"
   ],

@@ -1,0 +1,15 @@
+{
+  "name": "@ymt/import-legacy",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "One-time copy of the old app's SQLite file into the new schema. Writes a SQL file; sends nothing anywhere.",
+  "scripts": {
+    "dry-run": "node --disable-warning=ExperimentalWarning src/dryRun.ts",
+    "build-sql": "node --disable-warning=ExperimentalWarning src/cli.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test tests/"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0"
+  }
+}

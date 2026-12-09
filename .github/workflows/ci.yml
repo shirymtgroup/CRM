@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [rewrite]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Schema and access rules on an in-process Postgres: fails if any table has no policies,
+      # if a signed-out request can read, or if an agent can do more than add and propose.
+      - name: Database schema and access rules
+        run: npm test -w supabase
+      - name: Legacy import
+        run: npm test -w tools/import-legacy
+      - name: Old app (until the rewrite replaces it)
+        run: npm test
