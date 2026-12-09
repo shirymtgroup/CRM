@@ -7,7 +7,7 @@
   "scripts": {
     "dry-run": "node --disable-warning=ExperimentalWarning src/dryRun.ts",
     "build-sql": "node --disable-warning=ExperimentalWarning src/cli.ts",
-    "test": "node --disable-warning=ExperimentalWarning --test tests/"
+    "test": "node --disable-warning=ExperimentalWarning --test \"tests/*.test.mjs\""
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0"

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YMT CRM – sign-in test</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; color: #1d2433; }
+    h1 { font-size: 1.4rem; }
+    button { font: inherit; padding: .6rem 1.1rem; border-radius: .5rem; border: 1px solid #1d2433; background: #1d2433; color: #fff; cursor: pointer; }
+    button.secondary { background: #fff; color: #1d2433; }
+    table { border-collapse: collapse; margin-top: 1rem; width: 100%; }
+    td, th { text-align: start; padding: .4rem .6rem; border-bottom: 1px solid #dde1ea; }
+    .ok { color: #116633; } .bad { color: #a3261d; }
+    #status { margin: 1rem 0; padding: .8rem 1rem; border-radius: .5rem; background: #f1f3f8; }
+  </style>
+</head>
+<body>
+  <h1>YMT CRM – sign-in test</h1>
+  <p>A throwaway page: it proves that Google sign-in works and that only allow-listed people see data.</p>
+  <div id="status">Loading…</div>
+  <button id="signin" hidden>Sign in with Google</button>
+  <button id="signout" class="secondary" hidden>Sign out</button>
+  <table id="results" hidden>
+    <thead><tr><th>Check</th><th>Result</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const status = document.getElementById('status');
+    const signin = document.getElementById('signin');
+    const signout = document.getElementById('signout');
+    const results = document.getElementById('results');
+    const body = results.querySelector('tbody');
+
+    const config = await (await fetch('/config.json')).json();
+    const supabase = createClient(config.url, config.key);
+
+    const row = (label, text, good) => {
+      const tr = body.insertRow();
+      tr.insertCell().textContent = label;
+      const cell = tr.insertCell();
+      cell.textContent = text;
+      cell.className = good ? 'ok' : 'bad';
+    };
+
+    async function countOf(table) {
+      const { count, error } = await supabase.from(table).select('*', { count: 'exact', head: true });
+      return error ? (error.code ? `refused (${error.code})` : 'refused') : String(count);
+    }
+
+    async function show() {
+      body.replaceChildren();
+      // A refused sign-in comes back as an error in the address, not as a session.
+      const params = new URLSearchParams(location.search + '&' + location.hash.slice(1));
+      const refused = params.get('error_description');
+      const { data: { session } } = await supabase.auth.getSession();
+      results.hidden = false;
+
+      if (!session) {
+        status.textContent = refused ? `Sign-in was refused: ${refused}` : 'You are signed out.';
+        signin.hidden = false;
+        signout.hidden = true;
+        const companies = await countOf('companies');
+        row('Companies visible while signed out', companies, companies.startsWith('refused'));
+        return;
+      }
+
+      status.textContent = `Signed in as ${session.user.email}`;
+      signin.hidden = true;
+      signout.hidden = false;
+      const { data: profile } = await supabase.from('profiles').select('display_name, email').eq('id', session.user.id).maybeSingle();
+      row('Your place on the allow-list', profile ? `${profile.display_name} (${profile.email})` : 'not found', Boolean(profile));
+      for (const [table, expected] of [['companies', 35], ['contacts', 18], ['lead_cards', 35], ['deals', 30], ['drafts', 13]]) {
+        const found = await countOf(table);
+        row(`${table} you can read (expected ${expected})`, found, found === String(expected));
+      }
+    }
+
+    signin.onclick = () => supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } });
+    signout.onclick = async () => { await supabase.auth.signOut(); history.replaceState(null, '', '/'); show(); };
+    supabase.auth.onAuthStateChange((event) => { if (event === 'SIGNED_IN') show(); });
+    show();
+  </script>
+</body>
+</html>

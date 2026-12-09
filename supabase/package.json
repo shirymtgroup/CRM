@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Database schema, access rules and their tests (run on an in-process Postgres, no Docker needed).",
   "scripts": {
-    "test": "node --test tests/"
+    "test": "node --test \"tests/*.test.mjs\""
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0"

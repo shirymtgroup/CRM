@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "signin-test",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/signin-test/server.mjs"],
+      "port": 5173
+    }
+  ]
+}
