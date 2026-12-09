@@ -8,3 +8,6 @@ data/
 *.db-shm
 .env
 agent-test-results.json
+
+# test coverage reports
+coverage/

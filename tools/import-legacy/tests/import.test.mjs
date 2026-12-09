@@ -18,7 +18,7 @@ function oldDatabase() {
   old.exec(`
     insert into users (id, username, display_name, password_hash, role) values (1, 'dana', 'Dana', 'x', 'admin');
     insert into settings (key, value) values ('company_name', 'YMT'), ('ai_tasks', '{}'), ('view_mode', 'focus');
-    insert into workflows (id, name_he, name_en, stages) values (1, 'א', 'A', '["lead","meeting"]');
+    insert into workflows (id, name_he, name_en, stages) values (1, 'א', 'A', '["research","meeting"]');
     insert into services (code, line, name_en, name_he, status, sort) values ('IL-1', 'IL', 'One', 'אחת', 'ready', 1);
     insert into companies (id, name, industry, is_client, customer_types, outreach_owner_id) values (7, 'O''Brien Foods', 'Food', 1, '["b2b"]', 1);
     insert into contacts (id, company_id, full_name, department, whatsapp_consent) values (3, 7, 'Noa', 'sales', 1);
@@ -26,14 +26,14 @@ function oldDatabase() {
     insert into mandate_versions (id, mandate_id, version, target_countries, need_types, accept_rule, false_positives, proposed_service, change_note, created_by)
       values (5, 2, 1, '["India"]', '["sourcing"]', 'rule', '[]', 'svc', 'first', 1);
     update mandates set current_version_id = 5 where id = 2;
-    insert into research_runs (id, mandate_id, mandate_version_id, trigger, requested_by, batch_size, status) values (4, 2, 5, 'manual', 1, 10, 'done'), (6, 2, 5, 'manual', 1, 10, 'queued');
+    insert into research_runs (id, mandate_id, mandate_version_id, trigger, requested_by, batch_size, status) values (4, 2, 5, 'manual', 1, 5, 'done'), (6, 2, 5, 'manual', 1, 10, 'queued');
     insert into sources (id, url, kind, published_on) values (9, 'https://example.com/a', 'web', '2026-11-01');
     insert into opportunities (id, company_id, mandate_id, mandate_version_id, run_id, owner_id, relationship_role, target_country, need_type,
       business_need, evidence_source_id, evidence_date, evidence_quote, trigger_live, status, decided_by, decided_at)
       values (11, 7, 2, 5, 4, 1, 'client', 'India', 'sourcing', 'need', 9, '2026-11-01', 'quote', 1, 'accepted', 1, '2026-11-02T10:00:00.000Z');
     insert into run_drops (run_id, company_name, reason) values (4, 'Gone', 'ymt_blocked');
     insert into blocked_companies (name, name_key, blocked_by) values ('Bad', 'bad', 1);
-    insert into deals (id, company_id, workflow_id, title, stage, owner_id, deal_model, opportunity_id) values (8, 7, 1, 'Deal', 'lead', 1, 'retainer', 11);
+    insert into deals (id, company_id, workflow_id, title, stage, owner_id, deal_model, opportunity_id) values (8, 7, 1, 'Deal', 'research', 1, 'retainer', 11);
     insert into approvals (id, kind, opportunity_id, company_id, contact_id, language, content, status, created_by, sent_by, sent_at)
       values (2, 'first_approach', 11, 7, 3, 'en', 'Hello', 'sent', 1, 1, '2026-11-03T09:00:00.000Z'),
              (3, 'company_brief', null, 7, null, 'en', 'Brief', 'pending', 1, null, null);

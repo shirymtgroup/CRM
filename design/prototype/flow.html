@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>YMT</title><link rel="stylesheet" href="assets/proto.css">
+<style>
+  .peek-next { margin: -16px -16px 0; padding: 16px; border-bottom: 1px solid var(--line); background: var(--sunken); }
+  @media (max-width: 767px) { .cell-main .avatar { display: none; } }
+</style></head>
+<body><div id="app"></div>
+<script src="assets/icons.js"></script><script src="assets/data.js"></script>
+<script>
+const stepBadge = (c) => `<span class="badge ${c.won ? 'success' : stepTone[c.step]}">${c.won ? T('לקוח', 'Won') : stepLabel(c.step)}</span>`;
+const row = (c, i) => `<tr data-act="open" data-target="peek" ${i === 3 ? 'aria-selected="true"' : ''} tabindex="0">
+  <td><div class="cell-main"><span class="avatar md co">${initials(T(...c.co))}</span><div class="grow"><b class="truncate">${T(...c.co)}</b><small class="truncate">${T(...c.sector)} · ${T(...c.market)}</small></div></div></td>
+  <td><span class="next-cell ${c.you ? 'you' : 'wait'}">${icon(c.ai, 15)}<span>${T(...c.act)}</span></span><span class="p-sub ${c.over ? 'due over' : ''}">${T(...c.date)}</span></td>
+  <td class="p-hide num"><span class="due ${c.over ? 'over' : ''}">${c.over ? icon('circle-alert', 13) + ' ' : ''}${T(...c.date)}</span></td>
+  <td class="p-hide">${T(...c.person)}</td>
+  <td class="p-hide subtle">${T(...c.last)}</td>
+  <td class="p-hide"><span class="row" style="gap:6px"><span class="tier ${c.tier}">${c.tier}</span><span class="num">${c.score}</span></span></td>
+  <td class="p-hide" style="width:1%"><div class="row-actions"><button class="btn sm icon ghost" title="${T('קביעת תאריך', 'Set date')}">${icon('calendar-plus', 15)}</button><button class="btn sm icon ghost" title="${T('עוד', 'More')}">${icon('ellipsis', 15)}</button></div></td></tr>`;
+const table = () => {
+  const groups = STEPS.map((s) => [s, CARDS.filter((c) => c.step === s.id)]).filter(([, list]) => list.length);
+  let i = 0;
+  return `<table class="table"><thead><tr>
+    <th><button class="sort">${T('חברה', 'Company')}</button></th><th>${T('הצעד הבא', 'Next step')}</th>
+    <th class="p-hide"><button class="sort">${T('תאריך', 'Due')}${icon('arrow-up', 12)}</button></th><th class="p-hide">${T('איש קשר', 'Contact')}</th><th class="p-hide">${T('פעולה אחרונה', 'Last activity')}</th><th class="p-hide"><button class="sort">${T('ציון', 'Score')}</button></th><th class="p-hide"></th></tr></thead>
+    <tbody>${groups.map(([s, list]) => `<tr class="group"><td colspan="7"><span class="row">${icon('chevron-down', 13)}${icon(s.icon, 14)}${T(...s.label)}<span class="count">${list.length}</span>${list.some((c) => c.you) ? `<span class="subtle" style="font-weight:500;color:var(--signal-fg)">· ${list.filter((c) => c.you).length} ${T('מחכים לך', 'need you')}</span>` : ''}</span></td></tr>${list.map((c) => row(c, i++)).join('')}`).join('')}</tbody></table>`;
+};
+const board = () => `<div class="board">${STEPS.map((s) => { const list = CARDS.filter((c) => c.step === s.id); return `
+  <section class="column ${list.length ? '' : 'empty'}"><header>${icon(s.icon, 15)}<div class="grow">${T(...s.label)}</div><span class="count">${list.length}</span></header>
+  ${list.length ? list.map((c) => `<a class="kcard ${c.you ? 'you' : ''}" href="${link('lead-card.html')}"><div class="row"><b class="grow truncate">${T(...c.co)}</b><span class="tier ${c.tier}">${c.tier}</span></div><small>${T(...c.market)} · ${c.days} ${T('ימים בשלב', 'days here')}</small><div class="act">${icon(c.ai, 14)}<span class="grow truncate">${T(...c.act)}</span><span class="num ${c.over ? 'due over' : ''}">${T(...c.date)}</span></div></a>`).join('') : `<div class="none">${T('אין כרגע', 'Nothing here')}</div>`}</section>`; }).join('')}</div>`;
+window.PAGE = {
+  nav: 'flow', title: ['תהליך לידים', 'Lead flow'], state: { view: 'table' },
+  titleExtra: () => `<span class="count" style="margin-inline-start:4px">12</span>`,
+  actions: () => `<button class="btn ghost icon" title="${T('ייבוא / ייצוא', 'Import / export')}">${icon('ellipsis', 16)}</button><button class="btn primary">${icon('plus', 15)}${T('הוספת חברה', 'Add company')}</button>`,
+  sub: () => `<div class="filterbar">
+    <label class="search">${icon('search', 15)}<input class="input" placeholder="${T('חיפוש חברה או איש קשר', 'Search company or contact')}"></label>
+    <button class="chip on">${icon('zap', 13)}${T('מחכה לי', 'Needs me')}<b class="num">7</b></button>
+    <button class="chip">${icon('circle-alert', 13)}${T('באיחור', 'Overdue')}<b class="num">2</b></button>
+    <button class="chip">${icon('plus', 13)}${T('שוק', 'Market')}</button><button class="chip not-phone">${icon('plus', 13)}${T('תבנית', 'Template')}</button>
+    <span class="grow"></span>
+    <div class="seg" role="group" aria-label="${T('תצוגה', 'View')}"><button data-act="set" data-key="view" data-val="table" aria-pressed="${PAGE.state.view === 'table'}">${icon('list', 14)}${T('טבלה', 'Table')}</button><button data-act="set" data-key="view" data-val="board" aria-pressed="${PAGE.state.view === 'board'}">${icon('square-kanban', 14)}${T('לוח', 'Board')}</button></div></div>`,
+  body: () => PAGE.state.view === 'board' ? board() : `<div class="page-body flush">${table()}</div>`,
+  overlay: () => `<aside class="panel ${PAGE.state.peek ? 'open' : ''}" id="peek" aria-label="${T('תצוגה מהירה', 'Quick view')}">
+    <header><span class="avatar md co">${initials(T('סולאריס אנרגיה', 'Solaris Energy'))}</span><h2 class="truncate">${T('סולאריס אנרגיה', 'Solaris Energy')}</h2><a class="btn sm" href="${link('lead-card.html')}">${T('פתיחת הכרטיס', 'Open card')}<span class="kbd">↵</span></a><button class="btn ghost icon sm" data-act="close" aria-label="${T('סגירה', 'Close')}">${icon('x', 16)}</button></header>
+    <div class="pbody">
+      <div class="peek-next stack" style="gap:10px"><span class="eyebrow">${T('הצעד הבא · שלב 3 מתוך 8', 'Next step · step 3 of 8')}</span>
+        <div class="row"><span class="ico you">${icon('send', 16)}</span><div class="grow"><b style="font-size:15px">${T('לאשר ולשלוח את ההודעה', 'Approve & send the message')}</b><div class="subtle" style="font-size:12px">${T('טיוטה מהסוכן ליואב כהן, סמנכ"ל פיתוח עסקי', 'Agent draft to Yoav Cohen, VP Business Development')}</div></div></div>
+        <a class="btn primary block" href="${link('drafts.html')}">${T('פתיחת הטיוטה', 'Open the draft')}</a></div>
+      <dl class="props"><dt>${T('שלב', 'Step')}</dt><dd><span class="badge signal">${T('הודעה ראשונה', 'First message')}</span></dd><dt>${T('תאריך', 'Due')}</dt><dd class="edit">${T('היום', 'Today')}</dd><dt>${T('שוק יעד', 'Target market')}</dt><dd>${T('הודו', 'India')}</dd><dt>${T('ציון', 'Score')}</dt><dd><span class="row" style="gap:6px"><span class="tier A">A</span>83</span></dd><dt>${T('עסקה', 'Deal')}</dt><dd><a style="color:var(--link)" href="${link('deal.html')}">${T('כניסה להודו · מחקר', 'India entry · Research')}</a></dd><dt>${T('אחראי', 'Owner')}</dt><dd>${T('שיר מזרחי', 'Shir Mizrahi')}</dd></dl>
+      <div><div class="sec-head"><h3 class="sec-title">${T('למה הליד הזה', 'Why this lead')}</h3></div><p class="quote">${T('"אנחנו מחפשים מפיץ מקומי למערכות האגירה שלנו בהודו לקראת 2027"', '“We are looking for a local distributor for our storage systems in India ahead of 2027”')}</p><div class="row" style="margin-top:8px"><span class="src">${icon('external-link', 12)}solaris-energy.example/news</span><span class="badge success">${T('ציטוט אומת', 'Quote confirmed')}</span></div></div>
+      <div><div class="sec-head"><h3 class="sec-title">${T('פעילות אחרונה', 'Recent activity')}</h3></div><ol class="timeline"><li><span class="ico agent">${icon('sparkles', 14)}</span><div class="body"><b>${T('הסוכן של שיר כתב טיוטה', 'Shir’s agent wrote a draft')}</b><p>${T('פנייה ראשונה · מייל · עברית', 'First approach · email · Hebrew')}</p></div><time>${T('אתמול', 'Yesterday')}</time></li><li><span class="ico">${icon('check', 14)}</span><div class="body"><b>${T('הכרטיס אושר', 'Card accepted')}</b><p>${T('נפתחה עסקה "כניסה להודו"', 'Deal “India entry” opened')}</p></div><time>7.12</time></li></ol></div>
+    </div></aside>`,
+};
+</script><script src="assets/proto.js"></script></body></html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>YMT</title><link rel="stylesheet" href="assets/proto.css">
+<style>
+  .crit { border: 1px solid var(--line); border-radius: var(--r-card); }
+  .crit > header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); } .crit > header h3 { font-size: var(--text-sm); font-weight: 600; flex: 1; }
+  .crit .rowx { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: var(--text-sm); } .crit .rowx:last-child { border-bottom: 0; }
+  .crit .rowx > span:first-child { color: var(--subtle); } .crit .rowx:hover { background: var(--sunken); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; } .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--text-xs); font-weight: 500; }
+  .ver { display: flex; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: var(--text-sm); } .ver:last-child { border-bottom: 0; } .ver small { display: block; color: var(--subtle); font-size: var(--text-xs); }
+  .next.agent { border-color: var(--agent-line); background: var(--agent-soft); } .next.agent::before { background: var(--agent-fg); } .next.agent .ico { color: var(--agent-fg); }
+  code.cmd { direction: ltr; display: inline-block; font: 500 12px/18px ui-monospace, Consolas, monospace; padding: 2px 8px; border-radius: 6px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--agent-line); margin-top: 6px; }
+  @media (max-width: 767px) { .crit .rowx { grid-template-columns: 1fr; gap: 2px; } }
+</style></head>
+<body><div id="app"></div>
+<script src="assets/icons.js"></script><script src="assets/data.js"></script>
+<script>
+const tags = (list) => `<span class="tags">${list.map(([he, en]) => `<span class="tag">${T(he, en)}</span>`).join('')}</span>`;
+const sec = (he, en, rows) => `<section class="crit"><header><h3>${T(he, en)}</h3><button class="btn ghost sm">${icon('pencil', 13)}${T('עריכה', 'Edit')}</button></header>${rows.map(([lhe, len, v]) => `<div class="rowx"><span>${T(lhe, len)}</span><span>${v}</span></div>`).join('')}</section>`;
+window.PAGE = {
+  nav: 'search', title: ['IN-AGRI · אגרו-טק להודו', 'IN-AGRI · Agri-tech to India'], crumbs: [['תבניות חיפוש', 'Search templates', 'template.html']],
+  actions: () => `<button class="btn">${icon('download', 15)}<span class="not-phone">${T('ייצוא', 'Export')}</span></button><button class="btn">${icon('pause', 15)}${T('השהיה', 'Pause')}</button>`,
+  body: () => `<div class="record">
+    <div class="col">
+      <div class="hero"><span class="ico info" style="width:40px;height:40px;border-radius:10px">${icon('target', 20)}</span><div class="grow"><h2>${T('אגרו-טק להודו', 'Agri-tech to India')}</h2>
+        <div class="meta"><span class="tag">IN-AGRI</span><span class="badge success">${T('פעילה', 'Active')}</span><span>${T('גרסה 4 · עודכנה ב-1.12', 'Version 4 · updated 1 Dec')}</span><span>·</span><span>${T('אחראית: שיר מזרחי', 'Owner: Shir Mizrahi')}</span></div></div></div>
+      <div class="next agent"><span class="ico">${icon('sparkles', 20)}</span><div class="grow"><span class="eyebrow">${T('הרצת חיפוש', 'Run a search')}</span><h2>${T('בקשו מ-Claude שלכם להריץ את התבנית', 'Ask your Claude to run this template')}</h2><p>${T('החיפוש רץ ב-Claude שלכם, לא במערכת. הכרטיסים שיימצאו יופיעו מיד בסקירה.', 'The search runs in your own Claude, not in the app. Cards it finds appear in Review at once.')}</p><code class="cmd">/ymt:search IN-AGRI</code></div>
+        <div class="end"><button class="btn lg">${icon('copy', 15)}${T('העתקת הפקודה', 'Copy the prompt')}</button></div></div>
+      <div class="stats"><div class="stat"><span class="l">${T('כרטיסים שנמצאו', 'Cards found')}</span><span class="v">18</span><span class="d">${T('ב-5 חיפושים', 'in 5 sessions')}</span></div><div class="stat"><span class="l">${T('שיעור קבלה', 'Acceptance rate')}</span><span class="v">64%</span><span class="d">${T('9 מתוך 14 שהוחלטו', '9 of 14 decided')}</span></div><div class="stat hot"><span class="l">${T('ממתינים לסקירה', 'Waiting for review')}</span><span class="v">4</span><span class="d"><a href="${link('review.html')}" style="text-decoration:underline">${T('לסקירה', 'Go to review')}</a></span></div><div class="stat"><span class="l">${T('דולגו', 'Skipped')}</span><span class="v">41</span><span class="d">${T('רוב: כבר פעילים בהודו', 'Mostly: already in India')}</span></div></div>
+      ${sec('מה מחפשים', 'What to look for', [
+        ['מדינות יעד', 'Target countries', tags([['הודו', 'India']])],
+        ['סוגי צורך', 'Need types', tags([['כניסה לשוק / הפצה', 'Market entry / distribution'], ['שותף יישום', 'Implementation partner']])],
+        ['כלל קבלה', 'Accept rule', T('חברה ישראלית עם מוצר חקלאי מוכח ביצוא, שהראתה ב-12 החודשים האחרונים כוונה ממשית לפעול בהודו.', 'An Israeli company with an agricultural product proven in export that showed, in the past 12 months, a real intent to operate in India.')],
+        ['לא מתאים', 'False positives', T('חברות שכבר מוכרות בהודו דרך מפיץ · סטארט-אפ לפני מכירות', 'Companies already selling in India through a distributor · pre-revenue start-ups')],
+      ])}
+      ${sec('איזו חברה', 'Which companies', [
+        ['עובדים מועדף', 'Preferred employees', '<span class="num">30–500</span>'],
+        ['רצפת הכנסות', 'Revenue floor', '<span class="num">$2M</span>'],
+        ['ענפים', 'Sectors', tags([['חקלאות ומזון', 'Agri & food'], ['מים', 'Water'], ['טכנולוגיה', 'Tech']])],
+      ])}
+      ${sec('איך לחפש', 'How to search', [
+        ['מונחי חיפוש', 'Search terms', tags([['"India distributor" agritech Israel', '"India distributor" agritech Israel'], ['מפיץ בהודו השקיה', 'מפיץ בהודו השקיה'], ['Krishi expo exhibitor Israel', 'Krishi expo exhibitor Israel']]) + ` <span class="subtle" style="font-size:12px">+9</span>`],
+        ['מקור', 'Source', T('רשת פתוחה · וגם רשימת המעקב "מציגים ב-Agritech 2026" (86 חברות)', 'Open web · plus the watch list “Agritech 2026 exhibitors” (86 companies)')],
+        ['הוראות לסוכן', 'Instructions to the agent', T('להעדיף מקור ראשוני מאתר החברה. לצטט משפט אחד מדויק לכל עובדה. לא להציע חברה שהמקור שלה ישן מ-12 חודשים…', 'Prefer a primary source from the company’s site. Quote one exact sentence per fact. Do not suggest a company whose source is older than 12 months…') + ` <a style="color:var(--link)">${T('עוד', 'more')}</a>`],
+      ])}
+    </div>
+    <aside class="rail">
+      <div><h3>${T('חיפושים אחרונים', 'Recent search sessions')}</h3><div class="box">
+        <div class="ver"><span class="avatar agent">${icon('sparkles', 12)}</span><div class="grow"><b>${T('הלילה 02:10', 'Tonight 02:10')}</b><small>${T('4 כרטיסים · 11 דולגו · גרסה 4', '4 cards · 11 skipped · v4')}</small></div></div>
+        <div class="ver"><span class="avatar agent">${icon('sparkles', 12)}</span><div class="grow"><b>2.12</b><small>${T('3 כרטיסים · 8 דולגו · גרסה 4', '3 cards · 8 skipped · v4')}</small></div></div>
+        <div class="ver"><span class="avatar agent">${icon('sparkles', 12)}</span><div class="grow"><b>25.11</b><small>${T('5 כרטיסים · 9 דולגו · גרסה 3', '5 cards · 9 skipped · v3')}</small></div></div></div></div>
+      <div><h3>${T('גרסאות', 'Versions')}</h3><div class="box">
+        <div class="ver"><span class="tier B">4</span><div class="grow"><b>${T('הוספת רצפת הכנסות', 'Added a revenue floor')}</b><small>${T('שיר · 1.12 · נוכחית', 'Shir · 1 Dec · current')}</small></div></div>
+        <div class="ver"><span class="tier">3</span><div class="grow"><b>${T('מונחי חיפוש בעברית', 'Hebrew search terms')}</b><small>${T('שיר · 20.11', 'Shir · 20 Nov')}</small></div></div>
+        <div class="ver"><span class="tier">2</span><div class="grow"><b>${T('החרגת סטארט-אפים', 'Excluded start-ups')}</b><small>${T('תומר · 9.11', 'Tomer · 9 Nov')}</small></div></div></div></div>
+      <div><h3>${T('הגדרות', 'Settings')}</h3><dl class="props"><dt>${T('אחראי', 'Owner')}</dt><dd class="edit">${T('שיר מזרחי', 'Shir Mizrahi')}</dd><dt>${T('תהליך עסקה', 'Deal workflow')}</dt><dd class="edit">${T('ייעוץ כניסה לשוק', 'Market-entry consulting')}</dd><dt>${T('מודל', 'Deal model')}</dt><dd class="edit">${T('ריטיינר', 'Retainer')}</dd><dt>${T('טריות מקור', 'Source freshness')}</dt><dd class="edit">${T('365 יום', '365 days')}</dd><dt>${T('שירותים', 'Offerings')}</dt><dd class="edit">IL-03, IL-07</dd></dl></div>
+    </aside></div>`,
+};
+</script><script src="assets/proto.js"></script></body></html>

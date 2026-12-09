@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>YMT prototype index</title><link rel="stylesheet" href="assets/proto.css">
+<style>body { padding: 32px 20px; } main { max-width: 760px; margin: auto; } h1 { font-size: 28px; line-height: 34px; margin-bottom: 6px; } table { margin-top: 20px; } td a { color: var(--link); font-weight: 500; margin-inline-end: 10px; }</style></head>
+<body><main><h1>YMT CRM redesign: prototype</h1>
+<p class="muted">Static screens with invented data. Each opens in Hebrew (right-to-left) or English, light or dark. Inside a screen, the two buttons next to the user name switch language and theme; Ctrl K opens the command palette. Serve this folder with any static server, for example <code>python -m http.server 4319</code>.</p>
+<div class="card" style="margin-top:20px;overflow:hidden"><table class="table" id="t"></table></div></main>
+<script>
+const pages = [['App shell and Today', 'today.html'], ['Lead flow: table', 'flow.html'], ['Lead flow: board', 'flow.html?view=board'], ['Lead flow: quick-view panel', 'flow.html?peek=1'], ['Lead-card page', 'lead-card.html'], ['Review queue', 'review.html'], ['Outreach: drafts queue and editor', 'drafts.html'], ['Companies list', 'companies.html'], ['Company page', 'company.html'], ['Deal page', 'deal.html'], ['Search template page', 'template.html'], ['Sign-in', 'sign-in.html']];
+const v = (href, lang, theme, label) => `<a href="${href}${href.includes('?') ? '&' : '?'}lang=${lang}&theme=${theme}">${label}</a>`;
+document.getElementById('t').innerHTML = '<thead><tr><th>Screen</th><th>Open</th></tr></thead><tbody>' + pages.map(([name, href]) => `<tr style="cursor:default"><td><b>${name}</b></td><td>${v(href, 'he', 'light', 'עברית')}${v(href, 'en', 'light', 'English')}${v(href, 'he', 'dark', 'עברית, dark')}${v(href, 'en', 'dark', 'English, dark')}</td></tr>`).join('') + '</tbody>';
+</script></body></html>

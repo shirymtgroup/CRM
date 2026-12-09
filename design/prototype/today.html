@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>YMT</title><link rel="stylesheet" href="assets/proto.css">
+<style>
+  .today { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+  .hello h2 { font-size: var(--text-3xl); line-height: 34px; font-weight: 700; letter-spacing: -0.02em; }
+  .hello p { color: var(--muted); font-size: var(--text-md); margin-top: 4px; }
+  .funnel a { display: grid; grid-template-columns: 112px minmax(0, 1fr) 24px; align-items: center; gap: 10px; padding: 6px 12px; font-size: var(--text-xs); color: var(--muted); }
+  .funnel a:hover { background: var(--sunken); color: var(--fg); }
+  .funnel .bar { height: 8px; border-radius: 4px; background: var(--chart-track); overflow: hidden; }
+  .funnel .bar i { display: block; height: 100%; border-radius: 4px; background: var(--chart); }
+  .funnel .bar i.you { background: var(--signal); }
+  .funnel b { text-align: end; color: var(--fg); font-variant-numeric: tabular-nums; }
+  @media (max-width: 1040px) { .today { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 767px) { .hello h2 { font-size: var(--text-2xl); line-height: 28px; } .item .btn span.lbl { display: none; } .item .when { display: none; } }
+</style></head>
+<body><div id="app"></div>
+<script src="assets/icons.js"></script><script src="assets/data.js"></script>
+<script>
+const item = (tone, ic, he, en, she, sen, when, btn, href = 'lead-card.html', over = false) => `
+  <div class="item"><span class="ico ${tone}">${icon(ic, 16)}</span>
+    <a class="what" href="${link(href)}"><b>${T(he, en)}</b><small class="truncate">${T(she, sen)}</small></a>
+    <span class="when ${over ? 'due over' : ''}">${T(...when)}</span>
+    ${btn ? `<a class="btn sm ${btn[2] || ''}" href="${link(btn[3] || href)}">${T(btn[0], btn[1])}</a>` : ''}</div>`;
+const task = (he, en, she, sen, when, over = false) => `
+  <div class="item"><button class="check" aria-label="${T('סימון כבוצע', 'Mark done')}">${icon('check', 12)}</button>
+    <div class="what"><b style="font-weight:500">${T(he, en)}</b><small>${T(she, sen)}</small></div><span class="when ${over ? 'due over' : ''}" style="display:inline">${T(...when)}</span></div>`;
+window.PAGE = {
+  nav: 'today', title: ['היום', 'Today'],
+  actions: () => `<button class="btn">${icon('plus', 15)}${T('משימה', 'Task')}</button><button class="btn primary">${icon('plus', 15)}${T('חברה חדשה', 'New company')}<span class="kbd not-phone">N</span></button>`,
+  body: () => `<div class="page-body"><div class="today">
+    <div class="stack" style="gap:24px">
+      <div class="hello"><h2>${T('בוקר טוב, שיר', 'Good morning, Shir')}</h2><p>${T('יום רביעי, 9 בדצמבר · 9 דברים מחכים לך, 2 מהם באיחור', 'Wednesday, 9 December · 9 things need you, 2 are overdue')}</p></div>
+      <div class="stats">
+        <a class="stat hot" href="${link('review.html')}"><span class="l">${T('כרטיסי ליד לסקירה', 'Lead cards to review')}</span><span class="v">6</span><span class="d">${T('4 חדשים מהסוכן הלילה', '4 new from your agent overnight')}</span></a>
+        <a class="stat hot" href="${link('drafts.html')}"><span class="l">${T('טיוטות לאישור', 'Drafts to approve')}</span><span class="v">3</span><span class="d">${T('2 פניות ראשונות · מעקב 1', '2 first approaches · 1 follow-up')}</span></a>
+        <a class="stat" href="${link('flow.html')}"><span class="l">${T('ממתינים לתשובה', 'Waiting for reply')}</span><span class="v">9</span><span class="d">${T('מעקב אחד הגיע למועד', '1 follow-up is due')}</span></a>
+        <a class="stat" href="#"><span class="l">${T('פגישות השבוע', 'Meetings this week')}</span><span class="v">2</span><span class="d">${T('הבאה: מחר 10:30', 'Next: tomorrow 10:30')}</span></a>
+      </div>
+      <section><div class="sec-head">${icon('circle-alert', 16)}<h3 class="sec-title" style="color:var(--danger-fg)">${T('באיחור', 'Overdue')}</h3><span class="count">2</span></div>
+        <div class="list">
+          ${item('bad', 'reply', 'טרה פודס', 'Terra Foods', 'לשלוח הודעה שנייה לדנה שפירא · 11 ימים בלי תשובה', 'Send a second message to Dana Shapira · 11 days without a reply', ['5.12', '5 Dec'], ['כתיבת מעקב', 'Write follow-up', 'primary', 'drafts.html'], 'lead-card.html', true)}
+          ${item('bad', 'notebook-pen', 'דלתא אריזות', 'Delta Packaging', 'לסכם את הפגישה עם רון אבני', 'Summarize the meeting with Ron Avni', ['8.12', '8 Dec'], ['סיכום', 'Summarize', 'primary'], 'lead-card.html', true)}
+        </div></section>
+      <section><div class="sec-head">${icon('sun', 16)}<h3 class="sec-title">${T('היום', 'Today')}</h3><span class="count">5</span></div>
+        <div class="list">
+          ${item('you', 'send', 'סולאריס אנרגיה', 'Solaris Energy', 'לאשר ולשלוח את ההודעה ליואב כהן · טיוטה מהסוכן', 'Approve & send the message to Yoav Cohen · agent draft', ['היום', 'Today'], ['פתיחת הטיוטה', 'Open draft', '', 'drafts.html'])}
+          ${item('you', 'calendar-plus', 'גליל דיירי טק', 'Galil DairyTech', 'איתי גולן ענה: "נשמח לשיחה בשבוע הבא"', 'Itai Golan replied: “Happy to talk next week”', ['היום', 'Today'], ['קביעת פגישה', 'Schedule'])}
+          ${item('you', 'file-search', 'אגרוטק נגב', 'Negev AgroTech', 'כרטיס ליד חדש · ציון 86 · הודו', 'New lead card · score 86 · India', ['היום', 'Today'], ['סקירה', 'Review', '', 'review.html'], 'review.html')}
+          ${task('לשלוח לנועה לוי את מצגת השותפים בהודו', 'Send Noa Levi the India partners deck', 'אקווה פיור מערכות · לקראת הפגישה מחר', 'AquaPure Systems · ahead of tomorrow’s meeting', ['היום', 'Today'])}
+          ${task('לבדוק תפקיד עדכני של ליאת פרץ בלינקדאין', 'Check Liat Peretz’s current role on LinkedIn', 'הדס קוסמטיקה', 'Hadas Cosmetics', ['היום', 'Today'])}
+        </div></section>
+      <section><div class="sec-head">${icon('calendar-days', 16)}<h3 class="sec-title">${T('7 הימים הבאים', 'Next 7 days')}</h3><span class="count">3</span></div>
+        <div class="list">
+          ${item('info', 'calendar-clock', 'אקווה פיור מערכות', 'AquaPure Systems', 'פגישה עם נועה לוי · Zoom · 45 דק׳', 'Meeting with Noa Levi · Zoom · 45 min', ['מחר 10:30', 'Tomorrow 10:30'], null)}
+          ${item('you', 'user-plus', 'נובה פולימרים', 'Nova Polymers', 'לבחור למי לפנות · הסוכן הציע 2 אנשים', 'Choose who to contact · your agent suggested 2 people', ['מחר', 'Tomorrow'], ['בחירה', 'Choose'])}
+          ${item('you', 'handshake', 'הדס קוסמטיקה', 'Hadas Cosmetics', 'לסגור את העסקה · הצעה נשלחה לפני שבוע', 'Close the deal · quote sent a week ago', ['12.12', '12 Dec'], null, 'deal.html')}
+        </div></section>
+    </div>
+    <aside class="stack" style="gap:20px">
+      <div class="card funnel"><header><h2>${T('תהליך הלידים שלי', 'My lead flow')}</h2><a class="btn ghost sm" style="margin-inline-start:auto" href="${link('flow.html')}">${T('פתיחה', 'Open')}${fwd(13)}</a></header>
+        <div style="padding:6px 0">${[[6, 6], [1, 1], [1, 1], [3, 1], [1, 1], [2, 1], [1, 1], [0, 0]].map(([n, you], i) => `<a href="${link('flow.html')}"><span>${T(...STEPS[i].label)}</span><span class="bar"><i class="${you ? 'you' : ''}" style="width:${n * 16}%"></i></span><b>${n}</b></a>`).join('')}</div>
+        <div class="row" style="padding:8px 12px 12px;font-size:12px;color:var(--subtle)"><span class="dot you"></span>${T('מחכה לך', 'needs you')}<span class="dot info" style="margin-inline-start:8px"></span>${T('מחכה למישהו אחר', 'waiting on someone else')}</div></div>
+      <div class="card"><header><span class="avatar agent">${icon('sparkles', 13)}</span><h2>${T('הסוכן שלך', 'Your agent')}</h2><span class="badge agent" style="margin-inline-start:auto">${T('מחובר', 'Connected')}</span></header>
+        <div class="pad stack" style="gap:10px;font-size:13px">
+          <div><b>${T('חיפוש אחרון: הודו · אגרו-טק', 'Last search: India · Agri-tech')}</b><div class="subtle" style="font-size:12px">${T('הלילה 02:10 · תבנית IN-AGRI גרסה 4', 'Tonight 02:10 · template IN-AGRI v4')}</div></div>
+          <div class="row" style="gap:16px"><span><b class="num">4</b> ${T('כרטיסים חדשים', 'new cards')}</span><span><b class="num">11</b> ${T('דולגו', 'skipped')}</span><span><b class="num">2</b> ${T('טיוטות', 'drafts')}</span></div>
+          <a class="btn sm" href="${link('template.html')}">${T('לתבנית החיפוש', 'Open search template')}</a></div></div>
+    </aside></div></div>`,
+};
+</script><script src="assets/proto.js"></script></body></html>

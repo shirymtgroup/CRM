@@ -1,0 +1,116 @@
+import { act, render, renderHook, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { I18nProvider, useI18n } from './I18nProvider.tsx';
+import { createFormat, localeOf, useFormat } from './format.ts';
+import { en } from './strings/en.ts';
+import { he } from './strings/he.ts';
+import { translate, type StringKey } from './translate.ts';
+
+const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+
+describe('strings', () => {
+  it('has the same keys in Hebrew and English', () => {
+    expect(Object.keys(he).sort()).toEqual(Object.keys(en).sort());
+  });
+
+  it('has the same placeholders in both languages for every key', () => {
+    const keys = Object.keys(en) as StringKey[];
+    const different = keys.filter((key) => placeholders(en[key]).join() !== placeholders(he[key]).join());
+    expect(different).toEqual([]);
+  });
+
+  it('has no empty text', () => {
+    expect([...Object.values(en), ...Object.values(he)].filter((text) => text.trim() === '')).toEqual([]);
+  });
+});
+
+describe('translate', () => {
+  it('fills the placeholders', () => {
+    expect(translate('en', 'nav.countLabel', { count: 3 })).toBe('3 waiting');
+    expect(translate('he', 'nav.countLabel', { count: 3 })).toBe('3 ממתינים');
+  });
+
+  it('fails loudly on a missing value or an unknown key', () => {
+    expect(() => translate('en', 'nav.countLabel')).toThrow('Missing value for {count}');
+    expect(() => translate('en', 'no.such.key' as StringKey)).toThrow('Missing en translation for "no.such.key"');
+  });
+});
+
+function LanguageProbe() {
+  const { language, setLanguage, t, dir } = useI18n();
+  return <button type="button" onClick={() => setLanguage(language === 'he' ? 'en' : 'he')}>{`${language} ${dir} ${t('common.save')}`}</button>;
+}
+
+describe('I18nProvider', () => {
+  it('starts in Hebrew, right to left, and marks the document', () => {
+    render(<I18nProvider><LanguageProbe /></I18nProvider>);
+    expect(screen.getByRole('button')).toHaveTextContent('he rtl שמירה');
+    expect(document.documentElement).toHaveAttribute('lang', 'he');
+    expect(document.documentElement).toHaveAttribute('dir', 'rtl');
+  });
+
+  it('switches language, flips the direction and remembers the choice', async () => {
+    render(<I18nProvider><LanguageProbe /></I18nProvider>);
+    await userEvent.click(screen.getByRole('button'));
+    expect(screen.getByRole('button')).toHaveTextContent('en ltr Save');
+    expect(document.documentElement).toHaveAttribute('dir', 'ltr');
+    expect(window.localStorage.getItem('ymt.language')).toBe('en');
+  });
+
+  it('reads the remembered language, and ignores a value it does not know', () => {
+    window.localStorage.setItem('ymt.language', 'en');
+    const first = render(<I18nProvider><LanguageProbe /></I18nProvider>);
+    expect(screen.getByRole('button')).toHaveTextContent('en ltr');
+    first.unmount();
+    window.localStorage.setItem('ymt.language', 'fr');
+    render(<I18nProvider><LanguageProbe /></I18nProvider>);
+    expect(screen.getByRole('button')).toHaveTextContent('he rtl');
+  });
+
+  it('neither reads nor writes the browser store when persist is off', async () => {
+    window.localStorage.setItem('ymt.language', 'en');
+    render(<I18nProvider persist={false}><LanguageProbe /></I18nProvider>);
+    expect(screen.getByRole('button')).toHaveTextContent('he rtl');
+    await userEvent.click(screen.getByRole('button'));
+    expect(window.localStorage.getItem('ymt.language')).toBe('en');
+  });
+
+  it('refuses to work outside the provider', () => {
+    expect(() => renderHook(() => useI18n())).toThrow('useI18n must be used inside I18nProvider');
+  });
+});
+
+describe('format', () => {
+  const format = createFormat('en-GB');
+
+  it('shows a dash for empty values', () => {
+    expect([format.date(null), format.dateTime(undefined), format.usd(null), format.number(undefined)]).toEqual(['—', '—', '—', '—']);
+  });
+
+  it('formats dates, times, money and numbers', () => {
+    expect(format.date('2026-12-09T10:00:00')).toBe('09/12/2026');
+    expect(format.longDate('2026-12-09T10:00:00')).toBe('Wednesday 9 December');
+    expect(format.time('2026-12-09T07:05:00')).toBe('07:05');
+    expect(format.dateTime('2026-12-09T07:05:00')).toContain('9 Dec 2026');
+    expect(format.usd(1234567.8)).toBe('US$1,234,568');
+    expect(format.number(1234567)).toBe('1,234,567');
+  });
+
+  it('describes a time relative to now in minutes, hours or days', () => {
+    const fromNow = (minutes: number) => new Date(Date.now() + minutes * 60_000);
+    expect(format.relative(fromNow(-5))).toBe('5 minutes ago');
+    expect(format.relative(fromNow(180))).toBe('in 3 hours');
+    expect(format.relative(fromNow(-2 * 24 * 60))).toBe('2 days ago');
+  });
+
+  it('follows the active language', () => {
+    expect(localeOf('he')).toBe('he-IL');
+    const { result } = renderHook(() => ({ format: useFormat(), i18n: useI18n() }), {
+      wrapper: ({ children }) => <I18nProvider persist={false}>{children}</I18nProvider>,
+    });
+    expect(result.current.format.number(1234.5)).toBe(new Intl.NumberFormat('he-IL').format(1234.5));
+    act(() => result.current.i18n.setLanguage('en'));
+    expect(result.current.format.date('2026-12-09T10:00:00')).toBe('09/12/2026');
+  });
+});

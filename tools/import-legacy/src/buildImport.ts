@@ -124,7 +124,8 @@ export function buildImport(sqlitePath: string, options: ImportOptions): ImportR
   const templates = all('mandates');
   write('search_templates', templates.map((row) => ({
     id: num(row.id), code: text(row.code), name: text(row.name), owner_id: who(row.owner_id), status: text(row.status),
-    default_batch: num(row.default_batch), freshness_days: num(row.freshness_days), default_workflow_id: num(row.default_workflow_id),
+    default_batch: Math.max(10, Number(row.default_batch)), // the old app raised smaller sizes to 10 at start-up
+    freshness_days: num(row.freshness_days), default_workflow_id: num(row.default_workflow_id),
     default_deal_model: text(row.default_deal_model), created_at: text(row.created_at),
   })));
 

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>YMT</title><link rel="stylesheet" href="assets/proto.css">
+<style>
+  .person { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: var(--text-sm); }
+  .person:last-child { border-bottom: 0; } .person small { display: block; color: var(--subtle); font-size: var(--text-xs); line-height: 16px; }
+  .part { display: grid; grid-template-columns: 96px minmax(0, 1fr) 40px; align-items: center; gap: 8px; font-size: var(--text-xs); color: var(--muted); padding: 3px 0; }
+  .part .bar { height: 6px; border-radius: 3px; background: var(--chart-track); overflow: hidden; } .part .bar i { display: block; height: 100%; background: var(--brand-green); border-radius: 3px; }
+  .part b { text-align: end; color: var(--fg); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .why > div { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-card); } .why small { display: block; color: var(--subtle); font-size: var(--text-xs); margin-bottom: 2px; } .why b { font-weight: 600; }
+  @media (max-width: 767px) { .why { grid-template-columns: 1fr; } .hero .ring { display: none; } }
+</style></head>
+<body><div id="app"></div>
+<script src="assets/icons.js"></script><script src="assets/data.js"></script>
+<script>
+const steps = (now) => `<ol class="steps" aria-label="${T('שלבי התהליך', 'Lead flow steps')}">${STEPS.map((s, i) => `${i ? '<span class="sep"></span>' : ''}<li data-s="${i < now ? 'done' : i === now ? 'now' : 'todo'}">${i < now ? icon('check', 12) : ''}${T(...s.label)}</li>`).join('')}</ol>`;
+const part = (he, en, v, max) => `<div class="part"><span>${T(he, en)}</span><span class="bar"><i style="width:${v / max * 100}%"></i></span><b>${v}/${max}</b></div>`;
+const fact = (he, en, vhe, ven, src, ok = true) => `<div class="fact"><dt>${T(he, en)}</dt><dd>${T(vhe, ven)}</dd><span class="row" style="gap:8px"><span class="src">${icon('external-link', 12)}${src}</span><span class="badge ${ok ? 'success' : ''}">${ok ? T('אומת', 'Confirmed') : T('לא ניתן לבדיקה', 'Not checkable')}</span></span></div>`;
+window.PAGE = {
+  nav: 'flow', title: ['סולאריס אנרגיה', 'Solaris Energy'], crumbs: [['תהליך לידים', 'Lead flow', 'flow.html']],
+  actions: () => `<span class="row not-phone" style="gap:2px"><button class="btn ghost icon" title="${T('הקודם (K)', 'Previous (K)')}">${icon('chevron-up', 16)}</button><button class="btn ghost icon" title="${T('הבא (J)', 'Next (J)')}">${icon('chevron-down', 16)}</button></span>
+    <button class="btn">${icon('route', 15)}${T('שינוי שלב', 'Move step')}${icon('chevron-down', 13)}</button><button class="btn ghost icon" title="${T('עוד', 'More')}">${icon('ellipsis', 16)}</button>`,
+  body: () => `<div class="record">
+    <div class="col">
+      <div class="hero"><span class="avatar lg co">${initials(T('סולאריס אנרגיה', 'Solaris Energy'))}</span>
+        <div class="grow"><h2>${T('סולאריס אנרגיה', 'Solaris Energy')}</h2>
+          <div class="meta"><span>${T('אנרגיה · אגירה', 'Energy · storage')}</span><span>·</span><span>${T('שוק יעד: הודו', 'Target market: India')}</span><span>·</span><a style="color:var(--link)" href="${link('template.html')}">IN-ENERGY v3</a><span class="badge agent">${icon('sparkles', 11)}${T('נמצא ע"י הסוכן של שיר', 'Found by Shir’s agent')}</span></div></div>
+        <span class="ring" style="--p:83" title="${T('ציון 83 מתוך 100, דרגה A', 'Score 83 of 100, tier A')}">83</span></div>
+      ${steps(2)}
+      <div class="next"><span class="ico">${icon('send', 20)}</span><div class="grow"><span class="eyebrow">${T('הצעד הבא', 'Next step')}</span><h2>${T('לאשר ולשלוח את ההודעה ליואב כהן', 'Approve & send the message to Yoav Cohen')}</h2><p>${T('הסוכן כתב פנייה ראשונה במייל. קראו, תקנו אם צריך, ואשרו. המערכת לא שולחת שום דבר בעצמה.', 'Your agent drafted a first approach by email. Read it, edit if needed, and approve. Nothing is sent by the system.')}</p></div>
+        <div class="end"><a class="btn primary lg" href="${link('drafts.html')}">${T('פתיחת הטיוטה', 'Open the draft')}<span class="kbd not-phone">↵</span></a></div></div>
+      <div class="tabs" role="tablist"><button role="tab" aria-selected="true">${T('הליד', 'The lead')}</button><button role="tab">${T('ראיות', 'Evidence')}<span class="count">6</span></button><button role="tab">${T('פניות', 'Outreach')}<span class="count">1</span></button><button role="tab">${T('פעילות', 'Activity')}<span class="count">4</span></button></div>
+      <section class="stack">
+        <div class="why"><div><small>${T('הצורך', 'The need')}</small><b>${T('מפיץ מקומי למערכות אגירה', 'A local distributor for storage systems')}</b></div><div><small>${T('הטריגר', 'The trigger')}</small><b>${T('חיפוש מפיץ · נובמבר 2026', 'Distributor search · Nov 2026')}</b></div><div><small>${T('מה YMT מציעה', 'What YMT offers')}</small><b>${T('IL-03 איתור שותף הפצה', 'IL-03 Distribution partner search')}</b></div></div>
+        <p class="quote">${T('"אנחנו מחפשים מפיץ מקומי למערכות האגירה שלנו בהודו לקראת 2027, ומתכננים להציג בתערוכת REI בניו דלהי."', '“We are looking for a local distributor for our storage systems in India ahead of 2027, and plan to exhibit at REI in New Delhi.”')}</p>
+        <div class="row wrap"><span class="src">${icon('external-link', 12)}solaris-energy.example/news/india-2027</span><span class="badge success">${T('הציטוט נמצא בעמוד', 'Quote found on the page')}</span><span class="subtle" style="font-size:12px">${T('פורסם 18.11.2026', 'Published 18 Nov 2026')}</span></div>
+        <div class="notice">${icon('circle-help', 15)}<span><b>${T('לא ידוע:', 'Unknown:')}</b> ${T('הכנסות שנתיות · האם יש כבר נציג בהודו', 'annual revenue · whether they already have a representative in India')}</span></div>
+      </section>
+      <section><div class="sec-head"><h3 class="sec-title">${T('עובדות ומקורות', 'Facts and sources')}</h3><span class="count">6</span><span class="end"><button class="btn ghost sm">${T('הכול', 'Show all')}</button></span></div>
+        <dl style="margin:0">
+          ${fact('קשר לישראל', 'Israeli connection', 'מטה בישראל (יקנעם)', 'HQ in Israel (Yokneam)', 'solaris-energy.example/about')}
+          ${fact('עובדים', 'Employees', '120–150 · בינונית', '120–150 · medium', 'linkedin.com/company/solaris', false)}
+          ${fact('הוכחת יצוא', 'Export proof', 'מוכח · גרמניה, ספרד', 'Proven · Germany, Spain', 'solaris-energy.example/projects')}
+          ${fact('מצב בהודו', 'Status in India', 'בוחנים · ללא מפיץ', 'Exploring · no distributor', 'solaris-energy.example/news/india-2027')}
+        </dl></section>
+      <section><div class="sec-head"><h3 class="sec-title">${T('פעילות', 'Activity')}</h3></div>
+        <div class="composer" style="margin-bottom:16px"><div class="tabs"><button aria-selected="true">${icon('sticky-note', 13)}${T('הערה', 'Note')}</button><button>${icon('phone', 13)}${T('שיחה', 'Call')}</button><button>${icon('mail', 13)}${T('מייל', 'Email')}</button><button>${icon('check', 13)}${T('משימה', 'Task')}</button></div><div class="area">${T('כתבו הערה… היא תופיע בציר הזמן של החברה', 'Write a note… it appears on the company timeline')}</div><footer><span class="subtle" style="font-size:12px">${T('Ctrl ↵ לשמירה', 'Ctrl ↵ to save')}</span><span class="grow"></span><button class="btn sm primary">${T('שמירה', 'Save')}</button></footer></div>
+        <ol class="timeline">
+          <li><span class="ico agent">${icon('sparkles', 14)}</span><div class="body"><b>${T('הסוכן של שיר כתב טיוטת פנייה ראשונה', 'Shir’s agent drafted a first approach')}</b><p>${T('מייל ליואב כהן · עברית · ממתין לאישור', 'Email to Yoav Cohen · Hebrew · waiting for approval')}</p></div><time>${T('אתמול 18:40', 'Yesterday 18:40')}</time></li>
+          <li><span class="ico ok">${icon('badge-check', 14)}</span><div class="body"><b>${T('שיר אישרה את יואב כהן כאיש קשר', 'Shir confirmed Yoav Cohen as a contact')}</b><p>${T('התפקיד נבדק מול לינקדאין', 'Role checked against LinkedIn')}</p></div><time>${T('אתמול 18:32', 'Yesterday 18:32')}</time></li>
+          <li><span class="ico">${icon('check', 14)}</span><div class="body"><b>${T('שיר אישרה את הכרטיס', 'Shir accepted the card')}</b><p>${T('נפתחה העסקה "כניסה להודו" בשלב מחקר', 'Deal “India entry” opened at stage Research')}</p></div><time>7.12</time></li>
+          <li><span class="ico agent">${icon('sparkles', 14)}</span><div class="body"><b>${T('הכרטיס נוצר בחיפוש IN-ENERGY', 'Card created by search IN-ENERGY')}</b><p>${T('ציון 83 · 6 עובדות · 2 אנשי קשר מוצעים', 'Score 83 · 6 facts · 2 suggested contacts')}</p></div><time>6.12</time></li>
+        </ol></section>
+    </div>
+    <aside class="rail">
+      <div><h3>${T('אנשים', 'People')}<span class="end"><button class="btn ghost icon sm" title="${T('הוספת איש קשר', 'Add contact')}">${icon('plus', 14)}</button></span></h3>
+        <div class="box">
+          <div class="person"><span class="avatar md">${initials(T('יואב כהן', 'Yoav Cohen'))}</span><div class="grow"><b>${T('יואב כהן', 'Yoav Cohen')}</b><small>${T('סמנכ"ל פיתוח עסקי', 'VP Business Development')}</small></div><span class="badge success" title="${T('התפקיד נבדק ב-8.12', 'Role checked 8 Dec')}">${T('נבדק', 'Checked')}</span></div>
+          <div class="person" style="background:var(--agent-soft);align-items:flex-start"><span class="avatar md agent">${icon('sparkles', 14)}</span><div class="grow"><b>${T('תמר אלון', 'Tamar Alon')}</b><small>${T('מנהלת שווקים בינלאומיים · הוצעה ע"י הסוכן', 'Head of International Markets · suggested by agent')}</small><div class="row" style="margin-top:8px;gap:6px"><button class="btn sm">${icon('check', 13)}${T('אישור', 'Confirm')}</button><button class="btn sm ghost">${T('לא רלוונטי', 'Dismiss')}</button></div></div></div>
+        </div></div>
+      <div><h3>${T('ציון', 'Score')}<span class="end row" style="gap:6px"><span class="tier A">A</span><b class="num" style="color:var(--fg);font-size:14px">83</b></span></h3>
+        <div class="box" style="padding:10px 12px">${part('תת-ענף', 'Subsector', 20, 25)}${part('טריגר', 'Trigger', 22, 25)}${part('מקבל החלטות', 'Decision maker', 18, 20)}${part('שירות', 'Service', 13, 15)}${part('ראיות', 'Evidence', 10, 15)}</div></div>
+      <div><h3>${T('פרטים', 'Details')}</h3>
+        <dl class="props"><dt>${T('אחראי', 'Owner')}</dt><dd class="edit">${T('שיר מזרחי', 'Shir Mizrahi')}</dd><dt>${T('תאריך הבא', 'Next date')}</dt><dd class="edit">${T('היום', 'Today')}</dd><dt>${T('עסקה', 'Deal')}</dt><dd><a style="color:var(--link)" href="${link('deal.html')}">${T('כניסה להודו', 'India entry')}</a> <span class="subtle">· ${T('מחקר', 'Research')}</span></dd><dt>${T('סוג הצורך', 'Need type')}</dt><dd>${T('כניסה לשוק / הפצה', 'Market entry / distribution')}</dd><dt>${T('מקור', 'Originator')}</dt><dd>agent:IN-ENERGY</dd><dt>${T('נמצא', 'Found')}</dt><dd>6.12.2026</dd></dl></div>
+      <div><h3>${T('החברה', 'Company')}<span class="end"><a class="btn ghost sm" href="${link('company.html')}">${T('לדף החברה', 'Company page')}${fwd(12)}</a></span></h3>
+        <dl class="props"><dt>${T('גודל', 'Size')}</dt><dd>${T('בינונית · 120–150', 'Medium · 120–150')}</dd><dt>${T('מטה', 'HQ')}</dt><dd>${T('יקנעם, ישראל', 'Yokneam, Israel')}</dd><dt>${T('אתר', 'Website')}</dt><dd><span class="src">solaris-energy.example</span></dd><dt>${T('הודו', 'India')}</dt><dd><span class="badge info">${T('בוחנים', 'Exploring')}</span></dd></dl></div>
+    </aside></div>`,
+};
+</script><script src="assets/proto.js"></script></body></html>

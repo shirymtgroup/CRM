@@ -1,0 +1,20 @@
+{
+  "name": "@ymt/domain",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "YMT's business rules as pure TypeScript: lists of allowed values, scoring, lead flow, normalisation. No database, no network.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@vitest/coverage-v8": "^3.2.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

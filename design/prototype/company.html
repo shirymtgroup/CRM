@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>YMT</title><link rel="stylesheet" href="assets/proto.css">
+<style>
+  .person { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: var(--text-sm); }
+  .person:last-child { border-bottom: 0; } .person small { display: block; color: var(--subtle); font-size: var(--text-xs); line-height: 16px; }
+  .mk { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: var(--text-sm); } .mk:last-child { border-bottom: 0; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .mini { display: block; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-card); } .mini:hover { background: var(--sunken); }
+  .mini small { color: var(--subtle); font-size: var(--text-xs); display: block; } .mini b { display: block; font-weight: 600; margin: 2px 0 8px; }
+  @media (max-width: 767px) { .pair { grid-template-columns: 1fr; } }
+</style></head>
+<body><div id="app"></div>
+<script src="assets/icons.js"></script><script src="assets/data.js"></script>
+<script>
+const task = (he, en, when, over) => `<div class="item"><button class="check">${icon('check', 12)}</button><div class="what"><b style="font-weight:500">${T(he, en)}</b></div><span class="when ${over ? 'due over' : ''}">${T(...when)}</span></div>`;
+window.PAGE = {
+  nav: 'companies', title: ['אקווה פיור מערכות', 'AquaPure Systems'], crumbs: [['חברות', 'Companies', 'companies.html']],
+  actions: () => `<button class="btn">${icon('calendar-plus', 15)}<span class="not-phone">${T('פגישה', 'Meeting')}</span></button><button class="btn">${icon('plus', 15)}${T('עסקה', 'Deal')}</button><button class="btn ghost icon">${icon('ellipsis', 16)}</button>`,
+  body: () => `<div class="record">
+    <div class="col">
+      <div class="hero"><span class="avatar lg co">${initials(T('אקווה פיור', 'AquaPure Systems'))}</span><div class="grow"><h2>${T('אקווה פיור מערכות', 'AquaPure Systems')}</h2>
+        <div class="meta"><span>${T('מים · טיהור תעשייתי', 'Water · industrial purification')}</span><span>·</span><span>${T('קיסריה, ישראל', 'Caesarea, Israel')}</span><span class="badge success">${T('פגישה', 'Meeting')}</span><span class="badge plain">${T('ליד', 'Prospect')}</span></div></div></div>
+      <div class="next wait"><span class="ico">${icon('calendar-clock', 20)}</span><div class="grow"><span class="eyebrow">${T('הצעד הבא', 'Next step')}</span><h2>${T('פגישה עם נועה לוי מחר ב-10:30', 'Meeting with Noa Levi tomorrow at 10:30')}</h2><p>${T('Zoom · 45 דקות · אחרי הפגישה תתבקשו לסכם אותה', 'Zoom · 45 minutes · you will be asked to summarize it afterwards')}</p></div>
+        <div class="end"><button class="btn lg">${T('פרטי הפגישה', 'Meeting details')}</button></div></div>
+      <div class="pair">
+        <a class="mini" href="${link('deal.html')}"><small>${T('עסקה פתוחה', 'Open deal')}</small><b>${T('כניסה להודו · שותף יישום', 'India entry · implementation partner')}</b><span class="row"><span class="badge info">${T('פגישה', 'Meeting')}</span><span class="num muted">$45K · ${T('ריטיינר', 'retainer')}</span></span></a>
+        <a class="mini" href="${link('lead-card.html')}"><small>${T('כרטיס ליד', 'Lead card')}</small><b>${T('מכרז טיהור מים בגוג׳ראט', 'Water-treatment tender in Gujarat')}</b><span class="row"><span class="tier A">A</span><span class="num muted">91 · IN-WATER v2</span></span></a>
+      </div>
+      <div class="tabs" role="tablist"><button role="tab" aria-selected="true">${T('פעילות', 'Activity')}</button><button role="tab">${T('משימות', 'Tasks')}<span class="count">2</span></button><button role="tab">${T('פגישות', 'Meetings')}<span class="count">1</span></button><button role="tab">${T('פניות', 'Outreach')}<span class="count">2</span></button></div>
+      <div class="composer"><div class="tabs"><button aria-selected="true">${icon('sticky-note', 13)}${T('הערה', 'Note')}</button><button>${icon('phone', 13)}${T('שיחה', 'Call')}</button><button>${icon('mail', 13)}${T('מייל', 'Email')}</button><button>${icon('message-circle', 13)}WhatsApp</button><button>${icon('check', 13)}${T('משימה', 'Task')}</button></div><div class="area">${T('מה קרה? כתבו הערה או תעדו שיחה…', 'What happened? Write a note or log a call…')}</div><footer><span class="chip">${icon('user', 12)}${T('נועה לוי', 'Noa Levi')}</span><span class="chip">${icon('clock', 12)}${T('עכשיו', 'Now')}</span><span class="grow"></span><button class="btn sm primary">${T('שמירה', 'Save')}</button></footer></div>
+      <section><div class="sec-head"><h3 class="sec-title">${T('משימות פתוחות', 'Open tasks')}</h3><span class="count">2</span></div><div class="list">
+        ${task('לשלוח לנועה את מצגת השותפים בהודו', 'Send Noa the India partners deck', ['היום', 'Today'])}${task('להכין רשימת 3 שותפי יישום בגוג׳ראט', 'Prepare a list of 3 implementation partners in Gujarat', ['15.12', '15 Dec'])}</div></section>
+      <ol class="timeline">
+        <li><span class="ico info">${icon('calendar-clock', 14)}</span><div class="body"><b>${T('נקבעה פגישה ל-10.12, 10:30', 'Meeting scheduled for 10 Dec, 10:30')}</b><p>${T('שיר מזרחי · עם נועה לוי', 'Shir Mizrahi · with Noa Levi')}</p></div><time>4.12</time></li>
+        <li><span class="ico ok">${icon('message-square-reply', 14)}</span><div class="body"><b>${T('נועה לוי ענתה במייל', 'Noa Levi replied by email')}</b><div class="bubble" dir="auto">${T('תודה שיר, זה בדיוק בזמן. אנחנו ניגשים למכרז בגוג׳ראט ברבעון הבא ונשמח לשמוע איך אתם עובדים.', 'Thanks Shir, good timing. We are bidding on a tender in Gujarat next quarter and would like to hear how you work.')}</div></div><time>3.12</time></li>
+        <li><span class="ico">${icon('send', 14)}</span><div class="body"><b>${T('פנייה ראשונה נשלחה במייל', 'First approach sent by email')}</b><p>${T('שיר מזרחי · אל נועה לוי', 'Shir Mizrahi · to Noa Levi')}</p></div><time>30.11</time></li>
+        <li><span class="ico agent">${icon('sparkles', 14)}</span><div class="body"><b>${T('הסוכן של שיר הוסיף את החברה', 'Shir’s agent added the company')}</b><p>${T('חיפוש IN-WATER · כרטיס ליד בציון 91', 'Search IN-WATER · lead card scored 91')}</p></div><time>26.11</time></li>
+      </ol>
+    </div>
+    <aside class="rail">
+      <div><h3>${T('אנשים', 'People')}<span class="count">2</span><span class="end"><button class="btn ghost icon sm">${icon('plus', 14)}</button></span></h3><div class="box">
+        <div class="person"><span class="avatar md">${initials(T('נועה לוי', 'Noa Levi'))}</span><div class="grow"><b>${T('נועה לוי', 'Noa Levi')}</b><small>${T('סמנכ"לית שיווק ומכירות', 'VP Sales & Marketing')}</small></div><button class="btn ghost icon sm" title="noa@aquapure.example">${icon('mail', 14)}</button><button class="btn ghost icon sm">${icon('phone', 14)}</button></div>
+        <div class="person"><span class="avatar md">${initials(T('אבי מור', 'Avi Mor'))}</span><div class="grow"><b>${T('אבי מור', 'Avi Mor')}</b><small>${T('מנכ"ל', 'CEO')}</small></div><span class="badge signal" title="${T('התפקיד נבדק לפני יותר מ-30 יום', 'Role checked more than 30 days ago')}">${T('לבדוק תפקיד', 'Check role')}</span></div></div></div>
+      <div><h3>${T('פרטי החברה', 'Company details')}</h3><dl class="props">
+        <dt>${T('אתר', 'Website')}</dt><dd class="edit"><span class="src">aquapure.example</span></dd><dt>${T('ענף', 'Sector')}</dt><dd class="edit">${T('אנרגיה ומשאבים', 'Energy & resources')}</dd><dt>${T('עובדים', 'Employees')}</dt><dd class="edit">${T('210 · בינונית', '210 · medium')}</dd><dt>${T('הכנסות', 'Revenue')}</dt><dd class="edit empty">${T('הוספה', 'Add')}</dd><dt>${T('ח.פ.', 'Registry no.')}</dt><dd class="edit">514 872 310</dd><dt>${T('שמות נוספים', 'Other names')}</dt><dd class="edit">AquaPure Ltd</dd><dt>${T('הוכחת יצוא', 'Export proof')}</dt><dd><span class="badge success">${T('מוכח', 'Proven')}</span></dd><dt>${T('מקור', 'Origin')}</dt><dd>${T('מחקר', 'Research')}</dd></dl></div>
+      <div><h3>${T('שווקים באסיה', 'Asian markets')}</h3><div class="box">
+        <div class="mk"><b>${T('הודו', 'India')}</b><span class="muted">${T('בוחנים · מכרז ב-Q1', 'Exploring · tender in Q1')}</span><span class="badge success">${T('מתאים', 'Fit')}</span></div>
+        <div class="mk"><b>${T('יפן', 'Japan')}</b><span class="muted">${T('לא פעילים', 'Not active')}</span><span class="badge">${T('אפשרי', 'Possible')}</span></div>
+        <div class="mk"><b>${T('תאילנד/וייטנאם', 'Thailand/Vietnam')}</b><span class="muted">${T('מפיץ קיים', 'Has a distributor')}</span><span class="badge">${T('לא מתאים', 'No fit')}</span></div>
+        <div class="mk"><b>${T('סין', 'China')}</b><span class="subtle">${T('לא ידוע', 'Unknown')}</span><span></span></div></div></div>
+    </aside></div>`,
+};
+</script><script src="assets/proto.js"></script></body></html>

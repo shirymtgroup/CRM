@@ -11,7 +11,7 @@ before(async () => {
   owner = await addMember(db, 'owner@example.com', 'Owner');
   // Fixture rows written as the database owner (no policies apply).
   const one = async (sql, params = []) => (await db.query(sql, params)).rows[0].id;
-  const workflow = await one(`insert into workflows (name_he, name_en, stages) values ('א', 'A', '["lead"]') returning id`);
+  const workflow = await one(`insert into workflows (name_he, name_en, stages) values ('א', 'A', '["research"]') returning id`);
   const company = await one(`insert into companies (name, industry) values ('Acme', 'Food') returning id`);
   const template = await one(`insert into search_templates (code, name) values ('SH1', 'India') returning id`);
   const version = await one(
@@ -23,7 +23,7 @@ before(async () => {
        evidence_date, evidence_quote, status) values ($1, 'client', 'India', 'sourcing', 'need', $2, '2026-12-01', 'quote', 'needs_review') returning id`,
     [company, source]);
   const deal = await one(
-    `insert into deals (company_id, workflow_id, title, stage, deal_model) values ($1, $2, 'Deal', 'lead', 'retainer') returning id`, [company, workflow]);
+    `insert into deals (company_id, workflow_id, title, stage, deal_model) values ($1, $2, 'Deal', 'research', 'retainer') returning id`, [company, workflow]);
   const draft = await one(
     `insert into drafts (kind, company_id, language, content, created_by) values ('first_approach', $1, 'en', 'Hello', $2) returning id`, [company, owner]);
   await db.query(`insert into settings (key, value) values ('k', 'v')`);
@@ -145,7 +145,7 @@ test('an agent cannot decide, approve, send, move, delete or change settings', a
     await none(`update drafts set status = 'approved' where id = $1`, [ids.draft]);
     await none(`update drafts set status = 'sent', sent_at = now() where id = $1`, [ids.draft]);
     await none(`update drafts set content = 'changed' where id = $1`, [ids.draft]);
-    await none(`update deals set stage = 'won', status = 'won' where id = $1`, [ids.deal]);
+    await none(`update deals set stage = 'contract', status = 'won' where id = $1`, [ids.deal]);
     await none(`update companies set is_client = true where id = $1`, [ids.company]);
     await none(`update settings set value = 'x' where key = 'k'`);
     await none(`update search_templates set status = 'active' where id = $1`, [ids.template]);
@@ -166,7 +166,7 @@ test('an agent cannot decide, approve, send, move, delete or change settings', a
     await denied(db.query(`insert into contacts (company_id, full_name, department) values ($1, 'Direct', 'sales')`, [ids.company]));
     await denied(db.query(`insert into do_not_contact_entries (kind, value) values ('email', 'a@b.example')`));
     await denied(db.query(`insert into excluded_companies (name, name_key) values ('E', 'e')`));
-    await denied(db.query(`insert into deals (company_id, workflow_id, title, stage, deal_model) values ($1, $2, 'D', 'lead', 'retainer')`, [ids.company, ids.workflow]));
+    await denied(db.query(`insert into deals (company_id, workflow_id, title, stage, deal_model) values ($1, $2, 'D', 'research', 'retainer')`, [ids.company, ids.workflow]));
   });
   assert.equal(await count('excluded_companies'), 1);
 });

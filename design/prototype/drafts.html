@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>YMT</title><link rel="stylesheet" href="assets/proto.css">
+<style>
+  .page-scroll { overflow: hidden; }
+  .d-body { padding: 20px 24px 24px; display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 20px; align-items: start; }
+  .m-head { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 0 16px; border-bottom: 1px solid var(--line); }
+  .to { display: flex; align-items: center; gap: 12px; grid-column: 1 / -1; flex-wrap: wrap; } .d-body > * { min-width: 0; }
+  @media (max-width: 1100px) { .d-body { grid-template-columns: 1fr; } }
+  @media (max-width: 767px) { .page-scroll { overflow: visible; } .d-body { padding: 16px 12px 150px; } .m-head { top: 52px; } }
+</style></head>
+<body><div id="app"></div>
+<script src="assets/icons.js"></script><script src="assets/data.js"></script>
+<script>
+const D = [
+  { co: ['סולאריס אנרגיה', 'Solaris Energy'], to: ['יואב כהן', 'Yoav Cohen'], kind: ['פנייה ראשונה', 'First approach'], ch: 'mail', snip: ['פרסומת: שותף הפצה למערכות האגירה שלכם בהודו', 'Distribution partner for your storage systems in India'], when: ['אתמול', 'Yesterday'], agent: true },
+  { co: ['טרה פודס', 'Terra Foods'], to: ['דנה שפירא', 'Dana Shapira'], kind: ['מעקב 1 מתוך 2', 'Follow-up 1 of 2'], ch: 'mail', snip: ['פרסומת: בהמשך לפנייתי בנושא יפן', 'Following up on my note about Japan'], when: ['היום', 'Today'], agent: true },
+  { co: ['נובה פולימרים', 'Nova Polymers'], to: ['אלון ברק', 'Alon Barak'], kind: ['פנייה ראשונה', 'First approach'], ch: 'at-sign', snip: ['שלום אלון, ראיתי שאתם מציגים ב-ProPak Vietnam…', 'Hi Alon, I saw you are exhibiting at ProPak Vietnam…'], when: ['היום', 'Today'], agent: false },
+];
+const check = (ok, he, en) => `<div class="${ok ? 'ok' : 'bad'}">${icon(ok ? 'circle-check' : 'circle-x', 15)}<span style="color:var(--fg)">${T(he, en)}</span></div>`;
+window.PAGE = {
+  nav: 'outreach', title: ['פניות', 'Outreach'],
+  actions: () => `<button class="btn">${icon('pen-line', 15)}${T('הודעה חדשה', 'New message')}</button>`,
+  body: () => `<div class="split ${PAGE.state.draft ? 'show-detail' : ''}">
+    <div class="master">
+      <div class="m-head"><div class="tabs" style="border:0" role="tablist"><button role="tab" aria-selected="true">${T('לאישור', 'To approve')}<span class="count hot">3</span></button><button role="tab">${T('לשליחה', 'To send')}<span class="count">1</span></button><button role="tab">${T('ממתינים', 'Waiting')}<span class="count">9</span></button><button role="tab">${T('נשלחו', 'Sent')}</button></div></div>
+      ${D.map((d, i) => `<a class="q-item" aria-selected="${i === 0}" href="${link('drafts.html?draft=1')}">
+        <div class="top">${icon(d.ch, 15)}<b class="truncate">${T(...d.co)}</b><span class="subtle" style="font-size:12px">${T(...d.when)}</span></div>
+        <p>${T(...d.snip)}</p>
+        <div class="meta"><span>${T('אל', 'To')} ${T(...d.to)}</span><span class="badge ${i === 1 ? 'signal' : 'info'}">${T(...d.kind)}</span>${d.agent ? `<span class="badge agent">${icon('sparkles', 11)}${T('סוכן', 'Agent')}</span>` : ''}</div></a>`).join('')}
+      <div class="notice" style="margin:16px;font-size:12px">${icon('shield-check', 15)}<span>${T('שום דבר לא נשלח אוטומטית. אחרי אישור ההודעה נפתחת ב-Gmail, בלינקדאין או בוואטסאפ, ואתם שולחים.', 'Nothing is sent automatically. After approval the message opens in Gmail, LinkedIn or WhatsApp and you send it.')}</span></div>
+    </div>
+    <div class="detail">
+      <div class="d-body">
+        <a class="back-phone" style="grid-column:1/-1" href="${link('drafts.html')}">${icon('chevron-left', 15, 'flip')}${T('כל הטיוטות · 1 מתוך 3', 'All drafts · 1 of 3')}</a>
+        <div class="to"><span class="avatar lg">${initials(T('יואב כהן', 'Yoav Cohen'))}</span><div class="grow"><h2 style="font-size:18px;font-weight:700;line-height:24px">${T('יואב כהן', 'Yoav Cohen')}</h2><div class="muted" style="font-size:13px">${T('סמנכ"ל פיתוח עסקי', 'VP Business Development')} · <a style="color:var(--link)" href="${link('lead-card.html')}">${T('סולאריס אנרגיה', 'Solaris Energy')}</a></div></div>
+          <span class="badge info">${T('פנייה ראשונה', 'First approach')}</span><span class="badge agent not-phone">${icon('sparkles', 11)}${T('נכתב ע"י הסוכן של שיר', 'Written by Shir’s agent')}</span></div>
+        <div class="stack">
+          <div class="msg">
+            <div class="line"><label>${T('ערוץ', 'Channel')}</label><div class="seg"><button aria-pressed="true">${icon('mail', 13)}${T('מייל', 'Email')}</button><button>${icon('at-sign', 13)}LinkedIn</button><button>${icon('message-circle', 13)}WhatsApp</button></div><span class="grow"></span><span class="badge plain">${T('עברית', 'Hebrew')}</span></div>
+            <div class="line"><label>${T('אל', 'To')}</label><span class="val" dir="ltr" style="text-align:start">yoav.cohen@solaris-energy.example</span><span class="badge success">${T('תפקיד נבדק', 'Role checked')}</span></div>
+            <div class="line"><label>${T('נושא', 'Subject')}</label><span class="val"><span class="mark">${T('פרסומת', 'פרסומת')}</span>: ${T('שותף הפצה למערכות האגירה שלכם בהודו', 'Distribution partner for your storage systems in India')}</span></div>
+            <div class="text" dir="auto">${T(`שלום יואב,
+
+קראתי שסולאריס מחפשת מפיץ מקומי למערכות האגירה בהודו לקראת 2027, ושאתם מתכננים להציג ב-REI בניו דלהי.
+
+אנחנו ב-YMT מלווים חברות ישראליות בכניסה לשוק ההודי: איתור שותפי הפצה, בדיקת נאותות ופגישות ראשונות. בשנה האחרונה חיברנו שלוש חברות אנרגיה למפיצים בגוג׳ראט ובמהרשטרה.
+
+אשמח לשיחה של 20 דקות בשבוע הבא כדי להבין מה אתם מחפשים בשותף.
+
+בברכה,
+שיר מזרחי, YMT Group
+
+<span class="keep">אם אינך מעוניין לקבל פניות נוספות, השב "הסר" ולא אפנה שוב.</span>`, `Hi Yoav,
+
+I read that Solaris is looking for a local distributor for its storage systems in India ahead of 2027, and that you plan to exhibit at REI in New Delhi.
+
+At YMT we help Israeli companies enter the Indian market: finding distribution partners, due diligence and first meetings. Over the past year we connected three energy companies with distributors in Gujarat and Maharashtra.
+
+I would be glad to have a 20-minute call next week to understand what you look for in a partner.
+
+Best regards,
+Shir Mizrahi, YMT Group
+
+<span class="keep">If you prefer not to hear from me again, reply “remove” and I will not write again.</span>`)}</div>
+          </div>
+          <div class="row" style="font-size:12px;color:var(--subtle)"><button class="btn ghost sm">${icon('history', 13)}${T('הצגת שינויים מול טיוטת הסוכן', 'Show changes against the agent draft')}</button><span class="grow"></span><span>${T('נשמר לפני רגע', 'Saved a moment ago')}</span></div>
+        </div>
+        <div class="stack" style="gap:16px">
+          <div><div class="sec-head"><h3 class="sec-title">${T('בדיקות לפני אישור', 'Checks before approval')}</h3></div>
+            <div class="checks">${check(true, 'המילה "פרסומת" בתחילת הנושא', '“פרסומת” at the start of the subject')}${check(true, 'משפט ההסרה נשאר בהודעה', 'Opt-out sentence kept')}${check(true, 'ישראל היא מדינה מאושרת לפנייה', 'Israel is a cleared country')}${check(true, 'לא ברשימת "לא לפנות"', 'Not on the do-not-contact list')}${check(true, 'פנייה ראשונה יחידה לאדם הזה', 'Only first approach to this person')}</div></div>
+          <div><div class="sec-head"><h3 class="sec-title">${T('על מה ההודעה נשענת', 'What the message relies on')}</h3></div>
+            <p class="quote" style="font-size:13px;line-height:20px">${T('"מחפשים מפיץ מקומי למערכות האגירה שלנו בהודו לקראת 2027"', '“Looking for a local distributor for our storage systems in India ahead of 2027”')}</p>
+            <a class="btn ghost sm" style="margin-top:6px" href="${link('lead-card.html')}">${T('לכרטיס הליד', 'Open lead card')}${fwd(12)}</a></div>
+        </div>
+      </div>
+      <div class="decide" role="toolbar">
+        <button class="btn primary lg">${icon('send', 16)}${T('אישור ופתיחה ב-Gmail', 'Approve & open in Gmail')}<span class="kbd not-phone">Ctrl ↵</span></button>
+        <button class="btn lg not-phone">${T('אישור בלבד', 'Approve only')}</button>
+        <button class="btn lg danger">${T('דחייה', 'Reject')}<span class="kbd not-phone">R</span></button>
+        <span class="hint"><span class="kbd">J</span><span class="kbd">K</span>${T('מעבר בין טיוטות', 'move between drafts')}</span></div>
+    </div></div>`,
+};
+</script><script src="assets/proto.js"></script></body></html>

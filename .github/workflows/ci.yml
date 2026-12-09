@@ -22,7 +22,22 @@ jobs:
       # if a signed-out request can read, or if an agent can do more than add and propose.
       - name: Database schema and access rules
         run: npm test -w supabase
+      - name: Shared rules (types, tests, coverage)
+        run: npm run typecheck -w packages/domain && npm test -w packages/domain
       - name: Legacy import
         run: npm test -w tools/import-legacy
+      - name: Web app (types, lint)
+        run: npm run typecheck -w apps/web && npm run lint -w apps/web
+      # The tests use a fake Supabase client and never reach the network; the key is a placeholder, not a secret.
+      - name: Web app (tests, coverage)
+        run: npm test -w apps/web
+        env:
+          VITE_SUPABASE_URL: https://znjrfzrymnwkeeffapvz.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+      - name: Web app (build)
+        run: npm run build -w apps/web
+        env:
+          VITE_SUPABASE_URL: https://znjrfzrymnwkeeffapvz.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
       - name: Old app (until the rewrite replaces it)
         run: npm test

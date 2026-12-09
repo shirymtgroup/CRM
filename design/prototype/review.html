@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>YMT</title><link rel="stylesheet" href="assets/proto.css">
+<style>
+  .page-scroll { overflow: hidden; }
+  .d-body { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 18px; max-width: 860px; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
+  .part { display: grid; grid-template-columns: 92px minmax(0, 1fr) 36px; align-items: center; gap: 8px; font-size: var(--text-xs); color: var(--muted); padding: 3px 0; }
+  .part .bar { height: 6px; border-radius: 3px; background: var(--chart-track); overflow: hidden; } .part .bar i { display: block; height: 100%; background: var(--brand-green); border-radius: 3px; }
+  .part b { text-align: end; color: var(--fg); font-variant-numeric: tabular-nums; }
+  .m-head { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 10px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+  @media (max-width: 1100px) { .two { grid-template-columns: 1fr; } }
+  @media (max-width: 767px) { .page-scroll { overflow: visible; } .d-body { padding: 16px 12px 150px; } .m-head { top: 52px; } }
+</style></head>
+<body><div id="app"></div>
+<script src="assets/icons.js"></script><script src="assets/data.js"></script>
+<script>
+const Q = [
+  { co: ['אגרוטק נגב', 'Negev AgroTech'], need: ['מחפשים מפיץ למערכות השקיה מדויקת במהרשטרה; גיוס מנהל מכירות בהודו פורסם החודש.', 'Looking for a distributor for precision irrigation in Maharashtra; an India sales manager role was posted this month.'], market: ['הודו', 'India'], score: 86, tier: 'A', when: ['לפני שעתיים', '2h ago'], tpl: 'IN-AGRI' },
+  { co: ['מדיסנס', 'MediSense'], need: ['חתמו על מזכר הבנות עם בית חולים באוסקה; צריכים שותף רגולציה.', 'Signed an MoU with a hospital in Osaka; need a regulatory partner.'], market: ['יפן', 'Japan'], score: 78, tier: 'B', when: ['אתמול', 'Yesterday'], tpl: 'JP-MED', flag: ['ראיות חלשות', 'Weak evidence'] },
+  { co: ['ויטה גרין', 'Vita Green'], need: ['הכריזו על כניסה לשוק התאילנדי עם תוספי תזונה; מציגים ב-THAIFEX.', 'Announced entry to the Thai market with supplements; exhibiting at THAIFEX.'], market: ['תאילנד', 'Thailand'], score: 74, tier: 'B', when: ['אתמול', 'Yesterday'], tpl: 'TH-FOOD' },
+  { co: ['רובוטיקס גליל', 'Galil Robotics'], need: ['משרה פתוחה: מנהל שותפים APAC. אין נוכחות ביפן.', 'Open role: APAC partner manager. No presence in Japan.'], market: ['יפן', 'Japan'], score: 71, tier: 'B', when: ['7.12', '7 Dec'], tpl: 'JP-IND', flag: ['מחוץ לגודל המועדף', 'Outside preferred size'] },
+  { co: ['אופק מים', 'Ofek Water'], need: ['משלחת עסקית לגוג׳ראט בפברואר; מחפשים שותף יישום.', 'Business delegation to Gujarat in February; looking for an implementation partner.'], market: ['הודו', 'India'], score: 68, tier: 'B', when: ['6.12', '6 Dec'], tpl: 'IN-WATER' },
+  { co: ['פלסטו-טק', 'PlastoTech'], need: ['הצהרת מנכ"ל על הרחבה לאסיה, בלי מדינה מוגדרת.', 'CEO statement about expanding to Asia, no country named.'], market: ['וייטנאם', 'Vietnam'], score: 52, tier: 'C', when: ['5.12', '5 Dec'], tpl: 'VN-IND', flag: ['הציטוט לא אומת', 'Quote not confirmed'], weak: true },
+];
+const part = (he, en, v, max) => `<div class="part"><span>${T(he, en)}</span><span class="bar"><i style="width:${v / max * 100}%"></i></span><b>${v}/${max}</b></div>`;
+const fact = (he, en, vhe, ven, src, ok = true) => `<div class="fact"><dt>${T(he, en)}</dt><dd>${T(vhe, ven)}</dd><span class="row" style="gap:8px"><span class="src">${icon('external-link', 12)}${src}</span><span class="badge ${ok ? 'success' : ''}">${ok ? T('אומת', 'Confirmed') : T('לא ניתן לבדיקה', 'Not checkable')}</span></span></div>`;
+window.PAGE = {
+  nav: 'review', title: ['סקירה', 'Review'],
+  titleExtra: () => `<span class="count hot" style="margin-inline-start:4px">6</span>`,
+  actions: () => `<div class="seg not-phone"><button aria-pressed="true">${T('לסקירה', 'To review')}<b class="num">6</b></button><button>${T('לאימות', 'To verify')}<b class="num">1</b></button><button>${T('נדחו לאחר כך', 'Deferred')}<b class="num">2</b></button><button>${T('הוחלטו', 'Decided')}</button></div><button class="btn">${icon('plus', 15)}${T('כרטיס ידני', 'Add card')}</button>`,
+  body: () => `<div class="split ${PAGE.state.card ? 'show-detail' : ''}">
+    <div class="master" role="listbox" aria-label="${T('כרטיסים לסקירה', 'Cards to review')}">
+      <div class="m-head"><span class="subtle" style="font-size:12px">${T('ממוין לפי ציון', 'Sorted by score')}</span><span class="grow"></span><button class="btn ghost sm">${icon('list-filter', 13)}${T('סינון', 'Filter')}</button></div>
+      ${Q.map((c, i) => `<a class="q-item" role="option" aria-selected="${i === 0}" href="${link('review.html?card=1')}">
+        <div class="top"><b class="truncate">${T(...c.co)}</b><span class="tier ${c.tier}">${c.tier}</span><span class="num" style="font-weight:600">${c.score}</span></div>
+        <p>${T(...c.need)}</p>
+        <div class="meta"><span>${T(...c.market)}</span><span>·</span><span>${c.tpl}</span><span>·</span><span>${T(...c.when)}</span>${c.flag ? `<span class="badge ${c.weak ? 'danger' : 'signal'}">${T(...c.flag)}</span>` : ''}</div></a>`).join('')}
+      <div class="empty" style="padding:24px"><span class="subtle" style="font-size:12px">${T('זה הכול. כרטיסים חדשים מופיעים כאן ברגע שהסוכן מוסיף אותם.', 'That’s all. New cards appear here the moment an agent adds them.')}</span></div>
+    </div>
+    <div class="detail">
+      <div class="d-body">
+        <a class="back-phone" style="grid-column:1/-1" href="${link('review.html')}">${icon('chevron-left', 15, 'flip')}${T('כל הכרטיסים · 1 מתוך 6', 'All cards · 1 of 6')}</a>
+        <div class="hero"><span class="avatar lg co">${initials(T('אגרוטק נגב', 'Negev AgroTech'))}</span><div class="grow"><h2>${T('אגרוטק נגב', 'Negev AgroTech')}</h2>
+          <div class="meta"><span>${T('אגרו-טק · השקיה מדויקת', 'Agri-tech · precision irrigation')}</span><span>·</span><span>${T('שוק יעד: הודו', 'Target market: India')}</span><span class="badge agent">${icon('sparkles', 11)}IN-AGRI v4</span><span class="badge success">${T('המלצת הסוכן: מתאים', 'Agent verdict: match')}</span></div></div>
+          <span class="subtle not-phone" style="font-size:12px;white-space:nowrap">1 / 6</span></div>
+        <div class="two">
+          <div class="stack" style="gap:16px">
+            <div><span class="eyebrow">${T('למה עכשיו', 'Why now')}</span>
+              <p style="font-size:15px;line-height:24px;margin-top:4px">${T('החברה מחפשת מפיץ למערכות השקיה מדויקת במדינת מהרשטרה, ופרסמה החודש משרת מנהל מכירות בהודו. אין לה עדיין נציג מקומי.', 'The company is looking for a distributor for precision irrigation in Maharashtra and posted an India sales manager role this month. It has no local representative yet.')}</p></div>
+            <p class="quote">${T('"אנחנו פותחים את הודו ב-2027 ומחפשים שותף הפצה עם ניסיון בחקלאות מדייקת."', '“We are opening India in 2027 and are looking for a distribution partner with precision-agriculture experience.”')}</p>
+            <div class="row wrap"><span class="src">${icon('external-link', 12)}negev-agrotech.example/blog/india</span><span class="badge success">${T('הציטוט נמצא בעמוד', 'Quote found on the page')}</span><span class="subtle" style="font-size:12px">${T('פורסם 2.12.2026', 'Published 2 Dec 2026')}</span></div>
+            <dl style="margin:0">
+              ${fact('קשר לישראל', 'Israeli connection', 'מטה בישראל (באר שבע)', 'HQ in Israel (Be’er Sheva)', 'negev-agrotech.example/about')}
+              ${fact('עובדים', 'Employees', '60–80 · בינונית', '60–80 · medium', 'linkedin.com/company/negev-agrotech', false)}
+              ${fact('הוכחת יצוא', 'Export proof', 'מוכח · ספרד, מקסיקו', 'Proven · Spain, Mexico', 'negev-agrotech.example/customers')}
+              ${fact('טריגר', 'Trigger', 'משרה פתוחה · פעיל', 'Job posting · live', 'jobs.example/negev-india-sales')}
+            </dl>
+            <div class="notice">${icon('circle-help', 15)}<span><b>${T('לא ידוע:', 'Unknown:')}</b> ${T('הכנסות שנתיות · מי מקבל ההחלטות לשוק ההודי', 'annual revenue · who decides on the Indian market')}</span></div>
+          </div>
+          <div class="stack" style="gap:16px">
+            <div class="card"><div class="pad row" style="gap:12px"><span class="ring" style="--p:86">86</span><div><b>${T('דרגה A', 'Tier A')}</b><div class="subtle" style="font-size:12px">${T('מתוך 100', 'out of 100')}</div></div></div><div class="pad" style="padding-top:0">${part('תת-ענף', 'Subsector', 25, 25)}${part('טריגר', 'Trigger', 25, 25)}${part('מקבל החלטות', 'Decision maker', 8, 20)}${part('שירות', 'Service', 15, 15)}${part('ראיות', 'Evidence', 13, 15)}</div></div>
+            <dl class="props"><dt>${T('שירות', 'Offering')}</dt><dd>${T('IL-03 איתור שותף הפצה', 'IL-03 Distribution partner')}</dd><dt>${T('גודל', 'Size')}</dt><dd>${T('בינונית', 'Medium')}</dd><dt>${T('אחראי', 'Owner')}</dt><dd class="edit">${T('שיר מזרחי', 'Shir Mizrahi')}</dd><dt>${T('כפילויות', 'Duplicates')}</dt><dd>${T('לא נמצאו', 'None found')}</dd></dl>
+          </div>
+        </div>
+      </div>
+      <div class="decide" role="toolbar" aria-label="${T('החלטה', 'Decision')}">
+        <button class="btn success lg">${icon('check', 16)}${T('קבלה', 'Accept')}<span class="kbd not-phone">A</span></button>
+        <button class="btn lg">${T('לאימות', 'Verify')}<span class="kbd not-phone">V</span></button>
+        <button class="btn lg">${T('אחר כך', 'Defer')}<span class="kbd not-phone">D</span></button>
+        <button class="btn lg danger">${T('פסילה', 'Reject')}<span class="kbd not-phone">R</span></button>
+        <span class="hint"><span class="kbd">J</span><span class="kbd">K</span>${T('מעבר בין כרטיסים · קבלה פותחת עסקה אחת', 'move between cards · Accept opens one deal')}</span></div>
+    </div></div>`,
+};
+</script><script src="assets/proto.js"></script></body></html>
