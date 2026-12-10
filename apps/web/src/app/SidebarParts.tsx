@@ -1,50 +1,50 @@
 // Pieces of the sidebar that the phone's top bar and "More" sheet reuse.
 
 import { Keyboard, LogOut, Monitor, Moon, Search, Sun, type LucideIcon } from 'lucide-react';
-import { useAuth } from '@/features/auth/index.ts';
 import { useI18n } from '@/shared/i18n/index.ts';
-import { Tooltip, useTheme, type ThemePreference } from '@/shared/ui/index.ts';
+import { Kbd, Tooltip, useTheme, type ThemePreference } from '@/shared/ui/index.ts';
+import { NavItemLink } from './NavGroups.tsx';
+import { SETTINGS_ITEM } from './navigation.ts';
 
 const THEME_ICONS: Record<ThemePreference, LucideIcon> = { system: Monitor, light: Sun, dark: Moon };
-const FOOTER_BUTTON = 'flex min-h-10 items-center rounded-[6px] px-2 text-sidebar-muted hover:bg-sidebar-active hover:text-sidebar-fg';
+const FOOTER_BUTTON = 'flex h-8 min-w-8 items-center justify-center rounded-control px-1.5 text-muted transition-colors transition-ui hover:bg-fg/5 hover:text-fg';
 
-export function Brand({ compact }: { compact: boolean }) {
+export function Brand({ rail }: { rail: boolean }) {
   const { t } = useI18n();
   return (
-    <div className={`mb-6 flex items-center gap-2 ${compact ? 'justify-center' : 'px-2'}`}>
-      <img src="/icon.svg" alt="" className="h-8 w-8 rounded-md" />
-      {!compact && (
-        <div>
-          <div className="text-base font-bold leading-tight text-sidebar-fg">YMT Group</div>
-          <div className="text-[11px] text-sidebar-muted">{t('app.tagline')}</div>
-        </div>
-      )}
+    <div className={`flex items-center gap-2.5 px-2 pb-3 pt-1 ${rail ? 'max-wide:justify-center max-wide:px-0' : ''}`}>
+      <img src="/brand/ymt-mark.svg" alt="" className="h-6 w-[34px] shrink-0" />
+      <div className={rail ? 'max-wide:hidden' : ''}>
+        <div className="tight text-md font-bold leading-5 text-fg">YMT Group</div>
+        <div className="text-2xs leading-[14px] text-subtle">{t('app.tagline')}</div>
+      </div>
     </div>
   );
 }
 
-export function SearchButton({ compact, onSearch }: { compact: boolean; onSearch: () => void }) {
+export function SearchButton({ onSearch }: { onSearch: () => void }) {
   const { t } = useI18n();
   return (
-    <button type="button" onClick={onSearch} className="mb-4 flex min-h-10 w-full items-center gap-2 rounded-[6px] bg-sidebar-active px-3 text-sm text-sidebar-muted hover:text-sidebar-fg" aria-label={t('palette.title')}>
-      <Search aria-hidden="true" size={16} />
-      {!compact && <><span className="flex-1 text-start">{t('palette.short')}</span><kbd dir="ltr" className="rounded border border-white/20 px-1 text-[11px]">Ctrl K</kbd></>}
+    <button type="button" onClick={onSearch} aria-label={t('palette.title')} className="mb-2 flex h-8 w-full items-center gap-2 rounded-control border border-line bg-surface px-2 text-sm text-subtle shadow-e1 transition-colors transition-ui hover:border-line-strong hover:text-muted max-wide:justify-center max-wide:px-0">
+      <Search aria-hidden="true" size={15} className="shrink-0" />
+      <span className="flex-1 text-start max-wide:hidden">{t('palette.short')}</span>
+      <Kbd keys="Ctrl K" className="max-wide:hidden" />
     </button>
   );
 }
 
 /** Cycles system → light → dark. */
-function ThemeSwitch({ compact }: { compact: boolean }) {
+function ThemeSwitch() {
   const { t } = useI18n();
   const { preference, choose, preferences } = useTheme();
   const next = preferences[(preferences.indexOf(preference) + 1) % preferences.length] ?? 'system';
   const Icon = THEME_ICONS[preference];
   const label = t('theme.current', { theme: t(`theme.${preference}`) });
   return (
-    <Tooltip label={compact ? label : undefined}>
+    <Tooltip label={label}>
       {(id) => (
-        <button type="button" aria-describedby={id} aria-label={label} onClick={() => choose(next)} className={`${FOOTER_BUTTON} gap-2 text-xs`}>
-          <Icon aria-hidden="true" size={16} />{!compact && t(`theme.${preference}`)}
+        <button type="button" aria-describedby={id} aria-label={label} onClick={() => choose(next)} className={FOOTER_BUTTON}>
+          <Icon aria-hidden="true" size={15} />
         </button>
       )}
     </Tooltip>
@@ -56,38 +56,61 @@ export function LanguageButton() {
   const { language, setLanguage } = useI18n();
   const other = language === 'he' ? 'en' : 'he';
   return (
-    <button type="button" lang={other} onClick={() => setLanguage(other)} className="min-h-10 rounded-[6px] px-2 text-xs font-semibold text-sidebar-muted hover:bg-sidebar-active hover:text-sidebar-fg">
+    <button type="button" lang={other} onClick={() => setLanguage(other)} className={`${FOOTER_BUTTON} text-xs font-semibold`}>
       {language === 'he' ? 'EN' : 'עב'}
     </button>
   );
 }
 
-export function SidebarFooter({ compact, onShortcuts }: { compact: boolean; onShortcuts?: () => void }) {
+function initials(name: string): string {
+  return name.trim().split(/\s+/).slice(0, 2).map((word) => [...word][0] ?? '').join('').toUpperCase();
+}
+
+/** Settings, the signed-in person, and the small switches: theme, language, shortcuts, sign out. */
+export interface Account {
+  /** The signed-in person's name. */
+  person: string | null;
+  onSignOut: () => void;
+}
+
+export function SidebarFooter({ variant, account, onShortcuts, onNavigate }: { variant: 'rail' | 'full'; account: Account; onShortcuts?: () => void; onNavigate?: () => void }) {
   const { t } = useI18n();
-  const { profile, signOut } = useAuth();
+  const { person, onSignOut } = account;
+  const rail = variant === 'rail';
+  const shortcuts = onShortcuts && (
+    <Tooltip label={t('shortcuts.title')} kbd="?">
+      {(id) => (
+        <button type="button" onClick={onShortcuts} aria-describedby={id} aria-label={t('shortcuts.title')} className={`${FOOTER_BUTTON} max-md:hidden`}>
+          <Keyboard aria-hidden="true" size={15} />
+        </button>
+      )}
+    </Tooltip>
+  );
   return (
-    <div className="mt-auto flex flex-col gap-2 border-t border-white/10 pt-4">
-      <div className={`flex ${compact ? 'flex-col items-center' : 'items-center justify-between'} gap-1`}>
-        <ThemeSwitch compact={compact} />
+    <div className="mt-auto flex flex-col gap-1.5 pt-2">
+      <div className={`flex items-center gap-0.5 ${rail ? 'max-wide:flex-col' : ''}`}>
+        <div className={`min-w-0 flex-1 ${rail ? 'max-wide:w-full max-wide:flex-none' : ''}`}><NavItemLink item={SETTINGS_ITEM} variant={variant} onNavigate={onNavigate} /></div>
+        <ThemeSwitch />
         <LanguageButton />
-        {onShortcuts && (
-          <Tooltip label={t('shortcuts.title')}>
+        {shortcuts}
+      </div>
+      <div className={`flex items-center gap-2 border-t border-line pt-2 ps-1 ${rail ? 'max-wide:flex-col max-wide:ps-0' : ''}`}>
+        {person && (
+          <>
+            <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-2xs font-bold text-primary">{initials(person)}</span>
+            <bdi className={`min-w-0 flex-1 truncate text-sm font-medium text-fg ${rail ? 'max-wide:sr-only' : ''}`}>{person}</bdi>
+          </>
+        )}
+        <span className={person ? '' : 'ms-auto'}>
+          <Tooltip label={t('auth.logout')}>
             {(id) => (
-              <button type="button" onClick={onShortcuts} aria-describedby={id} aria-label={t('shortcuts.title')} className={FOOTER_BUTTON}>
-                <Keyboard aria-hidden="true" size={16} />
+              <button type="button" onClick={onSignOut} aria-describedby={id} aria-label={t('auth.logout')} className={FOOTER_BUTTON}>
+                <LogOut aria-hidden="true" size={15} className="rtl:-scale-x-100" />
               </button>
             )}
           </Tooltip>
-        )}
-        <Tooltip label={t('auth.logout')}>
-          {(id) => (
-            <button type="button" onClick={() => { void signOut(); }} aria-describedby={id} aria-label={t('auth.logout')} className={FOOTER_BUTTON}>
-              <LogOut aria-hidden="true" size={16} className="rtl:-scale-x-100" />
-            </button>
-          )}
-        </Tooltip>
+        </span>
       </div>
-      {!compact && profile && <div className="truncate px-1 text-xs text-sidebar-muted"><bdi>{profile.display_name}</bdi></div>}
     </div>
   );
 }

@@ -1,13 +1,15 @@
 // Primitives that only display: badges, cards, feedback, loaded, table, stepper, KPI, external link.
 // Error boxes are found by their text: the toast area is a second, always present role=alert.
 
-import { screen } from '@testing-library/react';
+import { useState } from 'react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { setMediaQuery } from '@/test/matchMedia.ts';
 import { renderWithProviders } from '@/test/render.tsx';
 import { Badge, CountBadge, STATUS_TONES, StatusBadge, statusTone } from './Badge.tsx';
-import { Card, DefinitionList, PageHeader } from './Card.tsx';
+import { Card, DefinitionList } from './Card.tsx';
+import { PageBody, PageHeader, PageSlotsProvider, RecordLayout, Section } from './Page.tsx';
 import { ExternalLink } from './ExternalLink.tsx';
 import { EmptyState, ErrorBox, Notice, SkeletonRows } from './Feedback.tsx';
 import { KpiTile, ProgressBar } from './Kpi.tsx';
@@ -19,18 +21,19 @@ describe('statusTone', () => {
   it('maps every status of the new vocabulary to a tone', () => {
     expect(statusTone('draft', 'pending')).toBe('signal');
     expect(statusTone('draft', 'sent')).toBe('success');
-    expect(statusTone('deal', 'lost')).toBe('danger');
+    expect(statusTone('lead', 'lost')).toBe('danger');
     expect(statusTone('meeting', 'cancelled')).toBe('neutral');
-    expect(statusTone('leadCard', 'needs_review')).toBe('signal');
+    expect(statusTone('lead', 'needs_review')).toBe('signal');
+    expect(statusTone('contact', 'suggested')).toBe('agent');
     expect(statusTone('searchSession', 'finished')).toBe('success');
     expect(statusTone('verdict', 'weak')).toBe('signal');
     expect(statusTone('tier', 'A')).toBe('success');
     expect(statusTone('searchTemplate', 'paused')).toBe('neutral');
-    expect(Object.keys(STATUS_TONES)).toEqual(['draft', 'deal', 'meeting', 'leadCard', 'searchSession', 'verdict', 'tier', 'searchTemplate']);
+    expect(Object.keys(STATUS_TONES)).toEqual(['draft', 'meeting', 'lead', 'contact', 'searchSession', 'verdict', 'tier', 'searchTemplate', 'evidenceCheck']);
   });
 
   it('throws on a status it does not know', () => {
-    expect(() => statusTone('deal', 'paused')).toThrow('No tone for deal.paused');
+    expect(() => statusTone('lead', 'paused')).toThrow('No tone for lead.paused');
   });
 });
 
@@ -40,7 +43,7 @@ describe('badges', () => {
     expect(screen.getByText('Prospect')).toHaveClass('bg-sunken');
     const status = screen.getByText('Rejected');
     expect(status).toHaveClass('bg-danger-soft');
-    expect(status.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(status.querySelector('[data-dot]')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('shows a count, caps it at 99+ and hides zero', () => {
@@ -55,14 +58,48 @@ describe('badges', () => {
 
 describe('Card, PageHeader, DefinitionList', () => {
   it('labels the card by its title', () => {
-    renderWithProviders(<Card title="Details" accent="signal">Body</Card>);
-    expect(screen.getByRole('region', { name: 'Details' })).toHaveClass('border-s-signal');
+    renderWithProviders(<Card title="Details">Body</Card>);
+    expect(screen.getByRole('region', { name: 'Details' })).toHaveClass('border-line');
   });
 
   it('sets the document title from the page header', () => {
     renderWithProviders(<PageHeader title="Clients" subtitle="All companies" eyebrow="CRM" actions={<button type="button">New</button>} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Clients' })).toBeInTheDocument();
     expect(document.title).toBe('Clients · YMT Group');
+  });
+
+  it('shows the way back to the list a record belongs to', () => {
+    renderWithProviders(<PageHeader title={<em>Negev</em>} documentTitle="Negev" breadcrumb={[{ label: 'Companies', to: '/companies' }]} />);
+    expect(screen.getAllByRole('link', { name: 'Companies' }).every((link) => link.getAttribute('href') === '/companies')).toBe(true);
+    expect(document.title).toBe('Negev · YMT Group');
+  });
+
+  it('puts the title and the actions into the slots of the shell', () => {
+    function Shell() {
+      const [title, setTitle] = useState<HTMLElement | null>(null);
+      const [actions, setActions] = useState<HTMLElement | null>(null);
+      return (
+        <>
+          <div data-testid="title" ref={setTitle} /><div data-testid="actions" ref={setActions} />
+          <PageSlotsProvider slots={{ title, actions }}><PageHeader title="Review" actions={<button type="button">Filter</button>} /></PageSlotsProvider>
+        </>
+      );
+    }
+    renderWithProviders(<Shell />);
+    expect(within(screen.getByTestId('title')).getByRole('heading', { level: 1, name: 'Review' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('actions')).getByRole('button', { name: 'Filter' })).toBeInTheDocument();
+  });
+
+  it('declares the layout of a page and lays out a record with its rail', () => {
+    renderWithProviders(
+      <PageBody layout="flush">
+        <RecordLayout railLabel="Details" rail={<p>Owner: Shir</p>}>
+          <Section title="Activity" badge={<span>3</span>} actions={<button type="button">Show all</button>}>Timeline</Section>
+        </RecordLayout>
+      </PageBody>,
+    );
+    expect(screen.getByRole('complementary', { name: 'Details' })).toHaveTextContent('Owner: Shir');
+    expect(screen.getByRole('heading', { level: 2, name: 'Activity' }).closest('[data-page]')).toHaveAttribute('data-page', 'flush');
   });
 
   it('isolates text values and shows a dash for a missing one', () => {
@@ -186,7 +223,7 @@ describe('KpiTile and ProgressBar', () => {
     const tile = screen.getByRole('link', { name: /Drafts/ });
     expect(tile).toHaveAttribute('href', '/drafts');
     expect(tile).toHaveTextContent('12');
-    expect(tile).toHaveClass('border-signal');
+    expect(tile).toHaveClass('border-signal-line');
   });
 
   it('reports progress and never fills past the end', () => {

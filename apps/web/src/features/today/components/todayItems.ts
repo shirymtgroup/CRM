@@ -1,0 +1,103 @@
+// What Today lists, built from the person's lead-flow board and their open tasks: which rows there are and under
+// which heading each one goes. Pure, so the rules are tested without a screen.
+
+import { AWAITING_REVIEW } from '@ymt/domain';
+import { needsYou } from '@/features/flow/index.ts';
+import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
+import { addDays, nextDayOf } from '@/features/flow/components/flowText.ts';
+import type { TaskWithCompany } from '@/features/tasks/index.ts';
+
+export const TODAY_SECTIONS = ['overdue', 'today', 'week'] as const;
+export type TodaySection = (typeof TODAY_SECTIONS)[number];
+export const WEEK_DAYS = 7;
+
+export type TodayItem =
+  /** A lead whose next step is mine, or that has a meeting coming. `day` is null when the step has no date. */
+  | { kind: 'card'; key: string; day: string | null; card: LeadFlowBoardCard }
+  /** One of my tasks with a due date. */
+  | { kind: 'task'; key: string; day: string; task: TaskWithCompany }
+  /** All my leads that wait for review, as one row that leads to Review. */
+  | { kind: 'review'; key: 'review'; day: null; count: number };
+
+export interface TodayLists {
+  overdue: TodayItem[];
+  today: TodayItem[];
+  week: TodayItem[];
+  /** The earliest dated item after the coming week, for the "you are clear" block. */
+  later: TodayItem | null;
+  /** Rows that wait for me (everything but coming meetings). */
+  needsMe: number;
+}
+
+const awaitingReview = (card: LeadFlowBoardCard): boolean => AWAITING_REVIEW.some((status) => status === card.status);
+
+/** How many of the cards wait for the person's review decision (the Review tile and the review row). */
+export function reviewCount(cards: readonly LeadFlowBoardCard[]): number {
+  return cards.filter(awaitingReview).length;
+}
+
+function sectionOf(item: TodayItem, today: string): TodaySection | 'later' {
+  if (item.day === null) {
+    // A meeting that ended without a summary is late by definition; any other undated step of mine is for today.
+    return item.kind === 'card' && item.card.flow.next.kind === 'summarize' ? 'overdue' : 'today';
+  }
+  if (item.day < today) return 'overdue';
+  if (item.day === today) return 'today';
+  return item.day <= addDays(today, WEEK_DAYS) ? 'week' : 'later';
+}
+
+const ORDER = { card: 0, review: 1, task: 2 } as const;
+
+/**
+ * Row sources (DESIGN.md 7.2): my cards whose next step needs me, meetings to come, my tasks with a due date.
+ * Cards that wait for review are one row; closed cards and cards that wait on someone else are left out.
+ */
+export function todayLists(cards: readonly LeadFlowBoardCard[], tasks: readonly TaskWithCompany[], today: string): TodayLists {
+  const review = reviewCount(cards);
+  const items: TodayItem[] = [
+    ...cards.filter((card) => !awaitingReview(card) && (needsYou(card) || card.flow.next.kind === 'meeting_upcoming'))
+      .map((card): TodayItem => ({ kind: 'card', key: `card-${card.id}`, day: nextDayOf(card), card })),
+    ...(review > 0 ? [{ kind: 'review', key: 'review', day: null, count: review } satisfies TodayItem] : []),
+    ...tasks.flatMap((task): TodayItem[] => (task.due_date === null || task.done ? [] : [{ kind: 'task', key: `task-${task.id}`, day: task.due_date, task }])),
+  ].sort((a, b) => {
+    const [dayA, dayB] = [a.day ?? today, b.day ?? today];
+    if (dayA !== dayB) return dayA < dayB ? -1 : 1;
+    return ORDER[a.kind] - ORDER[b.kind] || a.key.localeCompare(b.key, 'en', { numeric: true });
+  });
+
+  const lists: TodayLists = { overdue: [], today: [], week: [], later: null, needsMe: 0 };
+  for (const item of items) {
+    const section = sectionOf(item, today);
+    if (section === 'later') lists.later ??= item;
+    else {
+      lists[section].push(item);
+      if (!(item.kind === 'card' && item.card.flow.next.kind === 'meeting_upcoming')) lists.needsMe += item.kind === 'review' ? item.count : 1;
+    }
+  }
+  return lists;
+}
+
+export interface TodayTiles {
+  review: number;
+  waiting: number;
+  /** Of the waiting ones: a follow-up is due. */
+  followupsDue: number;
+  meetings: number;
+  /** When the next meeting of the coming week starts (ISO date-time). */
+  nextMeetingAt: string | null;
+}
+
+export function todayTiles(cards: readonly LeadFlowBoardCard[], today: string): TodayTiles {
+  const waiting = cards.filter((card) => card.flow.step === 'waiting');
+  const meetingTimes = cards.flatMap((card) => {
+    const { kind, at } = card.flow.next;
+    return kind === 'meeting_upcoming' && typeof at === 'string' && at.slice(0, 10) <= addDays(today, WEEK_DAYS) ? [at] : [];
+  }).sort();
+  return {
+    review: reviewCount(cards),
+    waiting: waiting.length,
+    followupsDue: waiting.filter((card) => card.flow.next.kind === 'followup').length,
+    meetings: meetingTimes.length,
+    nextMeetingAt: meetingTimes[0] ?? null,
+  };
+}

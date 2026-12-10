@@ -1,4 +1,4 @@
-// The 0–100 score of a lead card. A search only picks levels and cites evidence; this file turns levels into points,
+// The 0–100 score of a lead. A search only picks levels and cites evidence; this file turns levels into points,
 // so a score is reproducible and every point can be traced. It is computed when read, because trigger age and
 // contact verification change with time.
 import type { DecisionMakerLevel, EvidenceLevel, OfferingStatus, ScoreTier, ServiceFitLevel, SubsectorFit, TriggerKind } from './enums.ts';
@@ -23,7 +23,7 @@ const DECISION_MAKER_POINTS: Record<DecisionMakerLevel, number> = { verified_rou
 const EVIDENCE_POINTS: Record<EvidenceLevel, number> = { two_sources: 10, primary_source: 7, secondary_only: 4, contradicting_or_missing: 0 };
 /** Official primary sources for the evidence-quality part (besides the company's own website). */
 const PRIMARY_SOURCE_DOMAINS = ['gov.il', 'tase.co.il', 'maya.tase.co.il', 'export.gov.il', 'mca.gov.in', 'zaubacorp.com', 'bis.gov.in', 'cdsco.gov.in'];
-/** Facts that decide a card: they should be confirmed by two independent sources. */
+/** Facts that decide a lead: they should be confirmed by two independent sources. */
 const KEY_FACT_FIELDS = ['revenue', 'employees', 'israel_connection', 'export_proof'];
 
 export interface ScoredCard {
@@ -53,7 +53,7 @@ export interface ScoreInput {
   people: readonly ScoredPerson[];
   facts: readonly ScoredFact[];
   companyDomain: string | null;
-  /** Offering codes of the card's search template version. */
+  /** Offering codes of the lead's search template version. */
   templateServiceCodes: readonly string[];
   offeringsByCode: ReadonlyMap<string, { status: OfferingStatus }>;
   now?: Date;

@@ -34,9 +34,9 @@ The new app contains only what the **Focused** view shows today (list from `clie
 | Documents and signatures | Quotes, agreements, finalise, drawn signatures, the public signing page |
 | Suppliers & experts (Network) | The directory and the company's Matches tab |
 | Old Dashboard | Research metrics stays |
-| Pipeline board | The drag-and-drop deals board. Deals, the deal page and deal stages stay. On the coming-soon list |
+| Pipeline board | The drag-and-drop deals board. Leads, the lead page and the stages of an open lead stay. On the coming-soon list |
 | Meeting prep sheet | |
-| Company brief and template email | First approaches start from a lead card |
+| Company brief and template email | First approaches start from a lead |
 | Partner share links | The company's Sharing tab and the public share page |
 | Client discovery form | The company's Discovery tab, its settings screen and the public form. On the coming-soon list |
 | Template editing screen | The two follow-up email templates stay as data and are used as they are |
@@ -57,9 +57,9 @@ Decided 2026-12-09: the first version carries only what is in real use. The loca
 | The team's own criteria entries | 0 rows |
 | Roles (admin and staff) | One user today. Every listed person gets full access; roles return with the second kind of user |
 
-What is in real use and therefore built first: search templates (7), lead cards (35), companies (35), contacts (18), deals (30), first-approach and follow-up drafts (13), activities (39), tasks (17), watch lists (6, with 215 entries), excluded companies (31), the offerings catalogue (26).
+What is in real use and therefore built first: search templates (7), leads (35, made from 35 lead cards and their 30 deals), companies (35), contacts (18), first-approach and follow-up drafts (13), activities (39), tasks (17), watch lists (6, with 215 entries), excluded companies (31, kind `company` of the exclusion list), the offerings catalogue (26).
 
-The do-not-contact list and the SHEPHA exclusion list are empty too, but they are gates, not features, so they are built.
+The do-not-contact and SHEPHA kinds of the exclusion list are empty too, but they are gates, not features, so they are built.
 
 With these gone, **no page is public any more**: everyone who reaches the data is signed-in YMT staff or their agent. That is what makes the direct design safe enough.
 
@@ -105,8 +105,8 @@ In the local database on 2026-12-09 the tables behind the dropped features were 
 |---|---|---|
 | Calculations and validation | `packages/domain` (pure TypeScript, used by the app, the MCP server and the Supabase functions) | Score and tier, size bands, lead-flow step, next action, opt-out words, message rules ("פרסומת", opt-out sentence), input checks |
 | Who may read or change what | Database access policies | Signed-out and unlisted callers get nothing; what an agent may touch |
-| Gates that must never be skipped, and changes that touch several tables at once | Database functions, called by the app and the MCP server | Submit a lead card (duplicates, exclusions); review a card (Accept opens exactly one deal); approve a draft; mark it sent; opt-out hold; close a company |
-| Things that must always be true | Database constraints | One first approach per person; one deal per card; valid status values |
+| Gates that must never be skipped, and changes that touch several tables at once | Database functions, called by the app and the MCP server | Submit a lead (duplicates, exclusions); review a lead (Accept opens it at the first stage); approve a draft; mark it sent; opt-out hold; close a company |
+| Things that must always be true | Database constraints | One first approach per person; one lead per company and evidence source; valid status values |
 | Who did what | Database triggers | The audit log, with a mark when the writer was an agent |
 | Anything the browser cannot do | Supabase functions | Confirming a quoted source; later the hosted MCP server |
 
@@ -177,26 +177,28 @@ A lint rule enforces the import directions. The old `server/`, `client/` and `sh
 
 One rule: **one concept, one word, the same in the screens, the code and the database.** The new schema uses the new names from the start; the import script maps old to new.
 
+The data model was simplified on 2026-12-10 (29 tables became 20): `docs/SCHEMA_SIMPLIFICATION.md` has the changes and where every old row went. The table below shows the result.
+
 | Today in code | New name | Why |
 |---|---|---|
 | `mandates`, `mandate_versions` | `search_templates`, `search_template_versions` (screen: "Search templates") | Saved criteria for a search. "Agent" now means a person's own Claude |
 | `research_runs` | `search_sessions` | One sitting in which an agent searched for one template |
-| `opportunities` | `lead_cards` | "Opportunity" in a CRM normally means a deal |
+| `opportunities` and `deals` | `leads` | One record from review until won or lost: a card and its deal were always one to one. "Opportunity" in a CRM normally means a deal |
+| `workflows` | (gone) | A lead has three fixed stages: approach, meeting, quote |
 | journey | `lead_flow_step` | Matches the board |
-| `run_drops` | `skipped_companies` | Says what the rows are |
+| `run_drops` | `search_sessions.skipped` | The companies a session left out, kept on the session |
 | `facts`, `sources` | `evidence_facts`, `evidence_sources` | Too generic alone |
-| `contact_proposals` | `suggested_contacts` | "Proposal" also means a sales proposal |
-| `blocked_companies` | `excluded_companies` | Matches the screen |
-| `suppressions` | `do_not_contact_entries` | Plain meaning |
+| `contact_proposals` | `contacts` with status `suggested` | Confirming is a status change, not a copy to another table |
+| `blocked_companies`, SHEPHA exclusions, `suppressions` | `exclusions`, with a `kind`: `company`, `shepha`, `email`, `phone`, `linkedin`, `domain` | All three say "do not touch this, because…" |
 | `approvals` | `drafts` | A row is a drafted text with a status; "approved" is one of its states |
 | `interactions` | `activities` | Standard CRM word |
 | `services` (catalogue) | `offerings` | "Service" is overloaded |
 | `COLD_KINDS` | `UNSOLICITED_KINDS` | The legal term |
 | `spec2211`, `applySpec2211`, `release5.test.js` and similar | Named by content | Dates and release numbers mean nothing later |
 
-Three "status" ideas get fixed names: **review status** of a lead card, **lead-flow step** of a company on the board, **deal stage**.
+Three "status" ideas get fixed names: the **status** of a lead (one for its whole life: needs_review, manual_assignment, verify, deferred, rejected, open, won, lost), the **lead-flow step** of a company on the board, and the **stage** of an open lead.
 
-Names that stay: companies, contacts, deals, workflows, meetings, tasks, watch lists, SHEPHA exclusions.
+Names that stay: companies, contacts, meetings, tasks, watch lists. A company's other names and its market status are columns of `companies`; a task belongs to a listed person (`tasks.assignee_id`).
 
 `docs/GLOSSARY.md` is the reference: each term, its Hebrew and English label, its code name and a one-line meaning. A new concept is added there before it is added to the code.
 
@@ -215,10 +217,10 @@ Names that stay: companies, contacts, deals, workflows, meetings, tasks, watch l
 
 | May | May not (refused by the database) |
 |---|---|
-| Read the whole CRM: companies, contacts with e-mail and phone, lead cards, deals and stages, activities, tasks, meetings, drafts, search templates, past sessions, lists, outreach rules | Use the key that bypasses the policies (it is never given to it) |
-| Log a search session, its findings and skipped companies | Accept, reject or defer a lead card |
-| Create a lead card (enters the review queue as a draft) | Approve a draft or mark it sent |
-| Suggest a contact (waits for confirmation) | Move a deal stage or a lead-flow step, close a company |
+| Read the whole CRM: companies, contacts with e-mail and phone, leads and their stages, activities, tasks, meetings, drafts, search templates, past sessions, lists, outreach rules | Use the key that bypasses the policies (it is never given to it) |
+| Log a search session, its findings and skipped companies | Accept, reject or defer a lead |
+| Create a lead (enters the review queue as needs_review) | Approve a draft or mark it sent |
+| Suggest a contact (a contact with status suggested, waiting for confirmation) | Move a lead's stage or lead-flow step, close a company |
 | Write a draft message: first approach or follow-up | Change settings, users, outreach rules, search templates |
 | Add a note, create a task, propose a stage change as a task | Delete anything; remove a do-not-contact or excluded entry |
 
@@ -231,10 +233,10 @@ Everything an agent writes is marked "by <person>'s agent" on the record and in 
 | `list_search_templates`, `get_search_template` | The criteria defined in the UI |
 | `start_search_session` | Opens a session; returns the criteria, the evidence rules and what to skip |
 | `check_company` | Already in the CRM, excluded, on SHEPHA's list or checked recently? Returns stage and history |
-| `submit_lead_card` | One finding with classification levels and evidence for every value |
+| `submit_lead` | One finding with classification levels and evidence for every value |
 | `record_skipped_company` | A company looked at and left out, with the reason |
 | `finish_search_session` | Closes the session with a summary |
-| `search_companies`, `get_company`, `get_lead_card`, `list_lead_cards`, `get_deal`, `list_deals`, `list_drafts`, `list_tasks`, `list_search_sessions` | Reading, with filters and paging |
+| `search_companies`, `get_company`, `get_lead`, `list_leads`, `list_drafts`, `list_tasks`, `list_search_sessions` | Reading, with filters and paging |
 | `suggest_contact` | A decision maker with job title and the source naming them |
 | `create_draft_message` | Applies the outreach rules and puts the text in the approval queue |
 | `add_note`, `create_task` | Timeline note; task for a person |
@@ -246,8 +248,8 @@ Each active search template also appears in Claude as a ready-made prompt.
 1. The team defines search templates in the UI.
 2. The person asks their agent to run one, or a Claude routine does.
 3. The agent opens a session, searches the web with its own tools and calls `check_company` per candidate.
-4. For each fit it calls `submit_lead_card`. The database function checks duplicates and exclusions again and stores the card as a draft; `domain` computes size band and score.
-5. The card appears on the person's review queue at once (live update). The person reviews as today.
+4. For each fit it calls `submit_lead`. The database function checks duplicates and exclusions again and stores the lead as needs_review; `domain` computes size band and score.
+5. The lead appears on the person's review queue at once (live update). The person reviews as today.
 
 ### Evidence
 
@@ -257,13 +259,13 @@ The old rule "a source link counts only if it came from the AI provider's own se
 
 - No AI cost in the app, no cap, no AI settings.
 - A search runs when a person or their Claude routine starts it.
-- **Privacy:** what the agent reads passes through that person's Claude account, including contact details, notes, meetings and deals. Section 12 lists the two checks to make.
+- **Privacy:** what the agent reads passes through that person's Claude account, including contact details, notes, meetings and leads. Section 12 lists the two checks to make.
 
 ## 7. Caching and speed
 
 There is no server cache, because there is no server of ours. Speed comes from three things:
 
-1. **Browser query cache (TanStack Query).** A screen you return to shows at once and refreshes in the background. Reference data (settings, workflows, offerings, custom criteria) is kept for ten minutes or more; lists and detail pages for seconds. Each mutation names the queries it invalidates; keys are built in one file per area. Optimistic updates for moving a card, ticking a task and approving. Prefetch on hover for card and company links. The cache is in memory only and cleared on sign-out.
+1. **Browser query cache (TanStack Query).** A screen you return to shows at once and refreshes in the background. Reference data (settings, offerings, custom criteria) is kept for ten minutes or more; lists and detail pages for seconds. Each mutation names the queries it invalidates; keys are built in one file per area. Optimistic updates for moving a card, ticking a task and approving. Prefetch on hover for card and company links. The cache is in memory only and cleared on sign-out.
 2. **Live updates instead of polling.** The app subscribes to changes on the tables behind the board, the review queue, the approval queue and the counters. When anyone, including an agent, changes a row, the matching queries refresh. So the cache can be kept long without showing stale data.
 3. **Few round trips.** Each request to Supabase crosses the internet, so a screen should need one or two, not thirty: a card or company is fetched with its related rows in one request; the board, Today, the counters and the metrics each come from one database view or function; lists are paged; indexes are checked with `EXPLAIN` on the real data.
 
@@ -276,11 +278,11 @@ Each step ends in something that works on real data, and its tests are written i
 | Step | Content | Done when |
 |---|---|---|
 | 0. Foundations | Supabase project; repository skeleton and CI; full schema with the new names; baseline policies; Sign in with Google with the allow-list; `import-legacy` run on the real data; two short trials: `domain` code inside a Supabase function, and the agent mark in the token | Real data is visible in Supabase; a signed-out request gets nothing; CI is green |
-| 1. Shell and CRM core | App shell, navigation, both languages, design system in TypeScript with stories; companies, contacts, deals and stages, tasks, activities, Today, the lead-flow board | These screens work on real data |
-| 2. Research | Search templates, lead cards, the submit and review gates, scoring in `domain`, watch lists, excluded companies, SHEPHA list, import and export, metrics | Scores match the old code on every real card; review works end to end |
-| 3. Outreach | Drafts and the approval gates, do-not-contact, outreach rules, first approach, follow-ups | Every legal gate has a database test and is refused when violated |
-| 4. Agent access | MCP server, tools, prompts from templates, the "allow my agent" page, agent limits in the database | A real Claude session runs a search from a template and the cards appear in review; each "may not" is refused |
-| 5. Meetings | A meeting record with time, people, summary, decisions and tasks | A meeting can be scheduled and closed from a card |
+| 1. Shell and CRM core | App shell, navigation, both languages, design system in TypeScript with stories; companies, contacts, leads and their stages, tasks, activities, Today, the lead-flow board | These screens work on real data |
+| 2. Research | Search templates, leads in review, the submit and review gates, scoring in `domain`, watch lists, the exclusion list (excluded companies and the SHEPHA list), import and export, metrics | Scores match the old code on every real lead; review works end to end |
+| 3. Outreach | Drafts and the approval gates, do-not-contact (the address kinds of the exclusion list), outreach rules, first approach, follow-ups | Every legal gate has a database test and is refused when violated |
+| 4. Agent access | MCP server, tools, prompts from templates, the "allow my agent" page, agent limits in the database | A real Claude session runs a search from a template and the leads appear in review; each "may not" is refused |
+| 5. Meetings | A meeting record with time, people, summary, decisions and tasks | A meeting can be scheduled and closed from a lead |
 | 6. Hardening | The Playwright flows, visual reference images, policy tests for every table, the rule inventory fully ticked | The proof-of-concept checklist in section 11 is complete |
 | Deployment | Static hosting on Cloudflare, the address, the MCP function for cloud routines | The deployment checklist in section 11 is complete |
 
@@ -292,7 +294,7 @@ The app encodes many small rules: legal outreach gates, duplicate detection, sco
 2. **The old tests are rewritten**, not ported line by line: a rule in `domain` gets a unit test, a gate gets a database test. Tests of dropped and postponed features and of AI runs are left out, and the inventory records that.
 3. **Replay on real data.** Old and new code are both JavaScript, so the old scoring, size-band, lead-flow-step and next-action functions are run side by side with the new ones over every real row, and the outputs compared.
 4. **The research instructions are carried over.** Today's prompts (how to search, what counts as evidence, what to skip, how to classify) become the text the MCP server hands to the agent, stored as files with a snapshot test.
-5. **What the runner enforced moves to the submit gate.** Every reason the runner dropped a company (no Israeli connection, no proven export, already in the target market, below minimum size, revenue floor, SHEPHA list, stale source) becomes a check on `submit_lead_card`, each with a test.
+5. **What the runner enforced moves to the submit gate.** Every reason the runner dropped a company (no Israeli connection, no proven export, already in the target market, below minimum size, revenue floor, SHEPHA list, stale source) becomes a check on `submit_lead`, each with a test.
 
 ## 10. Test strategy
 
@@ -313,14 +315,14 @@ The app encodes many small rules: legal outreach gates, duplicate detection, sco
 Playwright flows, each from a seeded scenario, with a test sign-in in place of Google. Where a flow needs an agent, a script plays it by calling the MCP tools:
 
 1. Sign in and out; an e-mail address that is not on the allow-list is refused.
-2. An agent submits a card for a search template → it appears in review with its score → Accept → deal opens. A duplicate and an excluded company are refused.
-3. Reject and Defer a card, with the required reason and date.
+2. An agent submits a lead for a search template → it appears in review with its score → Accept → the lead opens at the first stage. A duplicate and an excluded company are refused.
+3. Reject and Defer a lead, with the required reason and date.
 4. First approach: pick a person → write the message, or open the draft an agent created → edit → approve → mark as sent → the timeline shows it.
 5. Outreach blocked by do-not-contact and by an uncleared country.
 6. Follow-up: a first approach with no reply becomes due → draft → approve; the cap on follow-ups holds.
-7. Lead-flow board: move a card; set "Replied" by hand; close a company as won and as lost.
+7. Lead-flow board: move a lead; set "Replied" by hand; close a company as won and as lost.
 8. Import a company list (CSV and Excel, including Windows-1255); bad rows reported.
-9. Schedule a meeting from a card → write the summary → tasks created.
+9. Schedule a meeting from a lead → write the summary → tasks created.
 10. Settings: change the outreach rules, edit a search template, edit the offerings catalogue.
 11. An agent tries each forbidden action and is refused; its entries are marked as an agent's.
 12. Right-to-left layout and language switch on the main screens.
@@ -342,8 +344,8 @@ Storybook shows each design-system primitive (button, badge, card, dialog, table
 
 Playwright takes a screenshot of each key screen and compares it with an approved reference image stored in the repository. A difference fails the test. This catches layout breaks that no other test sees, above all in right-to-left layout, where a mirrored screen can break without any error.
 
-- **Screens (about ten):** login, lead-flow board, Today, research review, a lead card, a company file, the approval queue with a draft open, a search template, the watch lists, and the settings screen.
-- **Variants:** each screen in Hebrew (RTL) and English (LTR), on a desktop and a phone viewport, in the light theme. That is about 40 images. Dark theme is checked on three screens only (login, board, lead card).
+- **Screens (about ten):** login, lead-flow board, Today, research review, a lead page, a company file, the approval queue with a draft open, a search template, the watch lists, and the settings screen.
+- **Variants:** each screen in Hebrew (RTL) and English (LTR), on a desktop and a phone viewport, in the light theme. That is about 40 images. Dark theme is checked on three screens only (login, board, lead page).
 - **Stable input:** the same seeded database, a fixed clock, animations switched off, and the app's bundled Heebo font, so the same code always gives the same picture.
 - **One rendering environment:** reference images are created and compared only inside the Playwright Docker image, in CI and locally through one script. Fonts render differently on Windows and Linux, so images made on a developer's PC would fail in CI.
 - **Tolerance:** a small pixel-difference allowance (about 1%) to ignore anti-aliasing noise.

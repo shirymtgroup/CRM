@@ -1,4 +1,4 @@
-// Builds a throwaway in-process Postgres with the Supabase stand-ins and every migration applied.
+// Builds a throwaway in-process Postgres with the Supabase stand-ins and the migrations applied.
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -7,11 +7,24 @@ import { PGlite } from '@electric-sql/pglite';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const migrationsDir = path.join(here, '..', 'migrations');
 
-export async function createDatabase() {
+/** The migration files in the order they are applied. */
+export const migrationFiles = () => readdirSync(migrationsDir).filter((file) => file.endsWith('.sql')).sort();
+
+/** Applies one migration file (by its file name) to the database. */
+export async function applyMigration(db, file) {
+  await db.exec(readFileSync(path.join(migrationsDir, file), 'utf8'));
+}
+
+/**
+ * A fresh database with every migration applied, or, with `stopBefore` (a file name or its leading part, e.g.
+ * '20261209000008'), only the migrations before that one.
+ */
+export async function createDatabase({ stopBefore } = {}) {
   const db = new PGlite();
   await db.exec(readFileSync(path.join(here, 'stub_auth.sql'), 'utf8'));
-  for (const file of readdirSync(migrationsDir).sort()) {
-    await db.exec(readFileSync(path.join(migrationsDir, file), 'utf8'));
+  for (const file of migrationFiles()) {
+    if (stopBefore && file.startsWith(stopBefore)) break;
+    await applyMigration(db, file);
   }
   return db;
 }

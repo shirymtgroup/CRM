@@ -1,19 +1,35 @@
 // Lists of allowed values. The CHECK constraints in supabase/migrations must stay in step with these
-// (tests/enumsMatchSchema.test.ts fails when they drift).
+// (tests/normalize.test.ts compares them with the last definition in the migrations).
 
 export const LANGUAGES = ['he', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
-// ---------------------------------------------------------------- deals
-export const DEAL_STAGES = ['research', 'outreach', 'call', 'meeting', 'proposal', 'contract'] as const;
-export type DealStage = (typeof DEAL_STAGES)[number];
-export const DEAL_STATUSES = ['open', 'won', 'lost'] as const;
-export type DealStatus = (typeof DEAL_STATUSES)[number];
+// ---------------------------------------------------------------- leads
+// A lead is one record for its whole life: found (or made by hand), decided, worked through three stages, closed.
+/** One status for the whole life of a lead. */
+export const LEAD_STATUSES = ['needs_review', 'manual_assignment', 'verify', 'deferred', 'rejected', 'open', 'won', 'lost'] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number];
+/** Statuses that wait for a person's decision. */
+export const AWAITING_REVIEW = ['needs_review', 'manual_assignment'] as const;
+/** Statuses of a lead that is still in review (not yet accepted, rejected or deferred). */
+export const IN_REVIEW = ['needs_review', 'manual_assignment', 'verify'] as const;
+/** Statuses of an accepted lead: it has a stage and a deal model. */
+export const ACCEPTED_STATUSES = ['open', 'won', 'lost'] as const;
+export const CLOSED_STATUSES = ['won', 'lost'] as const;
+export type ClosedStatus = (typeof CLOSED_STATUSES)[number];
+/** The hand-set stages of an accepted lead. */
+export const LEAD_STAGES = ['approach', 'meeting', 'quote'] as const;
+export type LeadStage = (typeof LEAD_STAGES)[number];
+/** research: found with evidence; manual: made by hand. */
+export const LEAD_ORIGINS = ['manual', 'research'] as const;
 export const DEAL_MODELS = ['commission', 'brokerage_fee', 'future_orders_pct', 'retainer'] as const;
 export const CLOSE_REASONS = ['no_answer', 'not_interested', 'not_relevant', 'other'] as const;
 export type CloseReason = (typeof CLOSE_REASONS)[number];
 
 // ---------------------------------------------------------------- people and activities
+/** suggested: found by an agent, not yet confirmed; confirmed: a contact; dismissed: set aside. */
+export const CONTACT_STATUSES = ['suggested', 'confirmed', 'dismissed'] as const;
+export type ContactStatus = (typeof CONTACT_STATUSES)[number];
 export const DEPARTMENTS = ['sales', 'growth', 'asia_desk', 'management', 'other'] as const;
 export const PREFERRED_CHANNELS = ['email', 'linkedin', 'phone', 'whatsapp', 'switchboard'] as const;
 export const ACTIVITY_CHANNELS = ['phone', 'email', 'linkedin', 'whatsapp', 'meeting', 'note'] as const;
@@ -29,6 +45,10 @@ export const DRAFT_CHANNELS = ['email', 'linkedin', 'whatsapp'] as const;
 export type DraftChannel = (typeof DRAFT_CHANNELS)[number];
 export const DRAFT_STATUSES = ['pending', 'approved', 'rejected', 'sent'] as const;
 export type DraftStatus = (typeof DRAFT_STATUSES)[number];
+/** What an exclusion blocks: a company (no search suggests it again), a SHEPHA entry, or an address not to contact. */
+export const EXCLUSION_KINDS = ['company', 'shepha', 'email', 'phone', 'linkedin', 'domain'] as const;
+export type ExclusionKind = (typeof EXCLUSION_KINDS)[number];
+/** The exclusion kinds that are addresses (the do-not-contact list). */
 export const DO_NOT_CONTACT_KINDS = ['email', 'phone', 'linkedin', 'domain'] as const;
 /** Business rule: settings may only lower the number of follow-ups per person, never raise it past this. */
 export const MAX_FOLLOWUPS_HARD_LIMIT = 3;
@@ -71,19 +91,13 @@ export type TriggerKind = (typeof TRIGGER_KINDS)[number];
 export const LIVE_TRIGGER_KINDS = ['job_posting', 'distributor_search'] as const;
 export const SUBSECTOR_FITS = ['priority', 'shepha_sector', 'accepted_model', 'distributor_or_service', 'unknown'] as const;
 export type SubsectorFit = (typeof SUBSECTOR_FITS)[number];
-export const LEAD_CARD_FLAGS = ['outside_preferred_size', 'weak_evidence', 'possible_duplicate', 'below_floor', 'lower_priority',
+export const LEAD_FLAGS = ['outside_preferred_size', 'weak_evidence', 'possible_duplicate', 'below_floor', 'lower_priority',
   'rejected_before'] as const;
 export const SKIP_REASONS = ['shepha_exclusion', 'excluded', 'no_israeli_connection', 'no_export', 'already_established',
   'below_floor', 'below_minimum', 'not_a_match', 'stale', 'unverifiable_source', 'invalid_result', 'duplicate', 'other'] as const;
-export const SUGGESTED_CONTACT_STATUSES = ['proposed', 'confirmed', 'dismissed'] as const;
 export const DISMISS_REASONS = ['not_relevant', 'wrong_or_outdated'] as const;
 export const ORIGINATOR_KINDS = ['agent', 'staff', 'partner', 'referral', 'web'] as const;
 
-// Review status of a lead card: what a person decided about it.
-export const REVIEW_STATUSES = ['draft', 'needs_review', 'manual_assignment', 'accepted', 'verify', 'deferred', 'rejected'] as const;
-export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
-/** Statuses that wait for a person's decision. */
-export const AWAITING_REVIEW = ['draft', 'needs_review', 'manual_assignment'] as const;
 export const REVIEW_DECISIONS = ['accept', 'verify', 'defer', 'reject'] as const;
 export const REJECT_REASONS = ['duplicate', 'wrong_buyer', 'wrong_market', 'no_current_initiative', 'no_israeli_connection', 'other'] as const;
 
@@ -102,7 +116,7 @@ export const SERVICE_FIT_LEVELS = [...OFFERING_STATUSES, 'other_template', 'none
 export type ServiceFitLevel = (typeof SERVICE_FIT_LEVELS)[number];
 
 // ---------------------------------------------------------------- lead flow
-// Where a lead card stands, from the find to the closed deal. Derived from the data, never stored.
+// Where a lead stands, from the find to the close. Derived from the data, never stored.
 export const LEAD_FLOW_STEPS = ['review', 'approved', 'message', 'waiting', 'replied', 'meeting', 'quote', 'closed'] as const;
 export type LeadFlowStep = (typeof LEAD_FLOW_STEPS)[number];
 export const LEAD_FLOW_ACTIONS = ['decide', 'assign', 'pick_contact', 'find_route', 'draft_message', 'send', 'wait', 'followup',

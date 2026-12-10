@@ -41,19 +41,54 @@ describe('size bands', () => {
   });
 });
 
-// The database is the last line of defence, so its allowed values must be the same lists the app uses.
+// The database is the last line of defence, so its allowed values must be the same lists the app uses. The migrations
+// are read in order and the last definition of each list wins: a table dropped later loses its lists, a list written
+// again (a new table, a column added later) replaces the old one.
 describe('lists match the database constraints', () => {
   const migrations = path.join(import.meta.dirname, '..', '..', '..', 'supabase', 'migrations');
-  const sql = readdirSync(migrations).sort().map((file) => readFileSync(path.join(migrations, file), 'utf8')).join('\n');
-  const tableSql = (table: string) => {
-    const match = new RegExp(`create table public\\.${table} \\(([\\s\\S]*?)\\n\\);`).exec(sql);
-    if (!match?.[1]) throw new Error(`Table ${table} not found in the migrations`);
-    return match[1];
+  const files = readdirSync(migrations).filter((file) => file.endsWith('.sql')).sort();
+  const lists = new Map<string, string[]>();
+  const quoted = (text: string) => [...text.matchAll(/'([^']+)'/g)].map((found) => found[1] ?? '');
+
+  for (const file of files) {
+    const sql = readFileSync(path.join(migrations, file), 'utf8');
+    const statements = [
+      ...[...sql.matchAll(/create table public\.(\w+) \(([\s\S]*?)\n\);/g)].map((m) => ({ at: m.index, kind: 'create', table: m[1] ?? '', body: m[2] ?? '' })),
+      ...[...sql.matchAll(/alter table public\.(\w+)([^;]*);/g)].map((m) => ({ at: m.index, kind: 'alter', table: m[1] ?? '', body: m[2] ?? '' })),
+      ...[...sql.matchAll(/drop table ([^;]*);/g)].map((m) => ({ at: m.index, kind: 'drop', table: '', body: m[1] ?? '' })),
+    ].sort((a, b) => a.at - b.at);
+    for (const { kind, table, body } of statements) {
+      if (kind === 'drop') {
+        for (const [, dropped] of body.matchAll(/public\.(\w+)/g)) {
+          for (const key of [...lists.keys()]) if (key.startsWith(`${dropped}.`)) lists.delete(key);
+        }
+        continue;
+      }
+      const columns = kind === 'create'
+        ? body.matchAll(/\n\s+(\w+) [^\n]*?check \(\1 in \(([\s\S]*?)\)\)/g)
+        : body.matchAll(/add column (\w+) [^,]*?check \(\1 in \(([\s\S]*?)\)\)/g);
+      for (const [, column, values] of columns) lists.set(`${table}.${column}`, quoted(values ?? ''));
+    }
+  }
+  const sql = files.map((file) => readFileSync(path.join(migrations, file), 'utf8')).join('\n');
+  /** The last definition of a private.<name>(…) function. */
+  const functionSql = (name: string) => {
+    const found = [...sql.matchAll(new RegExp(`create (?:or replace )?function private\\.${name}\\(([\\s\\S]*?)\\n\\$\\$;`, 'g'))].at(-1);
+    if (!found?.[1]) throw new Error(`Function private.${name} not found in the migrations`);
+    return found[1];
   };
   const allowed = (table: string, column: string): string[] => {
-    const match = new RegExp(`\\n\\s+${column} [^\\n]*?check \\(${column} in \\(([\\s\\S]*?)\\)\\)`).exec(tableSql(table));
-    if (!match?.[1]) throw new Error(`No value list for ${table}.${column}`);
-    return [...match[1].matchAll(/'([^']+)'/g)].map((found) => found[1] ?? '');
+    const found = lists.get(`${table}.${column}`);
+    if (!found) throw new Error(`No value list for ${table}.${column}`);
+    return found;
+  };
+  /** A list inside a jsonb check function: the values after `<expression> not in (`. */
+  const allowedIn = (name: string, expression: string): string[] => {
+    const body = functionSql(name);
+    const at = body.indexOf(`${expression} not in (`);
+    if (at < 0) throw new Error(`No value list for ${expression} in private.${name}`);
+    const rest = body.slice(at + expression.length + ' not in ('.length);
+    return quoted(rest.slice(0, rest.indexOf(')')));
   };
 
   const pairs: [string, string, readonly string[]][] = [
@@ -63,24 +98,43 @@ describe('lists match the database constraints', () => {
     ['companies', 'export_proof', domain.EXPORT_PROOFS],
     ['contacts', 'department', domain.DEPARTMENTS], ['contacts', 'preferred_language', domain.LANGUAGES],
     ['contacts', 'preferred_channel', domain.PREFERRED_CHANNELS],
+    ['contacts', 'status', domain.CONTACT_STATUSES], ['contacts', 'dismiss_reason', domain.DISMISS_REASONS],
     ['search_templates', 'status', domain.SEARCH_TEMPLATE_STATUSES], ['search_templates', 'default_deal_model', domain.DEAL_MODELS],
     ['evidence_sources', 'kind', domain.EVIDENCE_SOURCE_KINDS], ['search_sessions', 'status', domain.SEARCH_SESSION_STATUSES],
-    ['lead_cards', 'relationship_role', domain.RELATIONSHIP_ROLES], ['lead_cards', 'need_type', domain.NEED_TYPES],
-    ['lead_cards', 'evidence_check', domain.EVIDENCE_CHECKS], ['lead_cards', 'verdict', domain.VERDICTS],
-    ['lead_cards', 'trigger_kind', domain.TRIGGER_KINDS], ['lead_cards', 'subsector_fit', domain.SUBSECTOR_FITS],
-    ['lead_cards', 'status', domain.REVIEW_STATUSES], ['lead_cards', 'decision_reason', domain.REJECT_REASONS],
-    ['company_markets', 'market', domain.MARKETS], ['company_markets', 'status', domain.MARKET_STATUSES],
-    ['company_markets', 'fit', domain.MARKET_FITS],
-    ['suggested_contacts', 'status', domain.SUGGESTED_CONTACT_STATUSES], ['suggested_contacts', 'dismiss_reason', domain.DISMISS_REASONS],
-    ['skipped_companies', 'reason', domain.SKIP_REASONS],
-    ['deals', 'status', domain.DEAL_STATUSES], ['deals', 'deal_model', domain.DEAL_MODELS], ['deals', 'close_reason', domain.CLOSE_REASONS],
+    ['leads', 'origin', domain.LEAD_ORIGINS], ['leads', 'status', domain.LEAD_STATUSES], ['leads', 'stage', domain.LEAD_STAGES],
+    ['leads', 'relationship_role', domain.RELATIONSHIP_ROLES], ['leads', 'need_type', domain.NEED_TYPES],
+    ['leads', 'evidence_check', domain.EVIDENCE_CHECKS], ['leads', 'verdict', domain.VERDICTS],
+    ['leads', 'trigger_kind', domain.TRIGGER_KINDS], ['leads', 'subsector_fit', domain.SUBSECTOR_FITS],
+    ['leads', 'decision_reason', domain.REJECT_REASONS], ['leads', 'deal_model', domain.DEAL_MODELS],
+    ['leads', 'close_reason', domain.CLOSE_REASONS],
+    ['exclusions', 'kind', domain.EXCLUSION_KINDS],
     ['drafts', 'kind', domain.DRAFT_KINDS], ['drafts', 'channel', domain.DRAFT_CHANNELS], ['drafts', 'language', domain.LANGUAGES],
     ['drafts', 'status', domain.DRAFT_STATUSES],
     ['activities', 'channel', domain.ACTIVITY_CHANNELS], ['activities', 'direction', domain.ACTIVITY_DIRECTIONS],
-    ['meetings', 'status', domain.MEETING_STATUSES], ['do_not_contact_entries', 'kind', domain.DO_NOT_CONTACT_KINDS],
+    ['meetings', 'status', domain.MEETING_STATUSES],
     ['offerings', 'line', domain.OFFERING_LINES], ['offerings', 'status', domain.OFFERING_STATUSES],
   ];
   it.each(pairs)('%s.%s', (table, column, list) => {
     expect(allowed(table, column)).toEqual([...list]);
+  });
+
+  it.each([
+    ['valid_markets', 'e.key', domain.MARKETS],
+    ['valid_markets', "coalesce(e.value ->> 'status', '')", domain.MARKET_STATUSES],
+    ['valid_markets', "coalesce(e.value ->> 'fit', '')", domain.MARKET_FITS],
+    ['valid_skipped', "coalesce(e ->> 'reason', '')", domain.SKIP_REASONS],
+  ] as const)('jsonb: %s %s', (name, expression, list) => {
+    expect(allowedIn(name, expression)).toEqual([...list]);
+  });
+
+  it('forgets the lists of dropped tables', () => {
+    expect(() => allowed('lead_cards', 'status')).toThrow(/No value list/);
+    expect(() => allowed('deals', 'stage')).toThrow(/No value list/);
+    expect(() => allowedIn('valid_markets', 'nothing')).toThrow(/No value list/);
+    expect(() => functionSql('no_such_function')).toThrow(/not found/);
+  });
+
+  it('the do-not-contact kinds are the address kinds of an exclusion', () => {
+    expect(domain.DO_NOT_CONTACT_KINDS.every((kind) => (domain.EXCLUSION_KINDS as readonly string[]).includes(kind))).toBe(true);
   });
 });

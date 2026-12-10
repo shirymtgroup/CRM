@@ -1,32 +1,42 @@
-// KPI tiles (count-up) and progress bars (fill from the reading start edge).
+// Stat tiles (a number that leads somewhere) and progress bars (fill from the reading start edge).
 
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import { useCountUp } from './hooks.ts';
 
-interface KpiTileProps {
+interface StatTileProps {
   label: string;
   value: number;
-  to: string;
+  /** Where the number leads. Without it the tile is plain text. */
+  to?: string;
   icon?: LucideIcon;
-  /** Highlights a number that needs the person's attention. */
+  /** One line under the value: what the number is made of, or how it changed. */
+  detail?: ReactNode;
+  /** The amber surface: this number waits for the person. */
   attention?: boolean;
 }
 
-export function KpiTile({ label, value, to, icon: Icon, attention = false }: KpiTileProps) {
+export function StatTile({ label, value, to, icon: Icon, detail, attention = false }: StatTileProps) {
   const shown = useCountUp(value);
-  return (
-    <Link
-      to={to}
-      className={`group flex flex-col gap-2 rounded-[10px] border bg-surface p-4 shadow-e1 transition-[box-shadow,transform] transition-ui hover:-translate-y-0.5 hover:shadow-e2 ${attention ? 'border-signal' : 'border-line'}`}
-    >
-      <span className="flex items-center justify-between text-sm text-muted">
+  const look = `flex flex-col gap-0.5 rounded-card border px-4 py-3.5 ${attention ? 'border-signal-line bg-signal-soft' : 'border-line bg-surface'}`;
+  const content = (
+    <>
+      <span className={`flex items-center justify-between gap-2 text-xs font-medium ${attention ? 'text-signal-fg' : 'text-subtle'}`}>
         {label}
-        {Icon && <Icon aria-hidden="true" size={18} className={attention ? 'text-signal-fg' : 'text-subtle'} />}
+        {Icon && <Icon aria-hidden="true" size={15} />}
       </span>
-      <span className="tabular text-[32px] font-bold leading-10 text-fg">{shown}</span>
-    </Link>
+      <span className="tabular tight text-3xl font-bold text-fg">{shown}</span>
+      {detail && <span className="text-xs text-muted">{detail}</span>}
+    </>
   );
+  if (!to) return <div className={look}>{content}</div>;
+  return <Link to={to} className={`${look} transition-[border-color,box-shadow] transition-ui hover:border-line-strong hover:shadow-e1`}>{content}</Link>;
+}
+
+/** The previous name of StatTile; `to` was required. */
+export function KpiTile(props: StatTileProps & { to: string }) {
+  return <StatTile {...props} />;
 }
 
 const BAR_TONES = { chart: 'bg-chart', success: 'bg-success', signal: 'bg-signal' } as const;
@@ -41,7 +51,7 @@ interface ProgressBarProps {
 export function ProgressBar({ value, max, tone = 'chart', label }: ProgressBarProps) {
   const ratio = max <= 0 ? 0 : Math.min(1, value / max);
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} className="h-2.5 w-full overflow-hidden rounded-full bg-chart-track">
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} className="h-1.5 w-full overflow-hidden rounded-full bg-chart-track">
       <div className={`bar-fill h-full w-full rounded-full ${BAR_TONES[tone]}`} style={{ transform: `scaleX(${ratio})` }} />
     </div>
   );

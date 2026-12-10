@@ -74,6 +74,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             <Button variant="secondary" offlineOk onClick={cancel}>{t('common.cancel')}</Button>
             <Button
               variant={request.tone ?? 'primary'}
+              solid={request.tone === 'danger'}
               disabled={promptInvalid}
               disabledReason={request.kind === 'prompt' && promptInvalid ? request.invalidReason : undefined}
               onClick={accept}
@@ -85,14 +86,14 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         )}
       >
         {request?.kind === 'prompt' && (
-          <label className="block text-sm font-medium">
+          <label className="block text-xs font-medium text-muted">
             {request.label}
             <input
               data-autofocus="true"
               type={request.inputType ?? 'text'}
               value={value}
               onChange={(event) => setValue(event.target.value)}
-              className="mt-1 w-full rounded-[6px] border border-line-strong bg-surface px-3 py-2"
+              className="mt-1 min-h-10 w-full rounded-control border border-line-strong bg-surface px-2.5 py-1.5 text-sm font-normal text-fg hover:border-subtle focus-visible:outline-offset-0 md:min-h-8"
             />
           </label>
         )}

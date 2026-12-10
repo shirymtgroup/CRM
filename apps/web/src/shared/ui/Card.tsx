@@ -1,7 +1,9 @@
-// Layout surfaces: Card, PageHeader (also sets the document title), DefinitionList.
+// Grouped content: Card (hairline box, no shadow) and DefinitionList (read-only label and value rows).
+// A card groups related content inside a page; it is not the default wrapper of a page section (see Section).
 
 import { useId, type ReactNode } from 'react';
-import { usePageTitle } from './hooks.ts';
+
+export { PageHeader } from './Page.tsx';
 
 interface CardProps {
   title?: ReactNode;
@@ -9,43 +11,20 @@ interface CardProps {
   children: ReactNode;
   className?: string;
   padded?: boolean;
-  accent?: 'signal' | 'success';
 }
 
-export function Card({ title, actions, children, className = '', padded = true, accent }: CardProps) {
+export function Card({ title, actions, children, className = '', padded = true }: CardProps) {
   const titleId = useId();
-  const accentClass = accent ? `border-s-[3px] ${accent === 'signal' ? 'border-s-signal' : 'border-s-success'}` : '';
   return (
-    <section aria-labelledby={title ? titleId : undefined} className={`rounded-[10px] border border-line bg-surface shadow-e1 ${accentClass} ${className}`}>
+    <section aria-labelledby={title ? titleId : undefined} className={`rounded-card border border-line bg-surface ${className}`}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
-          {title && <h2 id={titleId} className="text-[18px] font-semibold text-fg">{title}</h2>}
-          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        <header className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
+          {title && <h2 id={titleId} className="text-sm font-semibold text-fg">{title}</h2>}
+          {actions && <div className="ms-auto flex flex-wrap items-center gap-1.5">{actions}</div>}
         </header>
       )}
-      <div className={padded ? 'p-4 sm:p-6' : ''}>{children}</div>
+      <div className={padded ? 'p-4' : ''}>{children}</div>
     </section>
-  );
-}
-
-interface PageHeaderProps {
-  title: ReactNode;
-  subtitle?: ReactNode;
-  actions?: ReactNode;
-  eyebrow?: ReactNode;
-}
-
-export function PageHeader({ title, subtitle, actions, eyebrow }: PageHeaderProps) {
-  usePageTitle(typeof title === 'string' ? title : undefined);
-  return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        {eyebrow && <div className="mb-1 text-[13px] font-medium text-subtle">{eyebrow}</div>}
-        <h1 className="text-2xl font-bold text-fg">{title}</h1>
-        {subtitle && <div className="mt-1 text-sm text-muted">{subtitle}</div>}
-      </div>
-      {actions && <div className="no-print flex flex-wrap gap-2">{actions}</div>}
-    </div>
   );
 }
 
@@ -53,18 +32,18 @@ export type DefinitionItem = readonly [label: string, value: ReactNode];
 
 interface DefinitionListProps {
   items: readonly DefinitionItem[];
-  /** One column with the label above the value, for narrow side panels. */
+  /** The label above the value, for very narrow places. */
   stacked?: boolean;
 }
 
-/** Label/value pairs. String values are bidi-isolated so mixed Hebrew/English stays readable. */
+/** Label/value pairs. String values are bidi-isolated so mixed Hebrew/English stays readable. For editable rows use PropertyList. */
 export function DefinitionList({ items, stacked = false }: DefinitionListProps) {
   return (
-    <dl className={`grid grid-cols-1 gap-x-8 gap-y-3 text-sm ${stacked ? '' : 'sm:grid-cols-2'}`}>
+    <dl className={`m-0 grid gap-x-2 text-sm ${stacked ? 'grid-cols-1' : 'grid-cols-[112px_minmax(0,1fr)] gap-y-0.5'}`}>
       {items.map(([label, value]) => (
-        <div key={label} className={`flex flex-col gap-0.5 ${stacked ? '' : 'sm:flex-row sm:gap-3'}`}>
-          <dt className={`shrink-0 text-subtle ${stacked ? '' : 'sm:w-36'}`}>{label}</dt>
-          <dd className="min-w-0 font-medium text-fg [overflow-wrap:anywhere]">{typeof value === 'string' ? <bdi>{value}</bdi> : (value ?? '—')}</dd>
+        <div key={label} className="contents">
+          <dt className={`text-subtle ${stacked ? 'pt-2 text-xs' : 'py-[5px]'}`}>{label}</dt>
+          <dd className={`m-0 min-w-0 font-medium text-fg [overflow-wrap:anywhere] ${stacked ? '' : 'py-[5px]'}`}>{typeof value === 'string' ? <bdi>{value}</bdi> : (value ?? '—')}</dd>
         </div>
       ))}
     </dl>

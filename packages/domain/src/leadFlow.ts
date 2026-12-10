@@ -1,38 +1,38 @@
-// The lead flow: where a lead card stands, from the find to the closed deal, and the one next action that moves it on.
-// Pure: derived from the card, its deal, drafts, meetings and people, so it never goes out of step with the data.
-import type { CloseReason, DealStatus, DraftKind, DraftStatus, LeadFlowAction, LeadFlowStep, ReviewStatus } from './enums.ts';
+// The lead flow: where a lead stands, from the find to the close, and the one next action that moves it on.
+// Pure: derived from the lead, its drafts, meetings and people, so it never goes out of step with the data.
+import type { CloseReason, ClosedStatus, DraftKind, DraftStatus, LeadFlowAction, LeadFlowStep, LeadStage, LeadStatus } from './enums.ts';
+import { IN_REVIEW } from './enums.ts';
 
 const DAY_MS = 86_400_000;
-const IN_REVIEW: readonly ReviewStatus[] = ['draft', 'needs_review', 'manual_assignment', 'verify'];
 const OPEN_DRAFT: readonly DraftStatus[] = ['pending', 'approved'];
-/** Deal stages that mean the talks moved on even when no meeting is logged (e.g. a lead moved by hand). */
-const TALKING_STAGES = ['call', 'meeting'];
-const QUOTE_STAGES = ['proposal', 'contract'];
 
-export interface FlowCard {
-  status: ReviewStatus; created_at: string; decided_at: string | null;
+export interface FlowLead {
+  id: number;
+  status: LeadStatus;
+  /** Set once the lead is accepted (status open, won or lost). */
+  stage: LeadStage | null;
+  created_at: string;
+  decided_at: string | null;
   /** Set by a person when the company answered (reading replies automatically is on the coming-soon list). */
   replied_at?: string | null;
-}
-export interface FlowDeal {
-  id: number; stage: string; status: DealStatus; stage_changed_at: string; created_at: string;
-  closed_at: string | null; close_reason: CloseReason | null; close_note: string | null;
+  stage_changed_at: string | null;
+  closed_at: string | null;
+  close_reason: CloseReason | null;
+  close_note: string | null;
 }
 export interface FlowDraft { id: number; kind: DraftKind; status: DraftStatus; contact_id: number | null; created_at: string; sent_at: string | null }
-export interface FlowMeeting { id: number; status: 'scheduled' | 'done' | 'cancelled'; scheduled_at: string; created_at: string; deal_id: number | null }
+export interface FlowMeeting { id: number; status: 'scheduled' | 'done' | 'cancelled'; scheduled_at: string; created_at: string; lead_id: number | null }
 export interface FlowPerson { opted_out_at?: string | null; email: string | null; linkedin_url: string | null; phone?: string | null }
 
 export interface LeadFlowInput {
-  card: FlowCard;
-  /** The deal opened from this card, if any. */
-  deal: FlowDeal | null;
-  /** Drafts written for this card. */
+  lead: FlowLead;
+  /** Drafts written for this lead. */
   drafts: readonly FlowDraft[];
-  /** Meetings of the card's company (any deal). */
+  /** Meetings of the lead's company (any lead). */
   meetings: readonly FlowMeeting[];
-  /** Saved contacts of the company. */
+  /** Confirmed contacts of the company. */
   contacts: readonly FlowPerson[];
-  /** Suggested contacts of this card that are still waiting for a decision. */
+  /** Suggested contacts of the company that are still waiting for a decision. */
   openSuggestions: readonly FlowPerson[];
   company: { general_email: string | null; general_phone: string | null };
   settings: { max_followups: number; followup_after_days: number };
@@ -46,7 +46,7 @@ export interface LeadFlow {
   next: NextAction;
   /** Steps that did not really happen, so a progress bar does not mark them done. */
   skipped?: LeadFlowStep[];
-  /** For a closed card: the step the work really got to before closing. */
+  /** For a closed lead: the step the work really got to before closing. */
   reached?: LeadFlowStep;
 }
 
@@ -110,21 +110,26 @@ function skippedSteps(input: LeadFlowInput): LeadFlowStep[] {
   const met = input.meetings.some((meeting) => meeting.status !== 'cancelled');
   return [
     ...(sent ? [] : ['message', 'waiting'] as LeadFlowStep[]),
-    ...(input.card.replied_at ? [] : ['replied'] as LeadFlowStep[]),
+    ...(input.lead.replied_at ? [] : ['replied'] as LeadFlowStep[]),
     ...(met ? [] : ['meeting'] as LeadFlowStep[]),
   ];
 }
 
-/** Where a card stands while its deal is open (also used to tell how far a closed one got). */
+/**
+ * Where an accepted lead stands while it is open (also used to tell how far a closed one got). The stage is set by
+ * hand: quote is quote; a meeting of the lead (or logged after it was accepted) or the stage meeting is meeting;
+ * inside approach the step comes from the drafts and the recorded reply.
+ */
 function openFlow(input: LeadFlowInput, now: Date): LeadFlow {
-  const { card, deal } = input;
-  const dealId = deal ? deal.id : null;
+  const { lead } = input;
+  const since = lead.stage_changed_at ?? lead.decided_at ?? lead.created_at;
+  if (lead.stage === 'quote') return { step: 'quote', since, next: { kind: 'close', lead_id: lead.id } };
 
   const meetings = input.meetings.filter((meeting) => meeting.status !== 'cancelled'
-    && ((dealId !== null && meeting.deal_id === dealId) || (card.decided_at !== null && meeting.created_at >= card.decided_at)));
+    && (meeting.lead_id === lead.id || (lead.decided_at !== null && meeting.created_at >= lead.decided_at)));
   const meeting = latest(meetings, 'scheduled_at');
   if (meeting) {
-    if (meeting.status === 'done') return { step: 'meeting', since: meeting.scheduled_at, next: { kind: 'close', deal_id: dealId } };
+    if (meeting.status === 'done') return { step: 'meeting', since: meeting.scheduled_at, next: { kind: 'close', lead_id: lead.id } };
     const upcoming = meeting.scheduled_at > now.toISOString();
     return {
       step: 'meeting',
@@ -132,9 +137,7 @@ function openFlow(input: LeadFlowInput, now: Date): LeadFlow {
       next: upcoming ? { kind: 'meeting_upcoming', meeting_id: meeting.id, at: meeting.scheduled_at } : { kind: 'summarize', meeting_id: meeting.id },
     };
   }
-
-  if (deal && QUOTE_STAGES.includes(deal.stage)) return { step: 'quote', since: deal.stage_changed_at, next: { kind: 'close', deal_id: dealId } };
-  if (deal && TALKING_STAGES.includes(deal.stage)) return { step: 'meeting', since: deal.stage_changed_at, next: { kind: 'schedule', contact_id: null, deal_id: dealId } };
+  if (lead.stage === 'meeting') return { step: 'meeting', since, next: { kind: 'schedule', contact_id: null, lead_id: lead.id } };
 
   const open = latest(input.drafts.filter((draft) => OPEN_DRAFT.includes(draft.status)), 'created_at');
   const sendNext: NextAction | null = open
@@ -142,9 +145,9 @@ function openFlow(input: LeadFlowInput, now: Date): LeadFlow {
   const sent = input.drafts.filter((draft) => draft.status === 'sent' && draft.sent_at !== null);
   const last = latest(sent, 'sent_at');
 
-  if (card.replied_at) {
+  if (lead.replied_at) {
     // A draft already written goes out first; otherwise the next thing is to book a meeting.
-    return { step: 'replied', since: card.replied_at, next: sendNext ?? { kind: 'schedule', contact_id: last?.contact_id ?? null, deal_id: dealId } };
+    return { step: 'replied', since: lead.replied_at, next: sendNext ?? { kind: 'schedule', contact_id: last?.contact_id ?? null, lead_id: lead.id } };
   }
 
   if (last && last.sent_at) {
@@ -162,22 +165,25 @@ function openFlow(input: LeadFlowInput, now: Date): LeadFlow {
   }
 
   if (open && sendNext) return { step: 'message', since: open.created_at, next: sendNext };
-  return { step: 'approved', since: card.decided_at ?? card.created_at, next: { kind: reachAction(input) } };
+  return { step: 'approved', since: lead.decided_at ?? lead.created_at, next: { kind: reachAction(input) } };
 }
 
-/** Returns null for cards that left the flow (rejected or deferred). */
+const inReview = (status: LeadStatus) => IN_REVIEW.some((value) => value === status);
+const isClosed = (status: LeadStatus): status is ClosedStatus => status === 'won' || status === 'lost';
+
+/** Returns null for leads that left the flow (rejected or deferred). */
 export function leadFlowFor(input: LeadFlowInput): LeadFlow | null {
-  const { card, deal } = input;
+  const { lead } = input;
   const now = input.now ?? new Date();
-  if (card.status === 'rejected' || card.status === 'deferred') return null;
-  if (IN_REVIEW.includes(card.status)) {
-    return { step: 'review', since: card.created_at, next: { kind: card.status === 'manual_assignment' ? 'assign' : 'decide' } };
+  if (lead.status === 'rejected' || lead.status === 'deferred') return null;
+  if (inReview(lead.status)) {
+    return { step: 'review', since: lead.created_at, next: { kind: lead.status === 'manual_assignment' ? 'assign' : 'decide' } };
   }
   const current: LeadFlow = { ...openFlow(input, now), skipped: skippedSteps(input) };
-  if (deal && deal.status !== 'open') {
+  if (isClosed(lead.status)) {
     return {
-      step: 'closed', reached: current.step, skipped: current.skipped, since: deal.closed_at ?? deal.created_at,
-      next: { kind: 'done', outcome: deal.status, reason: deal.close_reason, note: deal.close_note, deal_id: deal.id },
+      step: 'closed', reached: current.step, skipped: current.skipped, since: lead.closed_at ?? lead.created_at,
+      next: { kind: 'done', outcome: lead.status, reason: lead.close_reason, note: lead.close_note, lead_id: lead.id },
     };
   }
   return current;

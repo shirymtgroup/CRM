@@ -11,44 +11,63 @@ before(async () => {
   owner = await addMember(db, 'owner@example.com', 'Owner');
   // Fixture rows written as the database owner (no policies apply).
   const one = async (sql, params = []) => (await db.query(sql, params)).rows[0].id;
-  const workflow = await one(`insert into workflows (name_he, name_en, stages) values ('א', 'A', '["research"]') returning id`);
   const company = await one(`insert into companies (name, industry) values ('Acme', 'Food') returning id`);
   const template = await one(`insert into search_templates (code, name) values ('SH1', 'India') returning id`);
   const version = await one(
     `insert into search_template_versions (search_template_id, version, target_countries, need_types, accept_rule,
        false_positives, proposed_service, change_note) values ($1, 1, '["India"]', '[]', 'rule', '[]', 'svc', 'first') returning id`, [template]);
   const source = await one(`insert into evidence_sources (url, kind) values ('https://example.com/a', 'web') returning id`);
-  const card = await one(
-    `insert into lead_cards (company_id, relationship_role, target_country, need_type, business_need, evidence_source_id,
-       evidence_date, evidence_quote, status) values ($1, 'client', 'India', 'sourcing', 'need', $2, '2026-12-01', 'quote', 'needs_review') returning id`,
+  const lead = await one(
+    `insert into leads (company_id, origin, relationship_role, target_country, need_type, business_need, evidence_source_id,
+       evidence_date, evidence_quote, status) values ($1, 'research', 'client', 'India', 'sourcing', 'need', $2, '2026-12-01', 'quote', 'needs_review') returning id`,
     [company, source]);
-  const deal = await one(
-    `insert into deals (company_id, workflow_id, title, stage, deal_model) values ($1, $2, 'Deal', 'research', 'retainer') returning id`, [company, workflow]);
+  const openLead = await one(
+    `insert into leads (company_id, origin, target_country, need_type, business_need, status, deal_model)
+     values ($1, 'manual', 'India', 'other', 'Open lead', 'open', 'retainer') returning id`, [company]);
   const draft = await one(
     `insert into drafts (kind, company_id, language, content, created_by) values ('first_approach', $1, 'en', 'Hello', $2) returning id`, [company, owner]);
+  const list = await one(`insert into watch_lists (name) values ('Exhibitors') returning id`);
+  const entry = await one(`insert into watch_list_entries (watch_list_id, name, name_key) values ($1, 'Listed', 'listed') returning id`, [list]);
   await db.query(`insert into settings (key, value) values ('k', 'v')`);
-  await db.query(`insert into excluded_companies (name, name_key) values ('Bad', 'bad')`);
-  ids = { workflow, company, template, version, source, card, deal, draft };
+  await db.query(`insert into exclusions (kind, name, name_key) values ('company', 'Bad', 'bad')`);
+  ids = { company, template, version, source, lead, openLead, draft, list, entry };
 });
 
 const count = async (table) => Number((await db.query(`select count(*) as n from ${table}`)).rows[0].n);
 const denied = (promise) => assert.rejects(promise, /row-level security|permission denied/);
 
-test('every public table has row level security and at least one policy', async () => {
+test('the model has its 20 tables, each with row level security and at least one policy', async () => {
   const { rows } = await db.query(`
     select c.relname, c.relrowsecurity, (select count(*) from pg_policy p where p.polrelid = c.oid) as policies
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
-    where n.nspname = 'public' and c.relkind = 'r'`);
-  assert.ok(rows.length >= 29);
+    where n.nspname = 'public' and c.relkind = 'r' order by c.relname`);
+  assert.deepEqual(rows.map((r) => r.relname), ['activities', 'audit_log', 'companies', 'contacts', 'drafts', 'evidence_facts',
+    'evidence_sources', 'exclusions', 'leads', 'meetings', 'message_templates', 'offerings', 'profiles', 'search_sessions',
+    'search_template_versions', 'search_templates', 'settings', 'tasks', 'watch_list_entries', 'watch_lists']);
   for (const row of rows) {
     assert.equal(row.relrowsecurity, true, `${row.relname} has no row level security`);
     assert.ok(Number(row.policies) > 0, `${row.relname} has no policies`);
   }
 });
 
+test('every function is fixed to an empty search path', async () => {
+  const { rows } = await db.query(`
+    select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'private') and not coalesce(p.proconfig @> array['search_path=""'], false)`);
+  assert.deepEqual(rows, []);
+});
+
+test('the changed tables are audited, and agent rows are marked', async () => {
+  const { rows } = await db.query(`
+    select c.relname, t.tgname from pg_trigger t join pg_class c on c.oid = t.tgrelid
+    where t.tgname in ('audit', 'mark_via_agent') and c.relname in ('leads', 'exclusions', 'contacts') order by 1, 2`);
+  assert.deepEqual(rows.map((r) => `${r.relname}.${r.tgname}`),
+    ['contacts.audit', 'contacts.mark_via_agent', 'exclusions.audit', 'leads.audit', 'leads.mark_via_agent']);
+});
+
 test('a signed-out request reads nothing', async () => {
   await asRequest(db, null, async () => {
-    for (const table of ['companies', 'contacts', 'lead_cards', 'profiles', 'settings']) {
+    for (const table of ['companies', 'contacts', 'leads', 'exclusions', 'profiles', 'settings']) {
       await denied(db.query(`select * from ${table}`));
     }
   });
@@ -58,8 +77,10 @@ test('a signed-in account that is not a member reads nothing and writes nothing'
   const stranger = person('00000000-0000-0000-0000-00000000dead');
   await asRequest(db, stranger, async () => {
     assert.equal(await count('companies'), 0);
+    assert.equal(await count('leads'), 0);
     assert.equal(await count('profiles'), 0);
     await denied(db.query(`insert into companies (name, industry) values ('X', 'Y')`));
+    await denied(db.query(`insert into exclusions (kind, value) values ('email', 'x@y.example')`));
   });
 });
 
@@ -67,24 +88,28 @@ test('sign-in is refused for an e-mail that is not on the allow-list', async () 
   await assert.rejects(db.query(`insert into auth.users (email) values ('intruder@example.com')`), /allow-list/);
 });
 
-test('first sign-in gives the profile the account id, and references follow', async () => {
+test('first sign-in gives the profile the account id, and references follow (task assignees too)', async () => {
   await db.query(`insert into profiles (email, display_name) values ('second@example.com', 'Second')`);
   const before = (await db.query(`select id from profiles where email = 'second@example.com'`)).rows[0].id;
   await db.query(`update companies set outreach_owner_id = $1 where id = $2`, [before, ids.company]);
+  const task = (await db.query(`insert into tasks (description, assignee_id) values ('Follow', $1) returning id`, [before])).rows[0].id;
   const { rows } = await db.query(`insert into auth.users (email) values ('Second@Example.com') returning id`);
   const company = (await db.query(`select outreach_owner_id from companies where id = $1`, [ids.company])).rows[0];
   assert.equal(company.outreach_owner_id, rows[0].id);
+  assert.equal((await db.query(`select assignee_id from tasks where id = $1`, [task])).rows[0].assignee_id, rows[0].id);
   assert.notEqual(before, rows[0].id);
 });
 
 test('a person reads and changes the CRM', async () => {
   await asRequest(db, person(owner), async () => {
     assert.equal(await count('companies'), 1);
-    await db.query(`update lead_cards set status = 'accepted', decided_by = $1, decided_at = now() where id = $2`, [owner, ids.card]);
+    await db.query(`update leads set status = 'rejected', decided_by = $1, decided_at = now() where id = $2`, [owner, ids.lead]);
     await db.query(`update drafts set status = 'approved' where id = $1`, [ids.draft]);
     await db.query(`update settings set value = 'w' where key = 'k'`);
+    await db.query(`insert into exclusions (kind, value, reason) values ('email', 'no@acme.example', 'asked')`);
+    await db.query(`update companies set other_names = '{"אקמה"}', markets = '{"india": {"status": "exploring", "fit": "fit"}}' where id = $1`, [ids.company]);
   });
-  await db.query(`update lead_cards set status = 'needs_review', decided_by = null, decided_at = null where id = $1`, [ids.card]);
+  await db.query(`update leads set status = 'needs_review', decided_by = null, decided_at = null where id = $1`, [ids.lead]);
   await db.query(`update drafts set status = 'pending' where id = $1`, [ids.draft]);
 });
 
@@ -103,7 +128,8 @@ test('an agent reads the whole CRM, contact details included', async () => {
   await asRequest(db, agent(owner), async () => {
     const { rows } = await db.query(`select email from contacts`);
     assert.equal(rows[0].email, 'dana@acme.example');
-    assert.equal(await count('deals'), 1);
+    assert.equal(await count('leads'), 2);
+    assert.ok((await count('exclusions')) >= 1);
   });
 });
 
@@ -113,49 +139,72 @@ test('an agent adds and proposes, and its rows are marked', async () => {
       `insert into search_sessions (search_template_id, search_template_version_id, batch_size) values ($1, $2, 10) returning id, via_agent`,
       [ids.template, ids.version])).rows[0];
     assert.equal(session.via_agent, true);
-    const company = (await db.query(`insert into companies (name, industry, origin) values ('NewCo', 'Tech', 'research') returning id`)).rows[0].id;
+    const company = (await db.query(
+      `insert into companies (name, industry, origin, other_names, markets) values ('NewCo', 'Tech', 'research', '{"NewCo Israel"}',
+         '{"japan": {"status": "not_active", "fit": "possible", "source_url": "https://example.com/b"}}') returning id, name_keys`)).rows[0];
+    assert.deepEqual(company.name_keys, ['newco', 'newco israel']);
     const source = (await db.query(`insert into evidence_sources (url, kind) values ('https://example.com/b', 'web') returning id`)).rows[0].id;
-    const card = (await db.query(
-      `insert into lead_cards (company_id, search_session_id, relationship_role, target_country, need_type, business_need,
+    const lead = (await db.query(
+      `insert into leads (company_id, search_session_id, origin, relationship_role, target_country, need_type, business_need,
          evidence_source_id, evidence_date, evidence_quote, status)
-       values ($1, $2, 'client', 'India', 'sourcing', 'need', $3, '2026-12-02', 'quote', 'needs_review') returning id, via_agent`,
-      [company, session.id, source])).rows[0];
-    assert.equal(card.via_agent, true);
-    await db.query(`insert into skipped_companies (search_session_id, company_name, reason) values ($1, 'Old', 'stale')`, [session.id]);
-    await db.query(
-      `insert into suggested_contacts (lead_card_id, company_id, full_name, name_key, job_title, source_id, quote)
-       values ($1, $2, 'Noa', 'noa', 'CEO', $3, 'Noa, CEO')`, [card.id, company, source]);
-    await db.query(`insert into drafts (kind, company_id, lead_card_id, language, content) values ('first_approach', $1, $2, 'en', 'Hi')`, [company, card.id]);
-    await db.query(`insert into activities (company_id, channel, direction, summary, occurred_at) values ($1, 'note', 'internal', 'note', now())`, [company]);
-    await db.query(`insert into tasks (company_id, description, assignee) values ($1, 'Propose: move to meeting stage', 'Owner')`, [company]);
+       values ($1, $2, 'research', 'client', 'India', 'sourcing', 'need', $3, '2026-12-02', 'quote', 'needs_review') returning id, via_agent`,
+      [company.id, session.id, source])).rows[0];
+    assert.equal(lead.via_agent, true);
+    await db.query(`update search_sessions set skipped = skipped || '[{"company_name": "Old", "reason": "stale"}]' where id = $1`, [session.id]);
+    const contact = (await db.query(
+      `insert into contacts (company_id, lead_id, full_name, job_title, status, source_id, source_quote)
+       values ($1, $2, 'Noa', 'CEO', 'suggested', $3, 'Noa, CEO') returning via_agent`, [company.id, lead.id, source])).rows[0];
+    assert.equal(contact.via_agent, true);
+    await db.query(`update watch_list_entries set checks = jsonb_build_object($1::text, jsonb_build_object('at', now(), 'session_id', $2::bigint)) where id = $3`,
+      [ids.template, session.id, ids.entry]);
+    await db.query(`insert into drafts (kind, company_id, lead_id, language, content) values ('first_approach', $1, $2, 'en', 'Hi')`, [company.id, lead.id]);
+    await db.query(`insert into activities (company_id, channel, direction, summary, occurred_at) values ($1, 'note', 'internal', 'note', now())`, [company.id]);
+    await db.query(`insert into tasks (company_id, description, assignee_id) values ($1, 'Propose: move to meeting stage', $2)`, [company.id, owner]);
     await db.query(`update search_sessions set status = 'finished', finished_at = now(), cards_created = 1 where id = $1`, [session.id]);
-    // A finished session is closed to the agent as well.
+    // A finished session is closed to the agent as well, skipped list included.
     assert.equal((await db.query(`update search_sessions set summary = 'again' where id = $1`, [session.id])).affectedRows, 0);
+    assert.equal((await db.query(`update search_sessions set skipped = '[]' where id = $1`, [session.id])).affectedRows, 0);
   });
-  const logged = (await db.query(`select via_agent, actor_id from audit_log where entity = 'lead_cards' and action = 'insert' order by id desc limit 1`)).rows[0];
+  const skipped = (await db.query(`select skipped from search_sessions order by id desc limit 1`)).rows[0].skipped;
+  assert.deepEqual(skipped, [{ company_name: 'Old', reason: 'stale' }]);
+  assert.ok((await db.query(`select checks from watch_list_entries where id = $1`, [ids.entry])).rows[0].checks[ids.template].session_id);
+  const logged = (await db.query(`select via_agent, actor_id from audit_log where entity = 'leads' and action = 'insert' order by id desc limit 1`)).rows[0];
   assert.equal(logged.via_agent, true);
   assert.equal(logged.actor_id, owner);
 });
 
-test('an agent cannot decide, approve, send, move, delete or change settings', async () => {
+test('an agent cannot decide, approve, send, move, confirm, exclude, delete or change settings', async () => {
+  const suggested = (await db.query(`select id from contacts where status = 'suggested' limit 1`)).rows[0].id;
   await asRequest(db, agent(owner), async () => {
     const none = async (sql, params) => assert.equal((await db.query(sql, params)).affectedRows, 0, sql);
-    await none(`update lead_cards set status = 'accepted' where id = $1`, [ids.card]);
-    await none(`update lead_cards set status = 'rejected' where id = $1`, [ids.card]);
+    await none(`update leads set status = 'open' where id = $1`, [ids.lead]);
+    await none(`update leads set status = 'rejected' where id = $1`, [ids.lead]);
+    await none(`update leads set stage = 'quote', status = 'won' where id = $1`, [ids.openLead]);
     await none(`update drafts set status = 'approved' where id = $1`, [ids.draft]);
     await none(`update drafts set status = 'sent', sent_at = now() where id = $1`, [ids.draft]);
     await none(`update drafts set content = 'changed' where id = $1`, [ids.draft]);
-    await none(`update deals set stage = 'contract', status = 'won' where id = $1`, [ids.deal]);
     await none(`update companies set is_client = true where id = $1`, [ids.company]);
+    await none(`update companies set markets = '{}' where id = $1`, [ids.company]);
+    await none(`update contacts set status = 'confirmed', department = 'sales' where id = $1`, [suggested]);
     await none(`update settings set value = 'x' where key = 'k'`);
     await none(`update search_templates set status = 'active' where id = $1`, [ids.template]);
     await none(`update contacts set email = 'x@x.example'`);
     await none(`update profiles set display_name = 'x'`);
-    for (const table of ['companies', 'contacts', 'lead_cards', 'drafts', 'deals', 'excluded_companies', 'do_not_contact_entries', 'tasks', 'search_templates', 'profiles']) {
+    await none(`update exclusions set reason = 'x'`);
+    for (const table of ['companies', 'contacts', 'leads', 'drafts', 'exclusions', 'tasks', 'search_templates', 'profiles', 'watch_list_entries']) {
       await none(`delete from ${table}`);
     }
-    await denied(db.query(`insert into lead_cards (company_id, relationship_role, target_country, need_type, business_need, evidence_source_id, evidence_date, evidence_quote, status)
-      values ($1, 'client', 'Japan', 'sourcing', 'need', $2, '2026-12-01', 'q', 'accepted')`, [ids.company, ids.source]));
+    // Watch-list entries: checks only.
+    await assert.rejects(db.query(`update watch_list_entries set name = 'Renamed' where id = $1`, [ids.entry]), /only record checks/);
+    const lead = (extra, values) => db.query(
+      `insert into leads (company_id, origin, relationship_role, target_country, need_type, business_need, evidence_source_id, evidence_date, evidence_quote, status${extra})
+       values ($1, 'research', 'client', 'Japan', 'sourcing', 'need', $2, '2026-12-03', 'q', ${values})`, [ids.company, ids.source]);
+    await denied(lead('', `'open'`));
+    await denied(lead('', `'rejected'`));
+    await denied(lead(', decided_at', `'needs_review', now()`));
+    await denied(lead(', stage', `'needs_review', 'approach'`));
+    await denied(lead(', evidence_check', `'needs_review', 'confirmed'`));
+    await denied(db.query(`insert into leads (company_id, origin, target_country, need_type, business_need, status) values ($1, 'manual', 'Japan', 'other', 'n', 'needs_review')`, [ids.company]));
     await denied(db.query(`insert into drafts (kind, company_id, language, content, status) values ('first_approach', $1, 'en', 'Hi', 'approved')`, [ids.company]));
     await denied(db.query(`insert into drafts (kind, company_id, language, content, status, sent_at) values ('first_approach', $1, 'en', 'Hi', 'pending', now())`, [ids.company]));
     await denied(db.query(`insert into activities (company_id, channel, direction, summary, occurred_at) values ($1, 'email', 'outbound', 'sent it', now())`, [ids.company]));
@@ -164,18 +213,24 @@ test('an agent cannot decide, approve, send, move, delete or change settings', a
     await denied(db.query(`insert into profiles (email, display_name) values ('friend@example.com', 'Friend')`));
     await denied(db.query(`insert into search_templates (code, name) values ('X1', 'X')`));
     await denied(db.query(`insert into contacts (company_id, full_name, department) values ($1, 'Direct', 'sales')`, [ids.company]));
-    await denied(db.query(`insert into do_not_contact_entries (kind, value) values ('email', 'a@b.example')`));
-    await denied(db.query(`insert into excluded_companies (name, name_key) values ('E', 'e')`));
-    await denied(db.query(`insert into deals (company_id, workflow_id, title, stage, deal_model) values ($1, $2, 'D', 'research', 'retainer')`, [ids.company, ids.workflow]));
+    await denied(db.query(`insert into contacts (company_id, full_name, status) values ($1, 'No source', 'suggested')`, [ids.company]));
+    await denied(db.query(`insert into contacts (company_id, full_name, status, source_id, source_quote, verified, verified_source)
+      values ($1, 'Verified', 'suggested', $2, 'q', true, 'x')`, [ids.company, ids.source]));
+    for (const kind of ['company', 'shepha']) await denied(db.query(`insert into exclusions (kind, name, name_key) values ($1, 'E', 'e')`, [kind]));
+    await denied(db.query(`insert into exclusions (kind, value) values ('email', 'a@b.example')`));
   });
-  assert.equal(await count('excluded_companies'), 1);
+  assert.equal(await count(`exclusions where kind = 'company'`), 1);
 });
 
 test('an agent cannot pass as someone else or hide that it is an agent', async () => {
   const other = (await db.query(`select id from profiles where email = 'second@example.com'`)).rows[0].id;
   await asRequest(db, agent(owner), async () => {
     await denied(db.query(`insert into drafts (kind, company_id, language, content, created_by) values ('first_approach', $1, 'en', 'Hi', $2)`, [ids.company, other]));
-    const { rows } = await db.query(`insert into tasks (description, assignee, via_agent) values ('t', 'Owner', false) returning via_agent`);
+    const { rows } = await db.query(`insert into tasks (description, assignee_id, via_agent) values ('t', $1, false) returning via_agent`, [owner]);
     assert.equal(rows[0].via_agent, true);
+    const { rows: contact } = await db.query(
+      `insert into contacts (company_id, full_name, status, source_id, source_quote, via_agent) values ($1, 'Hidden', 'suggested', $2, 'q', false) returning via_agent`,
+      [ids.company, ids.source]);
+    assert.equal(contact[0].via_agent, true);
   });
 });

@@ -1,4 +1,4 @@
-// WAI-ARIA tabs: roving focus, arrow keys (mirrored in RTL), Home/End.
+// WAI-ARIA tabs: roving focus, arrow keys (mirrored in RTL), Home/End. Underline tabs, 40px high.
 
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useI18n } from '@/shared/i18n/index.ts';
@@ -46,7 +46,7 @@ export function Tabs<Key extends string>({ tabs, active, onChange, label, childr
   return (
     <>
       {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- focus sits on the tabs (roving tabindex); their key presses bubble up to here */}
-      <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={`no-print mb-6 flex gap-1 overflow-x-auto border-b border-line ${sticky ? 'sticky top-14 z-20 bg-canvas/95 backdrop-blur md:top-0' : ''}`}>
+      <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={`no-print no-scrollbar mb-4 flex gap-5 relative overflow-x-auto border-b border-line ${sticky ? 'sticky top-0 z-10 bg-surface' : ''}`}>
         {tabs.map((tab) => {
           const selected = tab.key === active;
           return (
@@ -63,10 +63,10 @@ export function Tabs<Key extends string>({ tabs, active, onChange, label, childr
               aria-controls={`${baseId}-panel`}
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(tab.key)}
-              className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors transition-ui ${selected ? 'border-link text-fg' : 'border-transparent text-muted hover:text-fg'}`}
+              className={`-mb-px inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 text-sm transition-colors transition-ui ${selected ? 'border-primary font-semibold text-fg' : 'border-transparent font-medium text-muted hover:text-fg'}`}
             >
               {tab.label}
-              {tab.count !== undefined && tab.count > 0 && <span className="tabular rounded-full bg-sunken px-1.5 text-xs">{tab.count}</span>}
+              {tab.count !== undefined && tab.count > 0 && <span className="tabular h-[18px] min-w-5 rounded-full bg-sunken px-1.5 text-center text-2xs font-semibold leading-[18px] text-muted ring-1 ring-inset ring-line">{tab.count}</span>}
             </button>
           );
         })}

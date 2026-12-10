@@ -1,5 +1,5 @@
 // Stands in for the Supabase client in every test (wired up in setup.ts). Each test sets the answers it needs:
-//   fakeSupabase.from.mockReturnValue(...)
+//   fakeSupabase.from.mockReturnValue(...)        or, for whole queries, answerTables() from ./fakeQuery.ts
 
 import { vi } from 'vitest';
 
@@ -10,6 +10,7 @@ export const fakeSupabase = {
     signOut: vi.fn(),
   },
   from: vi.fn(),
+  rpc: vi.fn(),
   channel: vi.fn(),
   removeChannel: vi.fn(),
 };

@@ -47,11 +47,11 @@ describe('useAction', () => {
     const action = vi.fn<(ok: boolean) => Promise<void>>((ok) => (ok ? Promise.resolve() : Promise.reject(new Error('no'))));
     const { result, queryClient } = setup(action, [['companies']]);
     queryClient.setQueryData(['companies', 'list'], []);
-    queryClient.setQueryData(['deals', 'list'], []);
+    queryClient.setQueryData(['leads', 'list'], []);
     await act(async () => { await result.current.run(false); });
     expect(queryClient.getQueryState(['companies', 'list'])?.isInvalidated).toBe(false);
     await act(async () => { await result.current.run(true); });
     expect(queryClient.getQueryState(['companies', 'list'])?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(['deals', 'list'])?.isInvalidated).toBe(false);
+    expect(queryClient.getQueryState(['leads', 'list'])?.isInvalidated).toBe(false);
   });
 });

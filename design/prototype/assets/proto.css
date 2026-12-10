@@ -370,6 +370,7 @@ ol.steps { margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
   .sidebar .user { justify-content: center; padding: 6px 0; }
   .nav-sep { height: 1px; background: var(--line); margin: 8px 10px; }
   .split { grid-template-columns: 320px minmax(0, 1fr); }
+  .decide .hint { display: none; }
 }
 @media (max-width: 960px) {
   .record { grid-template-columns: minmax(0, 1fr); } .record > .rail { border-inline-start: 0; border-top: 1px solid var(--line); }

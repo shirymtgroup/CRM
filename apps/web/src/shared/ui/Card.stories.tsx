@@ -8,8 +8,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Plain: Story = {};
 export const WithTitleAndActions: Story = { args: { title: 'Details', actions: <Button variant="secondary" size="sm">Edit</Button> } };
-export const SignalAccent: Story = { args: { title: 'Needs you', accent: 'signal' } };
-export const SuccessAccent: Story = { args: { title: 'Won', accent: 'success' } };
 export const Header: Story = {
   render: () => <PageHeader eyebrow="Clients" title="Negev Irrigation" subtitle="Agri-tech · Israel" actions={<Button>New deal</Button>} />,
 };

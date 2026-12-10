@@ -1,25 +1,36 @@
 // The shell end to end, with a fake Supabase: the sign-in gate, the routes, navigation by mouse and keyboard.
 
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as authApi from '@/features/auth/api.ts';
 import { AuthProvider } from '@/features/auth/index.ts';
+import { answerTables, failed, ok, type FakeAnswer } from '@/test/fakeQuery.ts';
 import { fakeSupabase } from '@/test/fakeSupabase.ts';
 import { renderWithProviders } from '@/test/render.tsx';
 import { App } from './App.tsx';
-import { NAV_ITEMS } from './navigation.ts';
+import { NAV_ITEMS, RENAMED_PATHS, renamedTarget } from './navigation.ts';
 import { useNavCounts } from './useNavCounts.ts';
 
 vi.mock('@/features/auth/api.ts');
 
-const ROW_COUNTS: Record<string, number> = { companies: 35, contacts: 18, lead_cards: 36, deals: 30, tasks: 17 };
+type Table = 'leads' | 'settings' | 'tasks' | 'drafts' | 'companies' | 'profiles';
+/** What the rebuilt screens read: nothing yet, except one task of mine. */
+const answers = (changes: Partial<Record<Table, FakeAnswer>> = {}) => answerTables<Table>({
+  leads: ok([]), settings: ok([]), drafts: ok([], 0), companies: ok([]), profiles: ok([]),
+  tasks: ok([{ id: 1, company_id: 7, description: 'Call Dana', assignee_id: 'u1', due_date: '2020-01-01', done: false, is_client_commitment: false,
+    company: { id: 7, name: 'Arava' }, assignee: { id: 'u1', display_name: 'Shir' } }]),
+  ...changes,
+});
 type SessionListener = Parameters<typeof authApi.onSessionChange>[0];
 let tellSession: SessionListener;
 
 // The screens are loaded lazily. Loading them once up front keeps the first test from waiting on the transform.
 beforeAll(async () => {
-  await Promise.all([import('@/features/today/pages/TodayPage.tsx'), import('./ComingSoonPage.tsx')]);
+  await Promise.all([
+    import('@/features/today/pages/TodayPage.tsx'), import('@/features/flow/pages/FlowPage.tsx'), import('@/features/leads/pages/LeadPage.tsx'),
+    import('./ComingSoonPage.tsx'),
+  ]);
 });
 
 beforeEach(() => {
@@ -29,7 +40,7 @@ beforeEach(() => {
   });
   vi.mocked(authApi.fetchProfile).mockResolvedValue({ id: 'u1', email: 'shir@example.com', display_name: 'Shir' });
   vi.mocked(authApi.signOut).mockResolvedValue();
-  fakeSupabase.from.mockImplementation((table: string) => ({ select: () => Promise.resolve({ count: ROW_COUNTS[table] ?? null, error: null }) }));
+  answers();
   const channel = { on: vi.fn(), subscribe: vi.fn() };
   channel.on.mockReturnValue(channel);
   channel.subscribe.mockReturnValue(channel);
@@ -47,7 +58,8 @@ async function renderSignedIn(route = '/', language: 'he' | 'en' = 'en') {
   return view;
 }
 
-const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
+// The first visit to a screen downloads its code (route-level splitting), which can take more than the default second.
+const heading = (name: string) => screen.findByRole('heading', { level: 1, name }, { timeout: 5000 });
 
 describe('sign-in gate', () => {
   it('shows only a splash while the session is being read', () => {
@@ -65,37 +77,72 @@ describe('sign-in gate', () => {
 });
 
 describe('routes', () => {
-  it('opens on Today, with the person and the row counts read from Supabase', async () => {
+  it('opens on Today, greeting the person, with their leads, tasks and drafts read from Supabase', async () => {
     await renderSignedIn('/');
     expect(await heading('Today')).toBeInTheDocument();
-    expect(screen.getByText('Hello, Shir')).toBeInTheDocument();
-    for (const [label, count] of [['Companies', 35], ['Contacts', 18], ['Lead cards', 36], ['Deals', 30], ['Tasks', 17]] as const) {
-      await waitFor(() => expect(screen.getByRole('link', { name: new RegExp(`^${label}`) })).toHaveTextContent(String(count)));
-    }
-    expect(fakeSupabase.from.mock.calls.map(([table]) => table as string).sort()).toEqual(['companies', 'contacts', 'deals', 'lead_cards', 'tasks']);
+    expect(await screen.findByText(/, Shir$/)).toBeInTheDocument();
+    expect(await screen.findByText('Call Dana', undefined, { timeout: 4000 })).toBeInTheDocument();
+    const read = new Set(fakeSupabase.from.mock.calls.map(([table]) => table as string));
+    for (const table of ['leads', 'settings', 'tasks', 'drafts']) expect(read).toContain(table);
   });
 
-  it('reports a count that could not be read, with a retry', async () => {
-    fakeSupabase.from.mockImplementation((table: string) => ({
-      select: () => Promise.resolve(table === 'deals' ? { count: null, error: { message: 'permission denied for table deals' } } : { count: 1, error: null }),
-    }));
+  it('reports what could not be read, with a retry', async () => {
+    answers({ leads: failed('permission denied for table leads') });
     await renderSignedIn('/today');
-    expect(await screen.findByText('permission denied for table deals', undefined, { timeout: 4000 })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(await screen.findByText('permission denied for table leads', undefined, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Retry' }).length).toBeGreaterThan(0);
   });
 
-  it.each(NAV_ITEMS.filter((item) => item.to !== '/today').map((item) => [item.to, item.key] as const))('%s is a placeholder for now', async (path) => {
+  it('opens the rebuilt screens: the lead flow and the companies', async () => {
+    const first = await renderSignedIn('/flow');
+    expect(await heading('Lead flow')).toBeInTheDocument();
+    expect(await screen.findByText('No companies in the flow yet', undefined, { timeout: 4000 })).toBeInTheDocument();
+    first.unmount();
+    await renderSignedIn('/companies');
+    expect(await heading('Companies')).toBeInTheDocument();
+    expect(await screen.findByText('No companies yet', undefined, { timeout: 4000 })).toBeInTheDocument();
+  });
+
+  it('opens the page of a lead', async () => {
+    answers({ leads: ok(null) });
+    await renderSignedIn('/leads/12');
+    expect(await heading('Lead not found')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Lead flow' })[0]).toHaveAttribute('aria-current', 'page');
+  });
+
+  it.each(NAV_ITEMS.filter((item) => !['/today', '/flow', '/companies'].includes(item.to)).map((item) => [item.to, item.key] as const))('%s is a placeholder for now', async (path) => {
     await renderSignedIn(path);
     expect(await screen.findByText('This screen is being rebuilt.')).toBeInTheDocument();
   });
 
   it.each([
-    ['/approvals', 'Drafts'],
+    ['/approvals', 'Outreach'],
+    ['/conversations/c7', 'Outreach'],
+    ['/calendar', 'Meetings'],
+    ['/research', 'Review'],
+    ['/research/cards/card-1', 'Lead not found'],
     ['/research/mandates', 'Search templates'],
-    ['/research/blocked', 'Excluded companies'],
+    ['/research/blocked', 'Lists'],
+    ['/reports/outreach', 'Reports'],
+    ['/clients/new', 'Companies'],
+    ['/deals', 'Lead flow'],
+    ['/deals/12', 'Lead flow'],
   ])('the old address %s leads to %s', async (path, title) => {
     await renderSignedIn(path);
     expect(await heading(title)).toBeInTheDocument();
+  }, 15_000);
+
+  it('carries the record of an old address into the new one', () => {
+    expect(renamedTarget(RENAMED_PATHS['/research/cards/:id'] ?? '', { id: 'card-1' })).toBe('/leads/card-1');
+    expect(renamedTarget(RENAMED_PATHS['/conversations/:contactId'] ?? '', { contactId: 'c 7' })).toBe('/outreach?tab=waiting&person=c%207');
+    expect(renamedTarget(RENAMED_PATHS['/meetings/:id/complete'] ?? '', {})).toBe('/meetings?meeting=');
+    // The id of a deal is not the id of its lead: an old deal address goes to the flow.
+    expect(RENAMED_PATHS['/deals/*']).toBe('/flow');
+  });
+
+  it.each(['/search/t-1', '/lists/watch/w-1', '/settings/people'])('the record page %s has a place', async (path) => {
+    await renderSignedIn(path);
+    expect(await screen.findByText('This screen is being rebuilt.')).toBeInTheDocument();
   });
 
   it('sends an unknown address to Today', async () => {
@@ -107,27 +154,34 @@ describe('routes', () => {
 describe('navigation', () => {
   it('lists the screens under their groups, in the new vocabulary', async () => {
     await renderSignedIn();
-    const sidebar = screen.getAllByRole('navigation', { name: 'Main navigation' }).find((nav) => within(nav).queryByText('RESEARCH'));
-    if (!sidebar) throw new Error('no full sidebar');
+    const sidebar = screen.getByRole('navigation', { name: 'Main navigation' });
     expect(within(sidebar).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Today', 'Drafts', 'Calendar', 'Lead flow', 'Research review', 'Conversations', 'Search templates', 'Watch lists', 'Excluded companies',
-      'Outreach report', 'Research metrics', 'Clients', 'Settings',
+      'Today', 'Review', 'Lead flow', 'Outreach', 'Meetings', 'Companies', 'Search templates', 'Lists', 'Reports',
     ]);
-    expect(['TODAY', 'RESEARCH', 'CLIENTS', 'MANAGE'].every((group) => within(sidebar).queryByText(group))).toBe(true);
+    expect(['Work', 'Research'].every((group) => within(sidebar).queryByText(group))).toBe(true);
+    expect(within(screen.getByRole('navigation', { name: 'Main screens' })).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Today', 'Review', 'Lead flow', 'Outreach',
+    ]);
   });
 
   it('marks the current screen and moves on a click', async () => {
     await renderSignedIn('/today');
-    const [drafts] = screen.getAllByRole('link', { name: 'Drafts' });
-    if (!drafts) throw new Error('no Drafts link');
+    const [review] = screen.getAllByRole('link', { name: 'Review' });
+    if (!review) throw new Error('no Review link');
     expect(screen.getAllByRole('link', { name: 'Today' })[0]).toHaveAttribute('aria-current', 'page');
-    await userEvent.click(drafts);
-    expect(await heading('Drafts')).toBeInTheDocument();
-    expect(drafts).toHaveAttribute('aria-current', 'page');
+    await userEvent.click(review);
+    expect(await heading('Review')).toBeInTheDocument();
+    expect(review).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('keeps the destination marked on the pages below it', async () => {
+    await renderSignedIn('/leads/card-1');
+    expect(screen.getAllByRole('link', { name: 'Lead flow' })[0]).toHaveAttribute('aria-current', 'page');
+    expect(screen.getAllByRole('link', { name: 'Today' })[0]).not.toHaveAttribute('aria-current');
   });
 
   it('shows no badges while nothing is counted', async () => {
-    expect(useNavCounts()).toEqual({ drafts: 0, flow: 0, review: 0, conversations: 0 });
+    expect(useNavCounts()).toEqual({ review: 0, flow: 0, outreach: 0, meetings: 0 });
     await renderSignedIn();
     expect(screen.queryByLabelText(/waiting$/)).not.toBeInTheDocument();
   });
@@ -151,18 +205,18 @@ describe('navigation', () => {
 describe('keyboard', () => {
   it('goes to a screen with a "g" sequence', async () => {
     await renderSignedIn();
-    await userEvent.keyboard('gs');
+    await userEvent.keyboard('g,');
     expect(await heading('Settings')).toBeInTheDocument();
     await userEvent.keyboard('gc');
-    expect(await heading('Clients')).toBeInTheDocument();
+    expect(await heading('Companies')).toBeInTheDocument();
   });
 
   it('lists the shortcuts on "?"', async () => {
     await renderSignedIn();
     await userEvent.keyboard('?');
     const dialog = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
-    expect(within(dialog).getByText('Lead flow').previousElementSibling).toHaveTextContent('gf');
-    expect(within(dialog).getAllByRole('term')).toHaveLength(3 + NAV_ITEMS.filter((item) => item.hotkey).length);
+    expect(within(dialog).getByText('Lead flow').previousElementSibling).toHaveTextContent('GF');
+    expect(within(dialog).getAllByRole('term')).toHaveLength(3 + NAV_ITEMS.length + 6 + 4);
   });
 
   it('opens the palette on Ctrl+K, filters as you type and runs the chosen screen on Enter', async () => {
@@ -171,11 +225,11 @@ describe('keyboard', () => {
     const input = screen.getByRole('combobox', { name: 'Search a screen or action…' });
     expect(input).toHaveFocus();
     expect(screen.getAllByRole('option')).toHaveLength(NAV_ITEMS.length + 2);
-    await userEvent.type(input, 'watch');
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Watch listsScreen']);
+    await userEvent.type(input, 'lists');
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Lists']);
     await userEvent.keyboard('{Enter}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(await heading('Watch lists')).toBeInTheDocument();
+    expect(await heading('Lists')).toBeInTheDocument();
   });
 
   it('moves through the palette with the arrow keys and says when nothing matches', async () => {
@@ -183,7 +237,7 @@ describe('keyboard', () => {
     await userEvent.keyboard('/');
     const input = screen.getByRole('combobox');
     await userEvent.keyboard('{ArrowDown}');
-    expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Drafts');
+    expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Review');
     expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { selected: true }).id);
     await userEvent.keyboard('{ArrowUp}{ArrowUp}');
     expect(screen.getByRole('option', { selected: true })).toHaveTextContent('מעבר לעברית');

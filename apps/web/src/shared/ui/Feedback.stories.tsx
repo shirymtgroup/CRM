@@ -10,6 +10,8 @@ type Story = StoryObj<typeof meta>;
 export const ErrorMessage: Story = {};
 export const ErrorWithRetry: Story = { args: { onRetry: () => undefined } };
 export const InfoNotice: Story = { render: () => <Notice>Nothing is sent by the system: a person approves and sends.</Notice> };
+export const SuccessNotice: Story = { render: () => <Notice tone="success">Marked as sent. A follow-up is due in 4 days.</Notice> };
+export const AgentNotice: Story = { render: () => <Notice tone="agent">Written by Shir's agent from the lead card.</Notice> };
 export const SignalNotice: Story = { render: () => <Notice tone="signal" icon={Clock}>The follow-up is due tomorrow.</Notice> };
 export const LoadingRows: Story = { render: () => <SkeletonRows rows={5} /> };
 export const LoadingBlock: Story = { render: () => <Skeleton className="h-24 rounded-[10px]" /> };

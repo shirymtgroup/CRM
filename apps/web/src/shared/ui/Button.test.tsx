@@ -88,7 +88,7 @@ describe('ButtonLink', () => {
 describe('buttonClasses', () => {
   it('defaults to a secondary, medium button', () => {
     expect(buttonClasses()).toContain('border-line-strong');
-    expect(buttonClasses()).toContain('min-h-11');
-    expect(buttonClasses({ size: 'sm', className: 'w-full' })).toContain('min-h-9');
+    expect(buttonClasses()).toContain('h-10');
+    expect(buttonClasses({ size: 'sm', className: 'w-full' })).toContain('h-9');
   });
 });

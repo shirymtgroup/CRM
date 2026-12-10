@@ -1,38 +1,38 @@
-// Badges. StatusBadge always shows icon + text (status is never conveyed by color alone).
+// Badges. A status is always text beside a dot of the tone's colour: colour is never the only signal.
 
 import type { ReactNode } from 'react';
-import { Circle, CircleCheck, CircleX, Clock, Info, type LucideIcon } from 'lucide-react';
 import type {
-  DEAL_STATUSES, DRAFT_STATUSES, MEETING_STATUSES, REVIEW_STATUSES, SCORE_TIERS, SEARCH_SESSION_STATUSES,
+  CONTACT_STATUSES, DRAFT_STATUSES, EVIDENCE_CHECKS, LEAD_STATUSES, MEETING_STATUSES, SCORE_TIERS, SEARCH_SESSION_STATUSES,
   SEARCH_TEMPLATE_STATUSES, VERDICTS,
 } from '@ymt/domain';
 
 const TONES = {
-  neutral: 'bg-sunken text-muted',
-  info: 'bg-info-soft text-link',
-  signal: 'bg-signal-soft text-signal-fg',
-  success: 'bg-success-soft text-success-fg',
-  danger: 'bg-danger-soft text-danger-fg',
+  neutral: 'bg-sunken text-muted ring-line',
+  info: 'bg-primary-soft text-link ring-primary-line',
+  signal: 'bg-signal-soft text-signal-fg ring-signal-line',
+  success: 'bg-success-soft text-success-fg ring-success-line',
+  danger: 'bg-danger-soft text-danger-fg ring-danger-line',
+  /** Written or found by an agent. */
+  agent: 'bg-agent-soft text-agent-fg ring-agent-line',
 } as const;
 export type Tone = keyof typeof TONES;
-
-const TONE_ICONS: Record<Tone, LucideIcon> = { neutral: Circle, info: Info, signal: Clock, success: CircleCheck, danger: CircleX };
 
 type TonesOf<Values extends readonly string[]> = Record<Values[number], Tone>;
 
 // Status → tone, in one place. Each map must cover every value the database allows (the domain lists).
 export const STATUS_TONES = {
   draft: { pending: 'signal', approved: 'info', rejected: 'danger', sent: 'success' } satisfies TonesOf<typeof DRAFT_STATUSES>,
-  deal: { open: 'info', won: 'success', lost: 'danger' } satisfies TonesOf<typeof DEAL_STATUSES>,
   meeting: { scheduled: 'info', done: 'success', cancelled: 'neutral' } satisfies TonesOf<typeof MEETING_STATUSES>,
-  leadCard: {
-    draft: 'signal', needs_review: 'signal', manual_assignment: 'signal', accepted: 'success', verify: 'info', deferred: 'neutral',
-    rejected: 'danger',
-  } satisfies TonesOf<typeof REVIEW_STATUSES>,
+  lead: {
+    needs_review: 'signal', manual_assignment: 'signal', verify: 'info', deferred: 'neutral', rejected: 'danger', open: 'info', won: 'success',
+    lost: 'danger',
+  } satisfies TonesOf<typeof LEAD_STATUSES>,
+  contact: { suggested: 'agent', confirmed: 'success', dismissed: 'neutral' } satisfies TonesOf<typeof CONTACT_STATUSES>,
   searchSession: { open: 'info', finished: 'success', failed: 'danger' } satisfies TonesOf<typeof SEARCH_SESSION_STATUSES>,
   verdict: { match: 'success', weak: 'signal', defer: 'neutral', no_match: 'danger' } satisfies TonesOf<typeof VERDICTS>,
   tier: { A: 'success', B: 'info', C: 'neutral' } satisfies TonesOf<typeof SCORE_TIERS>,
   searchTemplate: { active: 'success', paused: 'neutral' } satisfies TonesOf<typeof SEARCH_TEMPLATE_STATUSES>,
+  evidenceCheck: { unchecked: 'neutral', confirmed: 'success', not_confirmed: 'danger', not_checkable: 'neutral' } satisfies TonesOf<typeof EVIDENCE_CHECKS>,
 } as const;
 export type StatusDomain = keyof typeof STATUS_TONES;
 
@@ -46,35 +46,38 @@ export function statusTone(domain: StatusDomain, status: string): Tone {
 
 interface BadgeProps {
   tone?: Tone;
+  /** A 6px dot of the tone's colour before the text. */
+  dot?: boolean;
   children: ReactNode;
   className?: string;
 }
 
-export function Badge({ tone = 'neutral', children, className = '' }: BadgeProps) {
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-medium leading-5 ${TONES[tone]} ${className}`}>{children}</span>;
+export function Badge({ tone = 'neutral', dot = false, children, className = '' }: BadgeProps) {
+  return (
+    <span className={`inline-flex h-5 items-center gap-[5px] whitespace-nowrap rounded-full px-[7px] text-xs font-medium ring-1 ring-inset ${TONES[tone]} ${className}`}>
+      {dot && <span aria-hidden="true" data-dot className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-85" />}
+      {children}
+    </span>
+  );
 }
 
 export function StatusBadge({ tone, children }: { tone: Tone; children: ReactNode }) {
-  const Icon = TONE_ICONS[tone];
-  return (
-    <Badge tone={tone}>
-      <Icon aria-hidden="true" size={13} strokeWidth={2.25} />
-      {children}
-    </Badge>
-  );
+  return <Badge tone={tone} dot>{children}</Badge>;
 }
 
 interface CountBadgeProps {
   count: number;
-  tone?: 'signal' | 'sidebar';
+  /** `hot` (amber): this many wait for you. `quiet` (grey): just a number. */
+  tone?: 'hot' | 'quiet';
   label: string;
+  className?: string;
 }
 
-/** Small numeric counter (navigation badges). Announced via its label. */
-export function CountBadge({ count, tone = 'signal', label }: CountBadgeProps) {
+/** Small numeric counter (navigation, tabs, section titles). Announced via its label. */
+export function CountBadge({ count, tone = 'hot', label, className = '' }: CountBadgeProps) {
   if (count <= 0) return null;
   return (
-    <span role="img" aria-label={label} className={`tabular min-w-5 rounded-full px-1.5 text-center text-xs font-bold leading-5 ${tone === 'signal' ? 'bg-signal text-on-signal' : 'bg-sidebar-active text-sidebar-fg'}`}>
+    <span role="img" aria-label={label} className={`tabular inline-block h-[18px] min-w-5 rounded-full px-1.5 text-center text-2xs font-semibold leading-[18px] ${tone === 'hot' ? 'bg-signal text-on-signal' : 'bg-sunken text-muted ring-1 ring-inset ring-line'} ${className}`}>
       {count > 99 ? '99+' : count}
     </span>
   );

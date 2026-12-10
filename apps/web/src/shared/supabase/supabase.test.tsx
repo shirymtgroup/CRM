@@ -13,8 +13,8 @@ describe('unwrap', () => {
   });
 
   it('throws a readable error with the details and the code', () => {
-    const failure = { message: 'new row violates row-level security policy', details: 'table "deals"', hint: null, code: '42501' };
-    expect(() => unwrap({ data: null, error: failure })).toThrow('new row violates row-level security policy – table "deals"');
+    const failure = { message: 'new row violates row-level security policy', details: 'table "leads"', hint: null, code: '42501' };
+    expect(() => unwrap({ data: null, error: failure })).toThrow('new row violates row-level security policy – table "leads"');
     try {
       unwrap({ data: null, error: failure });
     } catch (error) {
@@ -73,12 +73,25 @@ describe('useRealtimeInvalidation', () => {
     const { queryClient, onChange } = subscribe();
     queryClient.setQueryData(['companies', 'list', { search: '' }], []);
     queryClient.setQueryData(['companies', 'detail', 'c1'], {});
-    queryClient.setQueryData(['deals', 'list'], []);
+    queryClient.setQueryData(['leads', 'list'], []);
     onChange({ table: 'companies' });
     const stale = (key: unknown[]) => queryClient.getQueryState(key)?.isInvalidated;
     expect(stale(['companies', 'list', { search: '' }])).toBe(true);
     expect(stale(['companies', 'detail', 'c1'])).toBe(true);
-    expect(stale(['deals', 'list'])).toBe(false);
+    expect(stale(['leads', 'list'])).toBe(false);
+  });
+
+  it('also refreshes the queries assembled from the changed table', () => {
+    const { queryClient, onChange } = subscribe();
+    queryClient.setQueryData(['leads', 'flow', { owner: 'me' }], []);
+    queryClient.setQueryData(['leads', 'detail', 1], {});
+    queryClient.setQueryData(['companies', 'detail', 7], {});
+    onChange({ table: 'exclusions' });
+    expect(queryClient.getQueryState(['leads', 'flow', { owner: 'me' }])?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(['companies', 'detail', 7])?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(['leads', 'detail', 1])?.isInvalidated).toBe(false);
+    onChange({ table: 'drafts' });
+    expect(queryClient.getQueryState(['leads', 'detail', 1])?.isInvalidated).toBe(true);
   });
 
   it('closes the channel when the shell goes away', () => {

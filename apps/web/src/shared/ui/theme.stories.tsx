@@ -3,7 +3,7 @@ import { useOnline } from './online.tsx';
 import { useTheme } from './theme.tsx';
 
 const SWATCHES = ['bg-canvas', 'bg-surface', 'bg-sunken', 'bg-hover', 'bg-primary', 'bg-info-soft', 'bg-signal', 'bg-signal-soft', 'bg-success',
-  'bg-success-soft', 'bg-danger', 'bg-danger-soft', 'bg-sidebar', 'bg-chart'] as const;
+  'bg-success-soft', 'bg-danger', 'bg-danger-soft', 'bg-agent-soft', 'bg-selected', 'bg-raised', 'bg-chart', 'bg-chart-2'] as const;
 
 function Demo() {
   const { preference, resolved, choose, preferences } = useTheme();

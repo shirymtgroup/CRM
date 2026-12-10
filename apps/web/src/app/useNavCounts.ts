@@ -1,15 +1,15 @@
 export interface NavCounts {
-  /** Drafts waiting for approval. */
-  drafts: number;
-  /** Lead cards on the board whose next action waits for the signed-in person. */
-  flow: number;
-  /** Lead cards waiting for review. */
+  /** Leads waiting for a review decision. */
   review: number;
-  /** Conversations that need an answer or a follow-up. */
-  conversations: number;
+  /** Leads in the lead flow whose next step waits for the signed-in person. */
+  flow: number;
+  /** Drafts to approve plus follow-ups that are due. */
+  outreach: number;
+  /** Meetings that are over and have no summary yet. */
+  meetings: number;
 }
 
-const NOTHING_WAITING: NavCounts = { drafts: 0, flow: 0, review: 0, conversations: 0 };
+const NOTHING_WAITING: NavCounts = { review: 0, flow: 0, outreach: 0, meetings: 0 };
 
 /**
  * The numbers on the navigation badges. Zeros for now: each number is supplied here by the feature that owns it

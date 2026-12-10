@@ -9,7 +9,7 @@ export const Neutral: Story = {};
 export const Tones: Story = {
   render: () => (
     <div className="flex flex-wrap gap-2">
-      {(['neutral', 'info', 'signal', 'success', 'danger'] as const).map((tone) => <StatusBadge key={tone} tone={tone}>{tone}</StatusBadge>)}
+      {(['neutral', 'info', 'signal', 'success', 'danger', 'agent'] as const).map((tone) => <StatusBadge key={tone} tone={tone}>{tone}</StatusBadge>)}
     </div>
   ),
 };
@@ -25,7 +25,7 @@ export const Counts: Story = {
     <div className="flex items-center gap-3">
       <CountBadge count={3} label="3 waiting" />
       <CountBadge count={120} label="120 waiting" />
-      <span className="rounded bg-sidebar p-2"><CountBadge count={7} tone="sidebar" label="7 waiting" /></span>
+      <CountBadge count={7} tone="quiet" label="7 in total" />
     </div>
   ),
 };

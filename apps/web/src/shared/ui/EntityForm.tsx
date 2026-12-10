@@ -12,7 +12,7 @@ import { ErrorBox } from './Feedback.tsx';
 import { InfoTip } from './InfoTip.tsx';
 import { useToast } from './Toast.tsx';
 
-export const INPUT_CLASS = 'w-full min-h-11 sm:min-h-10 rounded-[6px] border bg-surface px-3 py-2 text-[15px] text-fg placeholder:text-subtle transition-colors transition-ui hover:border-muted focus-visible:border-focus';
+export const INPUT_CLASS = 'w-full min-h-10 md:min-h-8 rounded-control border bg-surface px-2.5 py-1.5 text-sm text-fg placeholder:text-subtle transition-colors transition-ui hover:border-subtle focus-visible:outline-offset-0';
 const VALID_BORDER = 'border-line-strong';
 const INVALID_BORDER = 'border-danger-fg';
 
@@ -106,7 +106,7 @@ export function FieldInput({ field, value, onChange, inputId, errorId, invalid =
   const text = typeof value === 'string' ? value : '';
   switch (field.type) {
     case 'textarea':
-      return <textarea {...common} rows={field.rows ?? 4} className={`${className} leading-relaxed`} value={text} onChange={(event) => onChange(event.target.value)} />;
+      return <textarea {...common} rows={field.rows ?? 4} className={`${className} text-md`} value={text} onChange={(event) => onChange(event.target.value)} />;
     case 'select':
       return (
         <select {...common} className={className} value={text} onChange={(event) => onChange(event.target.value)}>
@@ -115,7 +115,7 @@ export function FieldInput({ field, value, onChange, inputId, errorId, invalid =
         </select>
       );
     case 'checkbox':
-      return <input {...common} type="checkbox" className="h-5 w-5 accent-[var(--primary)]" checked={value === true} onChange={(event) => onChange(event.target.checked)} />;
+      return <input {...common} type="checkbox" className="h-[18px] w-[18px] accent-[var(--primary)]" checked={value === true} onChange={(event) => onChange(event.target.checked)} />;
     case 'datetime':
       return <input {...common} type="datetime-local" className={className} value={text} onChange={(event) => onChange(event.target.value)} />;
     case 'number':
@@ -144,14 +144,14 @@ export function FieldRow({ field, inputId, errorId, error, children }: FieldRowP
   return (
     <div className={field.wide ? 'sm:col-span-2' : ''}>
       {field.type === 'checkbox' ? (
-        <label htmlFor={inputId} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-fg sm:min-h-10">
+        <label htmlFor={inputId} className="flex min-h-10 cursor-pointer items-center gap-2 text-sm font-medium text-fg md:min-h-8">
           {children}
           {field.label}
         </label>
       ) : (
         <>
-          <div className="mb-1.5 flex items-center">
-            <label htmlFor={inputId} className="block text-sm font-medium text-fg">
+          <div className="mb-1 flex items-center">
+            <label htmlFor={inputId} className="block text-xs font-medium text-muted">
               {field.label}
               {field.required && <span className="text-danger-fg" aria-hidden="true"> *</span>}
               {field.required && <span className="sr-only"> ({t('form.requiredShort')})</span>}
@@ -162,8 +162,8 @@ export function FieldRow({ field, inputId, errorId, error, children }: FieldRowP
         </>
       )}
       {error
-        ? <p id={errorId} className="animate-rise mt-1.5 text-[13px] font-medium text-danger-fg">{error}</p>
-        : field.help && <p id={errorId} className="mt-1.5 text-[13px] text-subtle">{field.help}</p>}
+        ? <p id={errorId} className="animate-rise mt-1 text-xs font-medium text-danger-fg">{error}</p>
+        : field.help && <p id={errorId} className="mt-1 text-xs text-subtle">{field.help}</p>}
     </div>
   );
 }
@@ -235,7 +235,7 @@ export function EntityForm<Name extends string>({
       </FieldRow>
     );
   };
-  const gridClass = `grid grid-cols-1 gap-4 ${columns === 2 ? 'sm:grid-cols-2' : ''}`;
+  const gridClass = `grid grid-cols-1 gap-x-4 gap-y-3 ${columns === 2 ? 'sm:grid-cols-2' : ''}`;
   // Progressive disclosure: fields marked `advanced` sit behind "More details" (open when one has a value or an error).
   const essential = fields.filter((field) => !field.advanced);
   const advanced = fields.filter((field) => field.advanced);
@@ -246,15 +246,15 @@ export function EntityForm<Name extends string>({
       <ErrorBox message={namedField ? null : error} />
       <div className={gridClass}>{essential.map(renderField)}</div>
       {advanced.length > 0 && (
-        <details open={advancedOpen} className="group mt-4 rounded-[6px] border border-line">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium text-muted hover:text-fg">
+        <details open={advancedOpen} className="group mt-4 rounded-tile border border-line">
+          <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium text-muted hover:text-fg">
             <ChevronDown aria-hidden="true" size={16} className="transition-transform transition-ui group-open:rotate-180" />
             {t('form.moreDetails')}
           </summary>
           <div className={`${gridClass} border-t border-line p-3`}>{advanced.map(renderField)}</div>
         </details>
       )}
-      <div className="mt-6 flex flex-wrap gap-2">
+      <div className="mt-5 flex flex-wrap gap-2">
         <Button type="submit" loading={busy} loadingLabel={submittingLabel ?? t('common.saving')}>{submitLabel ?? t('common.save')}</Button>
         {onCancel && <Button variant="secondary" offlineOk onClick={onCancel}>{t('common.cancel')}</Button>}
       </div>

@@ -1,50 +1,70 @@
-/* YMT design tokens (see docs/DESIGN_SYSTEM.md §1). Components use ONLY these tokens.
+/* YMT design tokens (design/DESIGN.md section 4). Components use ONLY these tokens.
    html[data-theme] is always set to the RESOLVED theme ("light" | "dark") by public/theme-init.js
-   (before first paint) and by ThemeProvider, so the dark palette is defined exactly once. */
+   (before first paint) and by ThemeProvider, so the dark palette is defined exactly once.
+
+   Colour carries meaning: amber waits for you, blue is selected or the next step, green is done or confirmed,
+   red is overdue or refused, violet was written by an agent. */
 
 :root {
   color-scheme: light;
-  /* Brand (25.11.2026): from the YMT logo – deep water blue, sky blue, cyan swirl, leaf green. */
-  --brand-blue: #0B4A8F; --brand-sky: #1E88E5; --brand-cyan: #29B6F6; --brand-green: #6AB04C;
-  --brand-gradient: linear-gradient(135deg, #7CB342 0%, #29B6F6 48%, #0B4A8F 100%);
-  --canvas: #F6F8FB; --surface: #FFFFFF; --sunken: #F0F4F9; --hover: #EEF3F9;
-  --line: #E1E8F0; --line-strong: #C9D5E3;
-  --fg: #172B45; --muted: #44566E; --subtle: #56697F;
-  --primary: #0B4A8F; --primary-hover: #0D5BAF; --on-primary: #FFFFFF;
-  --link: #1565C0; --focus: #1565C0;
-  --info-soft: #EAF3FD; --info-line: #C5DDF6; --chart: #1E88E5; --chart-track: #E1E8F0;
-  --signal: #F59E0B; --on-signal: #172B45; --signal-fg: #92400E; --signal-soft: #FFF7E6;
-  --success: #2E7D32; --success-fg: #2E7D32; --success-soft: #EEF7EA;
-  --danger: #B91C1C; --danger-fg: #B91C1C; --danger-soft: #FEF2F2;
-  --sidebar: #0A2E5C; --sidebar-fg: #FFFFFF; --sidebar-muted: #C5DDF6; --sidebar-active: rgb(255 255 255 / 0.14);
-  --shadow-color: 11 46 92;
+  /* Brand: from the YMT logo (globe with an orbit). */
+  --brand-navy: #0A2E5C; --brand-blue: #0B4A8F; --brand-sky: #22B4F0; --brand-cyan: #5DD3FA; --brand-green: #6AB04C;
+  --brand-gradient: linear-gradient(135deg, #5DD3FA 0%, #22B4F0 50%, #128EDD 100%);
+  /* Surfaces: canvas is the app frame and sidebar, surface is the content sheet. */
+  --canvas: #F3F5F8; --surface: #FFFFFF; --raised: #FFFFFF; --sunken: #F6F8FA; --hover: #F1F4F8; --selected: #E9F2FD;
+  --line: #E4E8EE; --line-strong: #CDD4DE;
+  /* Text */
+  --fg: #0F1B2D; --muted: #45556B; --subtle: #5F6E84;
+  /* Primary */
+  --primary: #0B5CAD; --primary-hover: #094B8F; --on-primary: #FFFFFF; --primary-soft: #E9F2FD; --primary-line: #BBD7F5;
+  --link: #0B5CAD; --focus: #1B7FE0;
+  /* Meaning */
+  --signal: #F59E0B; --on-signal: #0F1B2D; --signal-fg: #8A4B08; --signal-soft: #FFF4DF; --signal-line: #F6D9A0;
+  --success: #2E7D32; --success-fg: #256B2A; --success-soft: #E8F5E4; --success-line: #BFE0B8;
+  --danger: #C62828; --danger-fg: #B42318; --danger-soft: #FDEEEC; --danger-line: #F4C3BD;
+  --agent-fg: #5B3FC4; --agent-soft: #F1EDFD; --agent-line: #D6CCF7;
+  /* Charts */
+  --chart: #22A3E6; --chart-2: #6AB04C; --chart-track: #E4E8EE;
+  /* Kept for code written against the previous tokens. */
+  --info-soft: var(--primary-soft); --info-line: var(--primary-line);
+  --sidebar: var(--canvas); --sidebar-fg: var(--fg); --sidebar-muted: var(--muted); --sidebar-active: var(--surface);
+  /* Elevation */
+  --shadow-color: 15 27 45;
+  --e1: 0 1px 2px rgb(var(--shadow-color) / 0.06);
+  --e2: 0 4px 12px -2px rgb(var(--shadow-color) / 0.10), 0 0 0 1px rgb(var(--shadow-color) / 0.04);
+  --e3: 0 20px 48px -12px rgb(var(--shadow-color) / 0.25), 0 0 0 1px rgb(var(--shadow-color) / 0.06);
+  --scrim: rgb(10 18 32 / 0.40);
+  /* Motion */
+  --dur-instant: 90ms; --dur-quick: 160ms; --dur-base: 240ms; --dur-slow: 360ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1); --ease-exit: cubic-bezier(0.4, 0, 1, 1); --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Layout */
+  --sidebar-w: 240px; --rail-w: 340px; --head-h: 56px;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --brand-blue: #7EB3F2; --brand-sky: #64B5F6; --brand-cyan: #4FC3F7; --brand-green: #8BC34A;
-  --brand-gradient: linear-gradient(135deg, #558B2F 0%, #0277BD 50%, #0A2E5C 100%);
-  --canvas: #0A1220; --surface: #101B2E; --sunken: #0D1727; --hover: #16233A;
-  --line: #1E2B45; --line-strong: #2B3B5C;
-  --fg: #E2E8F0; --muted: #94A3B8; --subtle: #8796AD;
-  --primary: #7EB3F2; --primary-hover: #A5CAF6; --on-primary: #0A1220;
-  --link: #7EB3F2; --focus: #7EB3F2;
-  --info-soft: #12233F; --info-line: #23395F; --chart: #64B5F6; --chart-track: #1E2B45;
-  --signal: #FBBF24; --on-signal: #0A1220; --signal-fg: #FBBF24; --signal-soft: #2A2110;
-  --success: #2E7D32; --success-fg: #81C784; --success-soft: #12291A;
-  --danger: #B91C1C; --danger-fg: #F87171; --danger-soft: #2D1517;
-  --sidebar: #081B36; --sidebar-fg: #E2E8F0; --sidebar-muted: #94A3B8; --sidebar-active: rgb(255 255 255 / 0.08);
+  --canvas: #080C14; --surface: #0F1622; --raised: #162031; --sunken: #0B111B; --hover: #182233; --selected: #13294A;
+  --line: #1E2939; --line-strong: #2D3B50;
+  --fg: #E7ECF3; --muted: #A7B3C4; --subtle: #8593A8;
+  --primary: #4C9CF0; --primary-hover: #6BB0F5; --on-primary: #06121F; --primary-soft: #12263F; --primary-line: #1F426E;
+  --link: #7DB8F7; --focus: #7DB8F7;
+  --signal: #FBBF24; --on-signal: #0F1B2D; --signal-fg: #FCD27A; --signal-soft: #2A2010; --signal-line: #5A4416;
+  --success: #2E7D32; --success-fg: #86D08B; --success-soft: #10271A; --success-line: #1F4A2A;
+  --danger: #C62828; --danger-fg: #F58B82; --danger-soft: #2D1516; --danger-line: #5A2424;
+  --agent-fg: #B9A5F5; --agent-soft: #1E1A38; --agent-line: #3A3170;
+  --chart: #4CB8F0; --chart-2: #8BC34A; --chart-track: #1E2939;
   --shadow-color: 0 0 0;
-}
-
-:root {
-  --dur-instant: 90ms; --dur-quick: 160ms; --dur-base: 240ms; --dur-slow: 360ms;
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1); --ease-exit: cubic-bezier(0.4, 0, 1, 1); --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --e1: 0 1px 2px rgb(var(--shadow-color) / 0.06);
-  --e2: 0 6px 16px rgb(var(--shadow-color) / 0.10);
-  --e3: 0 16px 40px rgb(var(--shadow-color) / 0.18);
+  --e1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --e2: 0 4px 12px -2px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.04);
+  --e3: 0 20px 48px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --scrim: rgb(0 0 0 / 0.6);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-instant: 0ms; --dur-quick: 0ms; --dur-base: 0ms; --dur-slow: 0ms; }
+}
+
+/* Compact width: the sidebar is an icon rail and the record rail narrows. */
+@media (max-width: 1180px) {
+  :root { --sidebar-w: 60px; --rail-w: 300px; }
 }

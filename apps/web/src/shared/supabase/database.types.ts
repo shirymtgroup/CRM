@@ -42,12 +42,12 @@ export type Database = {
       activities: {
         Row: {
           channel: string
-          company_id: number | null
+          company_id: number
           contact_id: number | null
           created_at: string
-          deal_id: number | null
           direction: string
           id: number
+          lead_id: number | null
           occurred_at: string
           summary: string
           user_id: string | null
@@ -56,12 +56,12 @@ export type Database = {
         ComputedFields: never
         Insert: {
           channel: string
-          company_id?: number | null
+          company_id: number
           contact_id?: number | null
           created_at?: string
-          deal_id?: number | null
           direction: string
           id?: number
+          lead_id?: number | null
           occurred_at: string
           summary: string
           user_id?: string | null
@@ -69,12 +69,12 @@ export type Database = {
         }
         Update: {
           channel?: string
-          company_id?: number | null
+          company_id?: number
           contact_id?: number | null
           created_at?: string
-          deal_id?: number | null
           direction?: string
           id?: number
+          lead_id?: number | null
           occurred_at?: string
           summary?: string
           user_id?: string | null
@@ -96,10 +96,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "activities_deal_id_fkey"
-            columns: ["deal_id"]
+            foreignKeyName: "activities_lead_id_fkey"
+            columns: ["lead_id"]
             isOneToOne: false
-            referencedRelation: "deals"
+            referencedRelation: "leads"
             referencedColumns: ["id"]
           },
           {
@@ -155,7 +155,6 @@ export type Database = {
       }
       companies: {
         Row: {
-          annual_revenue_usd: number | null
           business_unit: string | null
           contact_page_url: string | null
           country: string
@@ -163,25 +162,26 @@ export type Database = {
           customer_markets: NonNullable<Json>
           customer_types: NonNullable<Json>
           description: string | null
-          employee_count: number | null
           employees_as_of: string | null
           employees_max: number | null
           employees_min: number | null
           export_proof: string | null
           general_email: string | null
           general_phone: string | null
-          hq_country: string | null
           id: number
           incorporation_country: string | null
           industry: string
           is_client: boolean
           israel_connection: string | null
           linkedin_page_url: string | null
+          markets: NonNullable<Json>
           model_primary: string | null
           model_secondary: string | null
           name: string
+          name_keys: string[]
           notes: string | null
           origin: string
+          other_names: string[]
           outreach_owner_id: string | null
           ownership: string | null
           parent_company: string | null
@@ -200,7 +200,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          annual_revenue_usd?: number | null
           business_unit?: string | null
           contact_page_url?: string | null
           country?: string
@@ -208,25 +207,26 @@ export type Database = {
           customer_markets?: NonNullable<Json>
           customer_types?: NonNullable<Json>
           description?: string | null
-          employee_count?: number | null
           employees_as_of?: string | null
           employees_max?: number | null
           employees_min?: number | null
           export_proof?: string | null
           general_email?: string | null
           general_phone?: string | null
-          hq_country?: string | null
           id?: number
           incorporation_country?: string | null
           industry: string
           is_client?: boolean
           israel_connection?: string | null
           linkedin_page_url?: string | null
+          markets?: NonNullable<Json>
           model_primary?: string | null
           model_secondary?: string | null
           name: string
+          name_keys?: string[]
           notes?: string | null
           origin?: string
+          other_names?: string[]
           outreach_owner_id?: string | null
           ownership?: string | null
           parent_company?: string | null
@@ -244,7 +244,6 @@ export type Database = {
           website?: string | null
         }
         Update: {
-          annual_revenue_usd?: number | null
           business_unit?: string | null
           contact_page_url?: string | null
           country?: string
@@ -252,25 +251,26 @@ export type Database = {
           customer_markets?: NonNullable<Json>
           customer_types?: NonNullable<Json>
           description?: string | null
-          employee_count?: number | null
           employees_as_of?: string | null
           employees_max?: number | null
           employees_min?: number | null
           export_proof?: string | null
           general_email?: string | null
           general_phone?: string | null
-          hq_country?: string | null
           id?: number
           incorporation_country?: string | null
           industry?: string
           is_client?: boolean
           israel_connection?: string | null
           linkedin_page_url?: string | null
+          markets?: NonNullable<Json>
           model_primary?: string | null
           model_secondary?: string | null
           name?: string
+          name_keys?: string[]
           notes?: string | null
           origin?: string
+          other_names?: string[]
           outreach_owner_id?: string | null
           ownership?: string | null
           parent_company?: string | null
@@ -297,110 +297,31 @@ export type Database = {
           },
         ]
       }
-      company_aliases: {
-        Row: {
-          company_id: number
-          created_at: string
-          id: number
-          name: string
-          name_key: string
-          source_url: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          company_id: number
-          created_at?: string
-          id?: number
-          name: string
-          name_key: string
-          source_url?: string | null
-        }
-        Update: {
-          company_id?: number
-          created_at?: string
-          id?: number
-          name?: string
-          name_key?: string
-          source_url?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "company_aliases_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      company_markets: {
-        Row: {
-          checked_at: string
-          company_id: number
-          fit: string
-          id: number
-          market: string
-          note: string | null
-          source_id: number | null
-          status: string
-        }
-        ComputedFields: never
-        Insert: {
-          checked_at?: string
-          company_id: number
-          fit: string
-          id?: number
-          market: string
-          note?: string | null
-          source_id?: number | null
-          status: string
-        }
-        Update: {
-          checked_at?: string
-          company_id?: number
-          fit?: string
-          id?: number
-          market?: string
-          note?: string | null
-          source_id?: number | null
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "company_markets_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "company_markets_source_id_fkey"
-            columns: ["source_id"]
-            isOneToOne: false
-            referencedRelation: "evidence_sources"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       contacts: {
         Row: {
           company_id: number | null
           country: string | null
           created_at: string
-          department: string
+          department: string | null
+          dismiss_reason: string | null
           email: string | null
           full_name: string
           id: number
           job_title: string | null
+          lead_id: number | null
           linkedin_url: string | null
           opted_out_at: string | null
           phone: string | null
           preferred_channel: string | null
           preferred_language: string
+          source_id: number | null
+          source_quote: string | null
+          status: string
           verified: boolean
           verified_at: string | null
           verified_by: string | null
           verified_source: string | null
+          via_agent: boolean
           whatsapp_consent: boolean
         }
         ComputedFields: never
@@ -408,40 +329,52 @@ export type Database = {
           company_id?: number | null
           country?: string | null
           created_at?: string
-          department: string
+          department?: string | null
+          dismiss_reason?: string | null
           email?: string | null
           full_name: string
           id?: number
           job_title?: string | null
+          lead_id?: number | null
           linkedin_url?: string | null
           opted_out_at?: string | null
           phone?: string | null
           preferred_channel?: string | null
           preferred_language?: string
+          source_id?: number | null
+          source_quote?: string | null
+          status?: string
           verified?: boolean
           verified_at?: string | null
           verified_by?: string | null
           verified_source?: string | null
+          via_agent?: boolean
           whatsapp_consent?: boolean
         }
         Update: {
           company_id?: number | null
           country?: string | null
           created_at?: string
-          department?: string
+          department?: string | null
+          dismiss_reason?: string | null
           email?: string | null
           full_name?: string
           id?: number
           job_title?: string | null
+          lead_id?: number | null
           linkedin_url?: string | null
           opted_out_at?: string | null
           phone?: string | null
           preferred_channel?: string | null
           preferred_language?: string
+          source_id?: number | null
+          source_quote?: string | null
+          status?: string
           verified?: boolean
           verified_at?: string | null
           verified_by?: string | null
           verified_source?: string | null
+          via_agent?: boolean
           whatsapp_consent?: boolean
         }
         Relationships: [
@@ -453,147 +386,22 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "contacts_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contacts_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "evidence_sources"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "contacts_verified_by_fkey"
             columns: ["verified_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      deals: {
-        Row: {
-          actual_revenue_usd: number
-          close_note: string | null
-          close_reason: string | null
-          closed_at: string | null
-          company_id: number
-          created_at: string
-          deal_model: string
-          expected_value_usd: number
-          followups_sent: number
-          id: number
-          last_activity_at: string
-          lead_card_id: number | null
-          owner_id: string | null
-          stage: string
-          stage_changed_at: string
-          status: string
-          title: string
-          workflow_id: number
-        }
-        ComputedFields: never
-        Insert: {
-          actual_revenue_usd?: number
-          close_note?: string | null
-          close_reason?: string | null
-          closed_at?: string | null
-          company_id: number
-          created_at?: string
-          deal_model: string
-          expected_value_usd?: number
-          followups_sent?: number
-          id?: number
-          last_activity_at?: string
-          lead_card_id?: number | null
-          owner_id?: string | null
-          stage: string
-          stage_changed_at?: string
-          status?: string
-          title: string
-          workflow_id: number
-        }
-        Update: {
-          actual_revenue_usd?: number
-          close_note?: string | null
-          close_reason?: string | null
-          closed_at?: string | null
-          company_id?: number
-          created_at?: string
-          deal_model?: string
-          expected_value_usd?: number
-          followups_sent?: number
-          id?: number
-          last_activity_at?: string
-          lead_card_id?: number | null
-          owner_id?: string | null
-          stage?: string
-          stage_changed_at?: string
-          status?: string
-          title?: string
-          workflow_id?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "deals_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "deals_lead_card_id_fkey"
-            columns: ["lead_card_id"]
-            isOneToOne: true
-            referencedRelation: "lead_cards"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "deals_owner_id_fkey"
-            columns: ["owner_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "deals_workflow_id_fkey"
-            columns: ["workflow_id"]
-            isOneToOne: false
-            referencedRelation: "workflows"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      do_not_contact_entries: {
-        Row: {
-          contact_id: number | null
-          created_at: string
-          created_by: string | null
-          id: number
-          kind: string
-          reason: string | null
-          value: string
-        }
-        ComputedFields: never
-        Insert: {
-          contact_id?: number | null
-          created_at?: string
-          created_by?: string | null
-          id?: number
-          kind: string
-          reason?: string | null
-          value: string
-        }
-        Update: {
-          contact_id?: number | null
-          created_at?: string
-          created_by?: string | null
-          id?: number
-          kind?: string
-          reason?: string | null
-          value?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "do_not_contact_entries_contact_id_fkey"
-            columns: ["contact_id"]
-            isOneToOne: false
-            referencedRelation: "contacts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "do_not_contact_entries_created_by_fkey"
-            columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -608,11 +416,10 @@ export type Database = {
           content: string
           created_at: string
           created_by: string
-          deal_id: number | null
           id: number
           kind: string
           language: string
-          lead_card_id: number | null
+          lead_id: number | null
           original_content: string | null
           recipient_email: string | null
           recipient_linkedin: string | null
@@ -634,11 +441,10 @@ export type Database = {
           content: string
           created_at?: string
           created_by?: string
-          deal_id?: number | null
           id?: number
           kind: string
           language: string
-          lead_card_id?: number | null
+          lead_id?: number | null
           original_content?: string | null
           recipient_email?: string | null
           recipient_linkedin?: string | null
@@ -659,11 +465,10 @@ export type Database = {
           content?: string
           created_at?: string
           created_by?: string
-          deal_id?: number | null
           id?: number
           kind?: string
           language?: string
-          lead_card_id?: number | null
+          lead_id?: number | null
           original_content?: string | null
           recipient_email?: string | null
           recipient_linkedin?: string | null
@@ -700,17 +505,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "drafts_deal_id_fkey"
-            columns: ["deal_id"]
+            foreignKeyName: "drafts_lead_id_fkey"
+            columns: ["lead_id"]
             isOneToOne: false
-            referencedRelation: "deals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "drafts_lead_card_id_fkey"
-            columns: ["lead_card_id"]
-            isOneToOne: false
-            referencedRelation: "lead_cards"
+            referencedRelation: "leads"
             referencedColumns: ["id"]
           },
           {
@@ -816,76 +614,103 @@ export type Database = {
         }
         Relationships: []
       }
-      excluded_companies: {
+      exclusions: {
         Row: {
           category: string | null
           company_id: number | null
+          contact_id: number | null
           created_at: string
+          created_by: string | null
           domain: string | null
-          excluded_by: string | null
           id: number
-          name: string
-          name_key: string
+          kind: string
+          name: string | null
+          name_key: string | null
           reason: string | null
+          registry_number: string | null
+          value: string | null
         }
         ComputedFields: never
         Insert: {
           category?: string | null
           company_id?: number | null
+          contact_id?: number | null
           created_at?: string
+          created_by?: string | null
           domain?: string | null
-          excluded_by?: string | null
           id?: number
-          name: string
-          name_key: string
+          kind: string
+          name?: string | null
+          name_key?: string | null
           reason?: string | null
+          registry_number?: string | null
+          value?: string | null
         }
         Update: {
           category?: string | null
           company_id?: number | null
+          contact_id?: number | null
           created_at?: string
+          created_by?: string | null
           domain?: string | null
-          excluded_by?: string | null
           id?: number
-          name?: string
-          name_key?: string
+          kind?: string
+          name?: string | null
+          name_key?: string | null
           reason?: string | null
+          registry_number?: string | null
+          value?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "excluded_companies_company_id_fkey"
+            foreignKeyName: "exclusions_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "excluded_companies_excluded_by_fkey"
-            columns: ["excluded_by"]
+            foreignKeyName: "exclusions_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exclusions_created_by_fkey"
+            columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
       }
-      lead_cards: {
+      leads: {
         Row: {
+          actual_revenue_usd: number
           business_need: string
+          close_note: string | null
+          close_reason: string | null
+          closed_at: string | null
           company_id: number
           created_at: string
+          deal_model: string | null
           decided_at: string | null
           decided_by: string | null
           decision_note: string | null
           decision_reason: string | null
           defer_until: string | null
           evidence_check: string
-          evidence_date: string
-          evidence_quote: string
-          evidence_source_id: number
+          evidence_date: string | null
+          evidence_quote: string | null
+          evidence_source_id: number | null
+          expected_value_usd: number
           flags: NonNullable<Json>
           id: number
+          last_activity_at: string | null
           need_type: string
           opened_at: string | null
+          origin: string
           originator: string | null
           owner_id: string | null
           proposed_service: string | null
@@ -897,6 +722,8 @@ export type Database = {
           search_template_id: number | null
           search_template_version_id: number | null
           service_code: string | null
+          stage: string | null
+          stage_changed_at: string | null
           status: string
           subsector_fit: string | null
           target_country: string
@@ -911,33 +738,43 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          actual_revenue_usd?: number
           business_need: string
+          close_note?: string | null
+          close_reason?: string | null
+          closed_at?: string | null
           company_id: number
           created_at?: string
+          deal_model?: string | null
           decided_at?: string | null
           decided_by?: string | null
           decision_note?: string | null
           decision_reason?: string | null
           defer_until?: string | null
           evidence_check?: string
-          evidence_date: string
-          evidence_quote: string
-          evidence_source_id: number
+          evidence_date?: string | null
+          evidence_quote?: string | null
+          evidence_source_id?: number | null
+          expected_value_usd?: number
           flags?: NonNullable<Json>
           id?: number
+          last_activity_at?: string | null
           need_type: string
           opened_at?: string | null
+          origin?: string
           originator?: string | null
           owner_id?: string | null
           proposed_service?: string | null
           reason_to_act?: string | null
-          relationship_role: string
+          relationship_role?: string
           replied_at?: string | null
           review_seconds?: number | null
           search_session_id?: number | null
           search_template_id?: number | null
           search_template_version_id?: number | null
           service_code?: string | null
+          stage?: string | null
+          stage_changed_at?: string | null
           status: string
           subsector_fit?: string | null
           target_country: string
@@ -951,22 +788,30 @@ export type Database = {
           via_agent?: boolean
         }
         Update: {
+          actual_revenue_usd?: number
           business_need?: string
+          close_note?: string | null
+          close_reason?: string | null
+          closed_at?: string | null
           company_id?: number
           created_at?: string
+          deal_model?: string | null
           decided_at?: string | null
           decided_by?: string | null
           decision_note?: string | null
           decision_reason?: string | null
           defer_until?: string | null
           evidence_check?: string
-          evidence_date?: string
-          evidence_quote?: string
-          evidence_source_id?: number
+          evidence_date?: string | null
+          evidence_quote?: string | null
+          evidence_source_id?: number | null
+          expected_value_usd?: number
           flags?: NonNullable<Json>
           id?: number
+          last_activity_at?: string | null
           need_type?: string
           opened_at?: string | null
+          origin?: string
           originator?: string | null
           owner_id?: string | null
           proposed_service?: string | null
@@ -978,6 +823,8 @@ export type Database = {
           search_template_id?: number | null
           search_template_version_id?: number | null
           service_code?: string | null
+          stage?: string | null
+          stage_changed_at?: string | null
           status?: string
           subsector_fit?: string | null
           target_country?: string
@@ -992,49 +839,49 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "lead_cards_company_id_fkey"
+            foreignKeyName: "leads_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "lead_cards_decided_by_fkey"
+            foreignKeyName: "leads_decided_by_fkey"
             columns: ["decided_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "lead_cards_evidence_source_id_fkey"
+            foreignKeyName: "leads_evidence_source_id_fkey"
             columns: ["evidence_source_id"]
             isOneToOne: false
             referencedRelation: "evidence_sources"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "lead_cards_owner_id_fkey"
+            foreignKeyName: "leads_owner_id_fkey"
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "lead_cards_search_session_id_fkey"
+            foreignKeyName: "leads_search_session_id_fkey"
             columns: ["search_session_id"]
             isOneToOne: false
             referencedRelation: "search_sessions"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "lead_cards_search_template_id_fkey"
+            foreignKeyName: "leads_search_template_id_fkey"
             columns: ["search_template_id"]
             isOneToOne: false
             referencedRelation: "search_templates"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "lead_cards_search_template_version_id_fkey"
+            foreignKeyName: "leads_search_template_version_id_fkey"
             columns: ["search_template_version_id"]
             isOneToOne: false
             referencedRelation: "search_template_versions"
@@ -1048,10 +895,10 @@ export type Database = {
           company_id: number | null
           contact_id: number | null
           created_at: string
-          deal_id: number | null
           decisions: string | null
           duration_minutes: number
           id: number
+          lead_id: number | null
           location: string | null
           organizer_id: string | null
           scheduled_at: string
@@ -1065,10 +912,10 @@ export type Database = {
           company_id?: number | null
           contact_id?: number | null
           created_at?: string
-          deal_id?: number | null
           decisions?: string | null
           duration_minutes?: number
           id?: number
+          lead_id?: number | null
           location?: string | null
           organizer_id?: string | null
           scheduled_at: string
@@ -1081,10 +928,10 @@ export type Database = {
           company_id?: number | null
           contact_id?: number | null
           created_at?: string
-          deal_id?: number | null
           decisions?: string | null
           duration_minutes?: number
           id?: number
+          lead_id?: number | null
           location?: string | null
           organizer_id?: string | null
           scheduled_at?: string
@@ -1108,10 +955,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "meetings_deal_id_fkey"
-            columns: ["deal_id"]
+            foreignKeyName: "meetings_lead_id_fkey"
+            columns: ["lead_id"]
             isOneToOne: false
-            referencedRelation: "deals"
+            referencedRelation: "leads"
             referencedColumns: ["id"]
           },
           {
@@ -1219,10 +1066,11 @@ export type Database = {
           filtered: number
           finished_at: string | null
           id: number
-          lead_card_id: number | null
+          lead_id: number | null
           requested_by: string | null
           search_template_id: number
           search_template_version_id: number
+          skipped: NonNullable<Json>
           started_at: string | null
           status: string
           summary: string | null
@@ -1241,10 +1089,11 @@ export type Database = {
           filtered?: number
           finished_at?: string | null
           id?: number
-          lead_card_id?: number | null
+          lead_id?: number | null
           requested_by?: string | null
           search_template_id: number
           search_template_version_id: number
+          skipped?: NonNullable<Json>
           started_at?: string | null
           status?: string
           summary?: string | null
@@ -1262,10 +1111,11 @@ export type Database = {
           filtered?: number
           finished_at?: string | null
           id?: number
-          lead_card_id?: number | null
+          lead_id?: number | null
           requested_by?: string | null
           search_template_id?: number
           search_template_version_id?: number
+          skipped?: NonNullable<Json>
           started_at?: string | null
           status?: string
           summary?: string | null
@@ -1274,10 +1124,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "search_sessions_lead_card_fk"
-            columns: ["lead_card_id"]
+            foreignKeyName: "search_sessions_lead_fk"
+            columns: ["lead_id"]
             isOneToOne: false
-            referencedRelation: "lead_cards"
+            referencedRelation: "leads"
             referencedColumns: ["id"]
           },
           {
@@ -1411,7 +1261,6 @@ export type Database = {
           current_version_id: number | null
           default_batch: number
           default_deal_model: string | null
-          default_workflow_id: number | null
           freshness_days: number
           id: number
           name: string
@@ -1425,7 +1274,6 @@ export type Database = {
           current_version_id?: number | null
           default_batch?: number
           default_deal_model?: string | null
-          default_workflow_id?: number | null
           freshness_days?: number
           id?: number
           name: string
@@ -1438,7 +1286,6 @@ export type Database = {
           current_version_id?: number | null
           default_batch?: number
           default_deal_model?: string | null
-          default_workflow_id?: number | null
           freshness_days?: number
           id?: number
           name?: string
@@ -1451,13 +1298,6 @@ export type Database = {
             columns: ["current_version_id"]
             isOneToOne: false
             referencedRelation: "search_template_versions"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "search_templates_default_workflow_id_fkey"
-            columns: ["default_workflow_id"]
-            isOneToOne: false
-            referencedRelation: "workflows"
             referencedColumns: ["id"]
           },
           {
@@ -1485,193 +1325,9 @@ export type Database = {
         }
         Relationships: []
       }
-      shepha_exclusions: {
-        Row: {
-          domain: string | null
-          id: number
-          imported_at: string
-          imported_by: string | null
-          name: string
-          name_key: string
-          note: string | null
-          registry_number: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          domain?: string | null
-          id?: number
-          imported_at?: string
-          imported_by?: string | null
-          name: string
-          name_key: string
-          note?: string | null
-          registry_number?: string | null
-        }
-        Update: {
-          domain?: string | null
-          id?: number
-          imported_at?: string
-          imported_by?: string | null
-          name?: string
-          name_key?: string
-          note?: string | null
-          registry_number?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "shepha_exclusions_imported_by_fkey"
-            columns: ["imported_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      skipped_companies: {
-        Row: {
-          company_name: string
-          created_at: string
-          detail: string | null
-          id: number
-          reason: string
-          search_session_id: number
-          source_url: string | null
-          via_agent: boolean
-          website: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          company_name: string
-          created_at?: string
-          detail?: string | null
-          id?: number
-          reason: string
-          search_session_id: number
-          source_url?: string | null
-          via_agent?: boolean
-          website?: string | null
-        }
-        Update: {
-          company_name?: string
-          created_at?: string
-          detail?: string | null
-          id?: number
-          reason?: string
-          search_session_id?: number
-          source_url?: string | null
-          via_agent?: boolean
-          website?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "skipped_companies_search_session_id_fkey"
-            columns: ["search_session_id"]
-            isOneToOne: false
-            referencedRelation: "search_sessions"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      suggested_contacts: {
-        Row: {
-          company_id: number
-          contact_id: number | null
-          created_at: string
-          decided_at: string | null
-          decided_by: string | null
-          dismiss_reason: string | null
-          email: string | null
-          full_name: string
-          id: number
-          job_title: string
-          lead_card_id: number
-          linkedin_url: string | null
-          name_key: string
-          quote: string
-          source_id: number
-          status: string
-          via_agent: boolean
-        }
-        ComputedFields: never
-        Insert: {
-          company_id: number
-          contact_id?: number | null
-          created_at?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          dismiss_reason?: string | null
-          email?: string | null
-          full_name: string
-          id?: number
-          job_title: string
-          lead_card_id: number
-          linkedin_url?: string | null
-          name_key: string
-          quote: string
-          source_id: number
-          status?: string
-          via_agent?: boolean
-        }
-        Update: {
-          company_id?: number
-          contact_id?: number | null
-          created_at?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          dismiss_reason?: string | null
-          email?: string | null
-          full_name?: string
-          id?: number
-          job_title?: string
-          lead_card_id?: number
-          linkedin_url?: string | null
-          name_key?: string
-          quote?: string
-          source_id?: number
-          status?: string
-          via_agent?: boolean
-        }
-        Relationships: [
-          {
-            foreignKeyName: "suggested_contacts_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "suggested_contacts_contact_id_fkey"
-            columns: ["contact_id"]
-            isOneToOne: false
-            referencedRelation: "contacts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "suggested_contacts_decided_by_fkey"
-            columns: ["decided_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "suggested_contacts_lead_card_id_fkey"
-            columns: ["lead_card_id"]
-            isOneToOne: false
-            referencedRelation: "lead_cards"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "suggested_contacts_source_id_fkey"
-            columns: ["source_id"]
-            isOneToOne: false
-            referencedRelation: "evidence_sources"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       tasks: {
         Row: {
-          assignee: string
+          assignee_id: string
           company_id: number | null
           created_at: string
           description: string
@@ -1679,12 +1335,13 @@ export type Database = {
           due_date: string | null
           id: number
           is_client_commitment: boolean
+          lead_id: number | null
           meeting_id: number | null
           via_agent: boolean
         }
         ComputedFields: never
         Insert: {
-          assignee: string
+          assignee_id: string
           company_id?: number | null
           created_at?: string
           description: string
@@ -1692,11 +1349,12 @@ export type Database = {
           due_date?: string | null
           id?: number
           is_client_commitment?: boolean
+          lead_id?: number | null
           meeting_id?: number | null
           via_agent?: boolean
         }
         Update: {
-          assignee?: string
+          assignee_id?: string
           company_id?: number | null
           created_at?: string
           description?: string
@@ -1704,15 +1362,30 @@ export type Database = {
           due_date?: string | null
           id?: number
           is_client_commitment?: boolean
+          lead_id?: number | null
           meeting_id?: number | null
           via_agent?: boolean
         }
         Relationships: [
           {
+            foreignKeyName: "tasks_assignee_id_fkey"
+            columns: ["assignee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "tasks_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
             referencedColumns: ["id"]
           },
           {
@@ -1724,58 +1397,15 @@ export type Database = {
           },
         ]
       }
-      watch_list_checks: {
-        Row: {
-          entry_id: number
-          last_checked_at: string
-          last_session_id: number | null
-          search_template_id: number
-        }
-        ComputedFields: never
-        Insert: {
-          entry_id: number
-          last_checked_at: string
-          last_session_id?: number | null
-          search_template_id: number
-        }
-        Update: {
-          entry_id?: number
-          last_checked_at?: string
-          last_session_id?: number | null
-          search_template_id?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "watch_list_checks_entry_id_fkey"
-            columns: ["entry_id"]
-            isOneToOne: false
-            referencedRelation: "watch_list_entries"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "watch_list_checks_last_session_id_fkey"
-            columns: ["last_session_id"]
-            isOneToOne: false
-            referencedRelation: "search_sessions"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "watch_list_checks_search_template_id_fkey"
-            columns: ["search_template_id"]
-            isOneToOne: false
-            referencedRelation: "search_templates"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       watch_list_entries: {
         Row: {
           card_data: Json | null
+          checks: NonNullable<Json>
           country: string | null
           created_at: string
           domain: string | null
           id: number
-          lead_card_id: number | null
+          lead_id: number | null
           name: string
           name_key: string
           notes: string | null
@@ -1785,11 +1415,12 @@ export type Database = {
         ComputedFields: never
         Insert: {
           card_data?: Json | null
+          checks?: NonNullable<Json>
           country?: string | null
           created_at?: string
           domain?: string | null
           id?: number
-          lead_card_id?: number | null
+          lead_id?: number | null
           name: string
           name_key: string
           notes?: string | null
@@ -1798,11 +1429,12 @@ export type Database = {
         }
         Update: {
           card_data?: Json | null
+          checks?: NonNullable<Json>
           country?: string | null
           created_at?: string
           domain?: string | null
           id?: number
-          lead_card_id?: number | null
+          lead_id?: number | null
           name?: string
           name_key?: string
           notes?: string | null
@@ -1811,10 +1443,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "watch_list_entries_lead_card_id_fkey"
-            columns: ["lead_card_id"]
+            foreignKeyName: "watch_list_entries_lead_id_fkey"
+            columns: ["lead_id"]
             isOneToOne: false
-            referencedRelation: "lead_cards"
+            referencedRelation: "leads"
             referencedColumns: ["id"]
           },
           {
@@ -1862,61 +1494,321 @@ export type Database = {
           },
         ]
       }
-      workflows: {
-        Row: {
-          active: boolean
-          id: number
-          name_en: string
-          name_he: string
-          stages: NonNullable<Json>
-        }
-        ComputedFields: never
-        Insert: {
-          active?: boolean
-          id?: number
-          name_en: string
-          name_he: string
-          stages: NonNullable<Json>
-        }
-        Update: {
-          active?: boolean
-          id?: number
-          name_en?: string
-          name_he?: string
-          stages?: NonNullable<Json>
-        }
-        Relationships: []
-      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      assign_lead: {
+        Args: { p_lead_id: number; p_owner_id: string }
+        Returns: {
+          actual_revenue_usd: number
+          business_need: string
+          close_note: string | null
+          close_reason: string | null
+          closed_at: string | null
+          company_id: number
+          created_at: string
+          deal_model: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          decision_reason: string | null
+          defer_until: string | null
+          evidence_check: string
+          evidence_date: string | null
+          evidence_quote: string | null
+          evidence_source_id: number | null
+          expected_value_usd: number
+          flags: NonNullable<Json>
+          id: number
+          last_activity_at: string | null
+          need_type: string
+          opened_at: string | null
+          origin: string
+          originator: string | null
+          owner_id: string | null
+          proposed_service: string | null
+          reason_to_act: string | null
+          relationship_role: string
+          replied_at: string | null
+          review_seconds: number | null
+          search_session_id: number | null
+          search_template_id: number | null
+          search_template_version_id: number | null
+          service_code: string | null
+          stage: string | null
+          stage_changed_at: string | null
+          status: string
+          subsector_fit: string | null
+          target_country: string
+          trigger_checked_at: string | null
+          trigger_kind: string | null
+          trigger_live: boolean | null
+          trigger_strength: string | null
+          unknowns: NonNullable<Json>
+          verdict: string | null
+          verdict_reason: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "leads"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       check_contact_role: {
         Args: { p_contact_id: number; p_source: string }
         Returns: {
           company_id: number | null
           country: string | null
           created_at: string
-          department: string
+          department: string | null
+          dismiss_reason: string | null
           email: string | null
           full_name: string
           id: number
           job_title: string | null
+          lead_id: number | null
           linkedin_url: string | null
           opted_out_at: string | null
           phone: string | null
           preferred_channel: string | null
           preferred_language: string
+          source_id: number | null
+          source_quote: string | null
+          status: string
           verified: boolean
           verified_at: string | null
           verified_by: string | null
           verified_source: string | null
+          via_agent: boolean
           whatsapp_consent: boolean
         }
         SetofOptions: {
           from: "*"
           to: "contacts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      close_lead: {
+        Args: {
+          p_dont_suggest?: boolean
+          p_lead_id: number
+          p_note?: string
+          p_outcome: string
+          p_reason?: string
+        }
+        Returns: {
+          actual_revenue_usd: number
+          business_need: string
+          close_note: string | null
+          close_reason: string | null
+          closed_at: string | null
+          company_id: number
+          created_at: string
+          deal_model: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          decision_reason: string | null
+          defer_until: string | null
+          evidence_check: string
+          evidence_date: string | null
+          evidence_quote: string | null
+          evidence_source_id: number | null
+          expected_value_usd: number
+          flags: NonNullable<Json>
+          id: number
+          last_activity_at: string | null
+          need_type: string
+          opened_at: string | null
+          origin: string
+          originator: string | null
+          owner_id: string | null
+          proposed_service: string | null
+          reason_to_act: string | null
+          relationship_role: string
+          replied_at: string | null
+          review_seconds: number | null
+          search_session_id: number | null
+          search_template_id: number | null
+          search_template_version_id: number | null
+          service_code: string | null
+          stage: string | null
+          stage_changed_at: string | null
+          status: string
+          subsector_fit: string | null
+          target_country: string
+          trigger_checked_at: string | null
+          trigger_kind: string | null
+          trigger_live: boolean | null
+          trigger_strength: string | null
+          unknowns: NonNullable<Json>
+          verdict: string | null
+          verdict_reason: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "leads"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      complete_meeting: {
+        Args: {
+          p_decisions?: string
+          p_meeting_id: number
+          p_stage?: string
+          p_summary: string
+          p_tasks?: Json
+        }
+        Returns: {
+          attendees: string | null
+          company_id: number | null
+          contact_id: number | null
+          created_at: string
+          decisions: string | null
+          duration_minutes: number
+          id: number
+          lead_id: number | null
+          location: string | null
+          organizer_id: string | null
+          scheduled_at: string
+          status: string
+          summary: string | null
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "meetings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      decide_lead: {
+        Args: {
+          p_decision: string
+          p_defer_until?: string
+          p_lead_id: number
+          p_note?: string
+          p_reason?: string
+        }
+        Returns: {
+          actual_revenue_usd: number
+          business_need: string
+          close_note: string | null
+          close_reason: string | null
+          closed_at: string | null
+          company_id: number
+          created_at: string
+          deal_model: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          decision_reason: string | null
+          defer_until: string | null
+          evidence_check: string
+          evidence_date: string | null
+          evidence_quote: string | null
+          evidence_source_id: number | null
+          expected_value_usd: number
+          flags: NonNullable<Json>
+          id: number
+          last_activity_at: string | null
+          need_type: string
+          opened_at: string | null
+          origin: string
+          originator: string | null
+          owner_id: string | null
+          proposed_service: string | null
+          reason_to_act: string | null
+          relationship_role: string
+          replied_at: string | null
+          review_seconds: number | null
+          search_session_id: number | null
+          search_template_id: number | null
+          search_template_version_id: number | null
+          service_code: string | null
+          stage: string | null
+          stage_changed_at: string | null
+          status: string
+          subsector_fit: string | null
+          target_country: string
+          trigger_checked_at: string | null
+          trigger_kind: string | null
+          trigger_live: boolean | null
+          trigger_strength: string | null
+          unknowns: NonNullable<Json>
+          verdict: string | null
+          verdict_reason: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "leads"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      reopen_lead: {
+        Args: { p_lead_id: number }
+        Returns: {
+          actual_revenue_usd: number
+          business_need: string
+          close_note: string | null
+          close_reason: string | null
+          closed_at: string | null
+          company_id: number
+          created_at: string
+          deal_model: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          decision_reason: string | null
+          defer_until: string | null
+          evidence_check: string
+          evidence_date: string | null
+          evidence_quote: string | null
+          evidence_source_id: number | null
+          expected_value_usd: number
+          flags: NonNullable<Json>
+          id: number
+          last_activity_at: string | null
+          need_type: string
+          opened_at: string | null
+          origin: string
+          originator: string | null
+          owner_id: string | null
+          proposed_service: string | null
+          reason_to_act: string | null
+          relationship_role: string
+          replied_at: string | null
+          review_seconds: number | null
+          search_session_id: number | null
+          search_template_id: number | null
+          search_template_version_id: number | null
+          service_code: string | null
+          stage: string | null
+          stage_changed_at: string | null
+          status: string
+          subsector_fit: string | null
+          target_country: string
+          trigger_checked_at: string | null
+          trigger_kind: string | null
+          trigger_live: boolean | null
+          trigger_strength: string | null
+          unknowns: NonNullable<Json>
+          verdict: string | null
+          verdict_reason: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "leads"
           isOneToOne: true
           isSetofReturn: false
         }

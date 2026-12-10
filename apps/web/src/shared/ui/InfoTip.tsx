@@ -69,18 +69,18 @@ export function InfoTip({ label, children }: InfoTipProps) {
         onKeyDown={(event) => {
           if (event.key === 'Escape') close();
         }}
-        className="ms-1.5 flex h-5 w-5 cursor-help items-center justify-center rounded-full text-subtle transition-colors transition-ui hover:bg-info-soft hover:text-link focus-visible:bg-info-soft focus-visible:text-link"
+        className="ms-1 flex h-5 w-5 cursor-help items-center justify-center rounded-full text-subtle transition-colors transition-ui hover:bg-primary-soft hover:text-link focus-visible:bg-primary-soft focus-visible:text-link"
       >
-        <CircleHelp aria-hidden="true" size={16} />
+        <CircleHelp aria-hidden="true" size={14} />
       </button>
       {position && (
         <span
           role="tooltip"
           id={id}
           style={position}
-          className="animate-rise fixed z-[70] rounded-[10px] border border-line bg-surface p-3 text-start text-[13px] font-normal leading-relaxed text-fg shadow-e3"
+          className="animate-rise fixed z-[70] rounded-card bg-raised p-3 text-start text-sm font-normal text-fg shadow-e3"
         >
-          <span className="mb-1 flex items-center gap-1.5 font-semibold text-link"><CircleHelp aria-hidden="true" size={14} />{label}</span>
+          <span className="mb-1 block text-xs font-semibold text-subtle">{label}</span>
           {children}
         </span>
       )}

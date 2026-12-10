@@ -1,36 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { followupState, leadFlowFor } from '../src/leadFlow.ts';
-import type { FlowDeal, FlowDraft, FlowMeeting, LeadFlowInput } from '../src/leadFlow.ts';
+import type { FlowDraft, FlowLead, FlowMeeting, LeadFlowInput } from '../src/leadFlow.ts';
 
 const now = new Date('2026-12-10T12:00:00.000Z');
 const settings = { max_followups: 2, followup_after_days: 5 };
 
-const input = (over: Partial<LeadFlowInput> = {}): LeadFlowInput => ({
-  card: { status: 'accepted', created_at: '2026-12-01T08:00:00.000Z', decided_at: '2026-12-02T08:00:00.000Z' },
-  deal: null, drafts: [], meetings: [], contacts: [], openSuggestions: [],
-  company: { general_email: null, general_phone: null }, settings, now, ...over,
+const lead = (over: Partial<FlowLead> = {}): FlowLead => ({
+  id: 5, status: 'open', stage: 'approach', created_at: '2026-12-01T08:00:00.000Z', decided_at: '2026-12-02T08:00:00.000Z',
+  stage_changed_at: '2026-12-03T08:00:00.000Z', closed_at: null, close_reason: null, close_note: null, ...over,
 });
-const deal = (over: Partial<FlowDeal> = {}): FlowDeal => ({
-  id: 5, stage: 'outreach', status: 'open', stage_changed_at: '2026-12-03T08:00:00.000Z', created_at: '2026-12-02T08:00:00.000Z',
-  closed_at: null, close_reason: null, close_note: null, ...over,
+const input = (over: Partial<LeadFlowInput> = {}): LeadFlowInput => ({
+  lead: lead(), drafts: [], meetings: [], contacts: [], openSuggestions: [],
+  company: { general_email: null, general_phone: null }, settings, now, ...over,
 });
 const draft = (over: Partial<FlowDraft> = {}): FlowDraft => ({
   id: 1, kind: 'first_approach', status: 'pending', contact_id: 9, created_at: '2026-12-03T09:00:00.000Z', sent_at: null, ...over,
 });
 const meeting = (over: Partial<FlowMeeting> = {}): FlowMeeting => ({
-  id: 3, status: 'scheduled', scheduled_at: '2026-12-20T10:00:00.000Z', created_at: '2026-12-05T10:00:00.000Z', deal_id: 5, ...over,
+  id: 3, status: 'scheduled', scheduled_at: '2026-12-20T10:00:00.000Z', created_at: '2026-12-05T10:00:00.000Z', lead_id: 5, ...over,
 });
 const reachable = { email: 'a@b.example', linkedin_url: null, phone: null, opted_out_at: null };
 
 describe('review', () => {
-  it('rejected and deferred cards are out of the flow', () => {
-    expect(leadFlowFor(input({ card: { ...input().card, status: 'rejected' } }))).toBeNull();
-    expect(leadFlowFor(input({ card: { ...input().card, status: 'deferred' } }))).toBeNull();
+  it('rejected and deferred leads are out of the flow', () => {
+    expect(leadFlowFor(input({ lead: lead({ status: 'rejected', stage: null }) }))).toBeNull();
+    expect(leadFlowFor(input({ lead: lead({ status: 'deferred', stage: null }) }))).toBeNull();
   });
-  it('cards waiting for a decision are in review; unassigned ones need an owner first', () => {
-    expect(leadFlowFor(input({ card: { ...input().card, status: 'needs_review' } }))).toMatchObject({ step: 'review', next: { kind: 'decide' } });
-    expect(leadFlowFor(input({ card: { ...input().card, status: 'verify' } }))).toMatchObject({ step: 'review', next: { kind: 'decide' } });
-    expect(leadFlowFor(input({ card: { ...input().card, status: 'manual_assignment' } }))).toMatchObject({ step: 'review', next: { kind: 'assign' } });
+  it('leads waiting for a decision are in review; unassigned ones need an owner first', () => {
+    expect(leadFlowFor(input({ lead: lead({ status: 'needs_review', stage: null }) }))).toMatchObject({ step: 'review', since: '2026-12-01T08:00:00.000Z', next: { kind: 'decide' } });
+    expect(leadFlowFor(input({ lead: lead({ status: 'verify', stage: null }) }))).toMatchObject({ step: 'review', next: { kind: 'decide' } });
+    expect(leadFlowFor(input({ lead: lead({ status: 'manual_assignment', stage: null }) }))).toMatchObject({ step: 'review', next: { kind: 'assign' } });
   });
 });
 
@@ -47,8 +46,8 @@ describe('approved, before the first message', () => {
     expect(leadFlowFor(input({ contacts: [reachable] }))?.next.kind).toBe('draft_message');
     expect(leadFlowFor(input({ contacts: [{ ...reachable, opted_out_at: '2026-12-01T00:00:00.000Z' }] }))?.next.kind).toBe('find_route');
   });
-  it('falls back to the creation time for a card without a decision time', () => {
-    expect(leadFlowFor(input({ card: { status: 'accepted', created_at: '2026-12-01T08:00:00.000Z', decided_at: null } }))?.since).toBe('2026-12-01T08:00:00.000Z');
+  it('falls back to the creation time for a lead without a decision time (one made by hand)', () => {
+    expect(leadFlowFor(input({ lead: lead({ decided_at: null }) }))?.since).toBe('2026-12-01T08:00:00.000Z');
   });
 });
 
@@ -79,13 +78,13 @@ describe('message and waiting', () => {
 
 describe('replied', () => {
   const sent = draft({ status: 'sent', sent_at: '2026-12-04T09:00:00.000Z' });
-  const replied = { ...input().card, replied_at: '2026-12-06T10:00:00.000Z' };
-  it('a recorded reply moves the card on: book a meeting, or first send what is already written', () => {
-    expect(leadFlowFor(input({ card: replied, drafts: [sent] }))).toMatchObject({
+  const replied = lead({ replied_at: '2026-12-06T10:00:00.000Z' });
+  it('a recorded reply moves the lead on: book a meeting, or first send what is already written', () => {
+    expect(leadFlowFor(input({ lead: replied, drafts: [sent] }))).toMatchObject({
       step: 'replied', since: '2026-12-06T10:00:00.000Z', next: { kind: 'schedule', contact_id: 9 }, skipped: ['meeting'],
     });
-    expect(leadFlowFor(input({ card: replied, drafts: [sent, draft({ id: 2, kind: 'approach_followup' })] }))?.next).toMatchObject({ kind: 'send', draft_id: 2 });
-    expect(leadFlowFor(input({ card: replied }))?.next).toMatchObject({ kind: 'schedule', contact_id: null });
+    expect(leadFlowFor(input({ lead: replied, drafts: [sent, draft({ id: 2, kind: 'approach_followup' })] }))?.next).toMatchObject({ kind: 'send', draft_id: 2 });
+    expect(leadFlowFor(input({ lead: replied }))?.next).toMatchObject({ kind: 'schedule', contact_id: null });
   });
   it('a reply stops follow-ups', () => {
     expect(followupState([sent], settings, now, true)).toMatchObject({ due: false, blocker: 'replied' });
@@ -94,33 +93,41 @@ describe('replied', () => {
 
 describe('meeting and quote', () => {
   it('an upcoming meeting, a past one to summarise, a done one to close', () => {
-    expect(leadFlowFor(input({ deal: deal(), meetings: [meeting()] }))).toMatchObject({ step: 'meeting', next: { kind: 'meeting_upcoming', meeting_id: 3 } });
-    expect(leadFlowFor(input({ deal: deal(), meetings: [meeting({ scheduled_at: '2026-12-08T10:00:00.000Z' })] }))?.next.kind).toBe('summarize');
-    expect(leadFlowFor(input({ deal: deal(), meetings: [meeting({ status: 'done', scheduled_at: '2026-12-08T10:00:00.000Z' })] }))?.next).toMatchObject({ kind: 'close', deal_id: 5 });
+    expect(leadFlowFor(input({ meetings: [meeting()] }))).toMatchObject({ step: 'meeting', next: { kind: 'meeting_upcoming', meeting_id: 3 } });
+    expect(leadFlowFor(input({ meetings: [meeting({ scheduled_at: '2026-12-08T10:00:00.000Z' })] }))?.next.kind).toBe('summarize');
+    expect(leadFlowFor(input({ meetings: [meeting({ status: 'done', scheduled_at: '2026-12-08T10:00:00.000Z' })] }))?.next).toMatchObject({ kind: 'close', lead_id: 5 });
   });
-  it('ignores cancelled meetings and meetings from before the card was accepted', () => {
+  it('ignores cancelled meetings and meetings of other leads from before this one was accepted', () => {
     expect(leadFlowFor(input({ meetings: [meeting({ status: 'cancelled' })] }))?.step).toBe('approved');
-    expect(leadFlowFor(input({ meetings: [meeting({ deal_id: null, created_at: '2026-11-01T00:00:00.000Z' })] }))?.step).toBe('approved');
-    expect(leadFlowFor(input({ meetings: [meeting({ deal_id: null })] }))?.step).toBe('meeting');
+    expect(leadFlowFor(input({ meetings: [meeting({ lead_id: null, created_at: '2026-11-01T00:00:00.000Z' })] }))?.step).toBe('approved');
+    expect(leadFlowFor(input({ meetings: [meeting({ lead_id: null })] }))?.step).toBe('meeting');
+    expect(leadFlowFor(input({ lead: lead({ decided_at: null }), meetings: [meeting({ lead_id: 8 })] }))?.step).toBe('approved');
   });
-  it('a deal moved by hand to a talking or quote stage moves the card with it', () => {
-    expect(leadFlowFor(input({ deal: deal({ stage: 'call' }) }))).toMatchObject({ step: 'meeting', next: { kind: 'schedule' } });
-    expect(leadFlowFor(input({ deal: deal({ stage: 'proposal' }) }))).toMatchObject({ step: 'quote', next: { kind: 'close' } });
+  it('the stage set by hand moves the lead: meeting waits for a booking, quote waits for the close', () => {
+    expect(leadFlowFor(input({ lead: lead({ stage: 'meeting' }) }))).toMatchObject({
+      step: 'meeting', since: '2026-12-03T08:00:00.000Z', next: { kind: 'schedule', lead_id: 5 },
+    });
+    expect(leadFlowFor(input({ lead: lead({ stage: 'quote' }), meetings: [meeting()] }))).toMatchObject({ step: 'quote', next: { kind: 'close', lead_id: 5 } });
+    expect(leadFlowFor(input({ lead: lead({ stage: 'quote', stage_changed_at: null }) }))?.since).toBe('2026-12-02T08:00:00.000Z');
+    expect(leadFlowFor(input({ lead: lead({ stage: 'quote', stage_changed_at: null, decided_at: null }) }))?.since).toBe('2026-12-01T08:00:00.000Z');
   });
 });
 
 describe('closed', () => {
   it('reports the outcome, the step really reached and the steps that never happened', () => {
-    const closed = deal({ status: 'lost', closed_at: '2026-12-09T00:00:00.000Z', close_reason: 'no_answer', close_note: 'n' });
-    const flow = leadFlowFor(input({ deal: closed, drafts: [draft({ status: 'sent', sent_at: '2026-12-04T09:00:00.000Z' })] }));
+    const closed = lead({ status: 'lost', closed_at: '2026-12-09T00:00:00.000Z', close_reason: 'no_answer', close_note: 'n' });
+    const flow = leadFlowFor(input({ lead: closed, drafts: [draft({ status: 'sent', sent_at: '2026-12-04T09:00:00.000Z' })] }));
     expect(flow).toMatchObject({
       step: 'closed', reached: 'waiting', since: '2026-12-09T00:00:00.000Z', skipped: ['replied', 'meeting'],
-      next: { kind: 'done', outcome: 'lost', reason: 'no_answer', note: 'n', deal_id: 5 },
+      next: { kind: 'done', outcome: 'lost', reason: 'no_answer', note: 'n', lead_id: 5 },
     });
   });
-  it('a deal closed with no work done shows every step as skipped', () => {
-    const flow = leadFlowFor(input({ deal: deal({ status: 'won' }) }));
-    expect(flow).toMatchObject({ step: 'closed', reached: 'approved', since: '2026-12-02T08:00:00.000Z', skipped: ['message', 'waiting', 'replied', 'meeting'] });
+  it('a lead closed with no work done shows every step as skipped', () => {
+    const flow = leadFlowFor(input({ lead: lead({ status: 'won' }) }));
+    expect(flow).toMatchObject({ step: 'closed', reached: 'approved', since: '2026-12-01T08:00:00.000Z', skipped: ['message', 'waiting', 'replied', 'meeting'] });
+  });
+  it('a lead closed at the quote stage reached the quote', () => {
+    expect(leadFlowFor(input({ lead: lead({ status: 'won', stage: 'quote', closed_at: '2026-12-09T00:00:00.000Z' }) }))).toMatchObject({ step: 'closed', reached: 'quote' });
   });
 });
 

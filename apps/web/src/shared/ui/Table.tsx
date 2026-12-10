@@ -1,3 +1,4 @@
+// Simple read-only table (Settings, small lists inside a card). Lists of records use DataTable.
 // Accessible data table: caption (visually hidden), scoped headers, bidi-isolated text cells.
 // The scroll box is `relative` so visually hidden labels stay inside it (otherwise they widen the whole page on
 // phones), and it is a focusable, labelled region so keyboard users can scroll wide tables (WCAG 2.1.1).
@@ -40,13 +41,13 @@ export function Table<Row>({ caption, columns, rows, rowKey, empty }: TableProps
   if (rows.length === 0) return typeof empty === 'string' ? <EmptyState title={empty} /> : (empty ?? null);
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region must be reachable by keyboard
-    <div className="relative -mx-4 overflow-x-auto sm:-mx-6" role="region" aria-label={caption} tabIndex={0}>
+    <div className="relative -mx-4 overflow-x-auto" role="region" aria-label={caption} tabIndex={0}>
       <table className="min-w-full text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="border-b border-line">
             {columns.map((column) => (
-              <th key={column.key} scope="col" className="whitespace-nowrap px-4 py-2 text-start text-[13px] font-semibold text-subtle sm:px-6">
+              <th key={column.key} scope="col" className="h-[34px] whitespace-nowrap px-4 text-start text-xs font-medium text-subtle">
                 {column.label}
               </th>
             ))}
@@ -54,11 +55,11 @@ export function Table<Row>({ caption, columns, rows, rowKey, empty }: TableProps
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={keyOf(row, rowKey)} className="border-b border-line last:border-0 transition-colors transition-ui hover:bg-hover">
+            <tr key={keyOf(row, rowKey)} className="border-b border-line transition-colors transition-ui last:border-0 hover:bg-sunken">
               {columns.map((column) => {
                 const content = column.render ? column.render(row) : plainCell(row, column.key);
                 return (
-                  <td key={column.key} className={`px-4 py-3 align-top sm:px-6 ${column.numeric ? 'tabular' : ''}`}>
+                  <td key={column.key} className={`px-4 py-2.5 align-top ${column.numeric ? 'tabular' : ''}`}>
                     {typeof content === 'string' ? <bdi>{content}</bdi> : (content ?? '—')}
                   </td>
                 );
