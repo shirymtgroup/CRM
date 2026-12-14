@@ -1,13 +1,13 @@
-// Settings › My agent (/settings/agent): the MCP server address and the two OAuth client IDs (each with a copy button),
-// how to connect the Claude apps and Claude Code, and the clients the person has approved, each with a way to take its
-// access away. The client IDs are registered by hand in Supabase (docs/AGENT_ACCESS.md) and set at build time.
+// Settings › My agent (/settings/agent): the MCP server address and the OAuth client ID (each with a copy button),
+// how to connect the Claude apps, and the clients the person has approved, each with a way to take its
+// access away. The client ID is registered by hand in Supabase (docs/AGENT_ACCESS.md) and set at build time.
 
 import { useQuery } from '@tanstack/react-query';
 import { Copy, Plug, Sparkles, Unplug } from 'lucide-react';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { Button, Card, CheckList, EmptyState, ErrorBox, Loaded, Notice, PageBody, PageHeader, Section, useConfirm, useToast } from '@/shared/ui/index.ts';
-import { agentClientIds, claudeCodeCommand, grantsQuery, mcpServerUrl, revokeGrant, type AgentGrant } from '../api.ts';
+import { agentClientId, grantsQuery, mcpServerUrl, revokeGrant, type AgentGrant } from '../api.ts';
 import { AGENT_MAY, AGENT_MAY_NOT } from '../permissions.ts';
 
 const APPS_STEPS = ['open', 'address', 'oauth', 'clientId', 'connect'] as const;
@@ -89,7 +89,7 @@ function Grants() {
 export function AgentSettingsPage() {
   const { t } = useI18n();
   const address = mcpServerUrl();
-  const ids = agentClientIds();
+  const clientId = agentClientId();
   return (
     <>
       <PageHeader title={t('agent.settings.title')} breadcrumb={[{ label: t('nav.settings'), to: '/settings' }]} subtitle={t('agent.settings.subtitle')} />
@@ -99,8 +99,7 @@ export function AgentSettingsPage() {
             <p className="mb-3 text-sm text-muted">{t('agent.settings.addressHint')}</p>
             <dl className="flex flex-col gap-3">
               <Field label={t('agent.settings.address')} value={address} testId="mcp-address" />
-              <Field label={t('agent.settings.appsClientId')} value={ids.apps} testId="apps-client-id" />
-              <Field label={t('agent.settings.codeClientId')} value={ids.code} testId="code-client-id" />
+              <Field label={t('agent.settings.appsClientId')} value={clientId} testId="apps-client-id" />
             </dl>
           </Card>
           <Card title={t('agent.settings.apps')}>
@@ -108,15 +107,6 @@ export function AgentSettingsPage() {
               {APPS_STEPS.map((step) => <li key={step}>{t(`agent.settings.appsStep.${step}`)}</li>)}
             </ol>
             <p className="mt-3 text-xs text-subtle">{t('agent.settings.appsNote')}</p>
-          </Card>
-          <Card title={t('agent.settings.code')}>
-            <ol className="flex list-decimal flex-col gap-2 ps-5 text-sm text-fg">
-              <li className="flex flex-col gap-2">
-                {t('agent.settings.codeStep.run')}
-                <CopyField label={t('agent.settings.command')} value={ids.code === null ? null : claudeCodeCommand(ids.code, address)} testId="code-command" />
-              </li>
-              <li>{t('agent.settings.codeStep.signIn')}</li>
-            </ol>
           </Card>
           <p className="text-sm text-muted">{t('agent.settings.run')}</p>
           <Card title={t('agent.settings.rules')}>

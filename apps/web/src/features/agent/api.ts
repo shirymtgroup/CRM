@@ -28,24 +28,10 @@ export function mcpServerUrl(): string {
   return `${String(import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/+$/, '')}/functions/v1/mcp`;
 }
 
-/** The OAuth client IDs Claude signs in with, registered by hand in Supabase (dynamic registration is off): one for the
- *  Claude apps, one for Claude Code. Public identifiers, set at build time; null when not set up. */
-export interface AgentClientIds {
-  apps: string | null;
-  code: string | null;
-}
-
-/** The port Claude Code listens on for the sign-in's return; its client's redirect URI is http://localhost:<port>/callback. */
-export const CLAUDE_CODE_CALLBACK_PORT = 8976;
-
-export function agentClientIds(): AgentClientIds {
-  const read = (value: string | undefined) => value?.trim() || null;
-  return { apps: read(import.meta.env.VITE_AGENT_CLIENT_ID), code: read(import.meta.env.VITE_AGENT_CODE_CLIENT_ID) };
-}
-
-/** The one command that adds the CRM to Claude Code. */
-export function claudeCodeCommand(clientId: string, address: string): string {
-  return `claude mcp add --transport http --client-id ${clientId} --callback-port ${String(CLAUDE_CODE_CALLBACK_PORT)} ymt-crm ${address}`;
+/** The OAuth client ID the Claude apps sign in with, registered by hand in Supabase (dynamic registration is off).
+ *  A public identifier, set at build time; null when not set up. */
+export function agentClientId(): string | null {
+  return import.meta.env.VITE_AGENT_CLIENT_ID?.trim() || null;
 }
 
 function dataOf<Data>(result: { data: Data | null; error: { message: string; code?: string } | null }): Data {

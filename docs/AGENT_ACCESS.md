@@ -105,6 +105,11 @@ not" table as an agent.
 
 ### Registering Claude (once, by whoever manages the CRM)
 
+> **Current state (15 Dec 2026): only the "Claude" client is registered.** The "Claude Code" client was removed, because a
+> connector added in a Claude app is available in Claude Code too. The Claude Code lines here describe how to add a
+> separate client again if the command-line tool ever needs its own sign-in; the web app no longer shows or reads a
+> client ID for it.
+
 **Why by hand.** Supabase's OAuth server can let any program register itself (*dynamic client registration*). With
 that on, anyone could register a look-alike program ("Claude", with a convincing logo and website) and send a team
 member a sign-in link; the consent page would show the look-alike's chosen name, and one careless approval would give
@@ -119,9 +124,9 @@ it the person's access to the CRM. So registration is off, and the only clients 
    | `Claude` (claude.ai, Claude desktop, Claude mobile) | `https://claude.ai/api/mcp/auth_callback` | Public (no secret, PKCE) |
    | `Claude Code` | `http://localhost:8976/callback` | Public (no secret, PKCE) |
 
-3. Put the two client IDs (public identifiers, not secrets) in `apps/web/.env.local` (or the same variables in the
-   build environment): `VITE_AGENT_CLIENT_ID` = the client ID of "Claude", `VITE_AGENT_CODE_CLIENT_ID` = the client ID
-   of "Claude Code". Then build and deploy the web app (`docs/OPERATIONS.md`, section 5). Settings › My agent shows
+3. Put the client ID (a public identifier, not a secret) in `apps/web/.env.local` (or the same variables in the
+   build environment): `VITE_AGENT_CLIENT_ID` = the client ID of "Claude"
+   Then build and deploy the web app (`docs/OPERATIONS.md`, section 5). Settings › My agent shows
    them with copy buttons; while a variable is empty the page says "Not set up yet. Ask the person who manages the CRM."
 
 ### Each person

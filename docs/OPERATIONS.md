@@ -124,6 +124,11 @@ curl -i -X POST https://znjrfzrymnwkeeffapvz.supabase.co/functions/v1/mcp       
 
 ### Agent sign-in: Claude is registered by hand
 
+> **Current state (15 Dec 2026): only the "Claude" client is registered.** The "Claude Code" client was removed, because a
+> connector added in a Claude app is available in Claude Code too. The Claude Code lines in this section describe how to
+> add a separate client again if the command-line tool ever needs its own sign-in; the web app no longer shows or reads
+> a client ID for it.
+
 Dynamic client registration stays **off**: with it on, anyone could register a look-alike program (named "Claude",
 with a convincing logo) and phish a team member into approving it, which would give it that person's access. Once, in
 the Supabase dashboard:
@@ -133,8 +138,8 @@ the Supabase dashboard:
 2. **Authentication › OAuth Apps › Add a new client**, twice, both of type **Public** (no secret, PKCE):
    `Claude` with redirect URI `https://claude.ai/api/mcp/auth_callback` (claude.ai, desktop, mobile), and
    `Claude Code` with redirect URI `http://localhost:8976/callback`.
-3. Put the client IDs (public, not secrets) in `apps/web/.env.local`: `VITE_AGENT_CLIENT_ID` (the "Claude" client) and
-   `VITE_AGENT_CODE_CLIENT_ID` (the "Claude Code" client). Build and deploy the web app (section 5).
+3. Put the client IDs (public, not secrets) in `apps/web/.env.local`: `VITE_AGENT_CLIENT_ID` (the "Claude" client).
+   Build and deploy the web app (section 5).
 
 Each person then copies the address and the client ID from Settings › My agent: in a Claude app, *Add custom
 connector*, OAuth sign-in, *Use your own OAuth client*, paste the client ID, leave the secret empty, *Connect*, approve
@@ -157,8 +162,8 @@ npx wrangler pages deploy apps/web/dist --project-name ymt-crm
 ```
 
 The build needs `apps/web/.env.local` (or the same variables in Cloudflare): the project address and the
-**publishable** key, never the secret key, and the agent's two OAuth client IDs (`VITE_AGENT_CLIENT_ID`,
-`VITE_AGENT_CODE_CLIENT_ID`, section 4); without them Settings › My agent says the agent is not set up yet. After the first deploy:
+**publishable** key, never the secret key, and the agent's OAuth client ID (`VITE_AGENT_CLIENT_ID`,
+section 4); without it Settings › My agent says the agent is not set up yet. After the first deploy:
 
 1. Supabase → Authentication → URL configuration: add the Cloudflare address to *Site URL* / *Redirect URLs*.
 2. Google Cloud Console → the OAuth client: nothing to add (Google redirects to Supabase, not to the app), but keep
