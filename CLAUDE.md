@@ -1,6 +1,6 @@
 # YMT CRM
 
-The rewritten YMT CRM. `main` and `rewrite` hold the same code. The plan is `docs/REWRITE_PLAN.md`; postponed features are in
+The rewritten YMT CRM, on branch `main` (the default). The plan is `docs/REWRITE_PLAN.md`; postponed features are in
 `docs/COMING_SOON.md`. The old app (`client/`, `server/`, `shared/`) stays until the rewrite replaces it.
 
 ## Accounts for this project
