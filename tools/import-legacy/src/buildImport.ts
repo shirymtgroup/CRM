@@ -81,21 +81,23 @@ export function buildImport(sqlitePath: string, options: ImportOptions): ImportR
   });
   const who = (value: unknown): string | null => (value === null || value === undefined ? null : profileIds.get(Number(value)) ?? null);
 
-  const write = (table: string, rows: Record<string, Value>[], identity = true) => {
+  const write = (table: string, rows: Record<string, Value>[], identity = true, onConflict = '') => {
     counts[table] = rows.length;
     if (identity) identityTables.push(table);
     if (rows.length === 0) return;
     const columns = Object.keys(rows[0]);
     for (let start = 0; start < rows.length; start += 100) {
       const tuples = rows.slice(start, start + 100).map((row) => `(${columns.map((column) => literal(row[column])).join(', ')})`);
-      statements.push(`insert into public.${table} (${columns.join(', ')}) values\n${tuples.join(',\n')};`);
+      statements.push(`insert into public.${table} (${columns.join(', ')}) values\n${tuples.join(',\n')}${onConflict};`);
     }
   };
   const nextId = (rows: Row[]) => rows.reduce((max, row) => Math.max(max, Number(row.id)), 0) + 1;
 
   write('profiles', profiles, false);
   write('settings', all('settings').filter((row) => KEPT_SETTINGS.includes(String(row.key)))
-    .map((row) => ({ key: text(row.key), value: text(row.value) })), false);
+    .map((row) => ({ key: text(row.key), value: text(row.value) })), false,
+    // The outreach migration writes the default settings; the old values replace them.
+    '\non conflict (key) do update set value = excluded.value');
 
   write('offerings', all('services').map((row) => ({
     code: text(row.code), line: text(row.line), name_en: text(row.name_en), name_he: text(row.name_he),

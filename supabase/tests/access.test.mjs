@@ -104,13 +104,16 @@ test('a person reads and changes the CRM', async () => {
   await asRequest(db, person(owner), async () => {
     assert.equal(await count('companies'), 1);
     await db.query(`update leads set status = 'rejected', decided_by = $1, decided_at = now() where id = $2`, [owner, ids.lead]);
-    await db.query(`update drafts set status = 'approved' where id = $1`, [ids.draft]);
+    // Drafts and do-not-contact addresses change only through the outreach functions (outreach.test.mjs).
+    assert.equal((await db.query(`update drafts set status = 'approved' where id = $1`, [ids.draft])).affectedRows, 0);
+    await denied(db.query(`insert into drafts (kind, company_id, language, content) values ('first_approach', $1, 'en', 'Hi')`, [ids.company]));
+    assert.equal((await db.query(`delete from drafts`)).affectedRows, 0);
     await db.query(`update settings set value = 'w' where key = 'k'`);
-    await db.query(`insert into exclusions (kind, value, reason) values ('email', 'no@acme.example', 'asked')`);
+    await denied(db.query(`insert into exclusions (kind, value, reason) values ('email', 'no@acme.example', 'asked')`));
+    assert.equal((await db.query(`select (add_do_not_contact('email', ' No@Acme.example ', 'asked')).value`)).rows[0].value, 'no@acme.example');
     await db.query(`update companies set other_names = '{"אקמה"}', markets = '{"india": {"status": "exploring", "fit": "fit"}}' where id = $1`, [ids.company]);
   });
   await db.query(`update leads set status = 'needs_review', decided_by = null, decided_at = null where id = $1`, [ids.lead]);
-  await db.query(`update drafts set status = 'pending' where id = $1`, [ids.draft]);
 });
 
 test('a person cannot rewrite history: audit log and template versions', async () => {
@@ -139,27 +142,21 @@ test('an agent adds and proposes, and its rows are marked', async () => {
       `insert into search_sessions (search_template_id, search_template_version_id, batch_size) values ($1, $2, 10) returning id, via_agent`,
       [ids.template, ids.version])).rows[0];
     assert.equal(session.via_agent, true);
-    const company = (await db.query(
-      `insert into companies (name, industry, origin, other_names, markets) values ('NewCo', 'Tech', 'research', '{"NewCo Israel"}',
-         '{"japan": {"status": "not_active", "fit": "possible", "source_url": "https://example.com/b"}}') returning id, name_keys`)).rows[0];
-    assert.deepEqual(company.name_keys, ['newco', 'newco israel']);
-    const source = (await db.query(`insert into evidence_sources (url, kind) values ('https://example.com/b', 'web') returning id`)).rows[0].id;
-    const lead = (await db.query(
-      `insert into leads (company_id, search_session_id, origin, relationship_role, target_country, need_type, business_need,
-         evidence_source_id, evidence_date, evidence_quote, status)
-       values ($1, $2, 'research', 'client', 'India', 'sourcing', 'need', $3, '2026-12-02', 'quote', 'needs_review') returning id, via_agent`,
-      [company.id, session.id, source])).rows[0];
-    assert.equal(lead.via_agent, true);
+    // Companies, sources and leads arrive only through submit_lead (research.test.mjs); people, notes and tasks through
+    // their gates (migration 13, agent.test.mjs).
+    const company = { id: ids.company };
+    const lead = { id: ids.lead };
     await db.query(`update search_sessions set skipped = skipped || '[{"company_name": "Old", "reason": "stale"}]' where id = $1`, [session.id]);
     const contact = (await db.query(
-      `insert into contacts (company_id, lead_id, full_name, job_title, status, source_id, source_quote)
-       values ($1, $2, 'Noa', 'CEO', 'suggested', $3, 'Noa, CEO') returning via_agent`, [company.id, lead.id, source])).rows[0];
+      `select via_agent from suggest_contact(jsonb_build_object('company_id', $1::bigint, 'lead_id', $2::bigint, 'full_name', 'Noa',
+         'job_title', 'CEO', 'source_url', 'https://example.com/b', 'quote', 'Noa, CEO'))`, [company.id, lead.id])).rows[0];
     assert.equal(contact.via_agent, true);
     await db.query(`update watch_list_entries set checks = jsonb_build_object($1::text, jsonb_build_object('at', now(), 'session_id', $2::bigint)) where id = $3`,
       [ids.template, session.id, ids.entry]);
-    await db.query(`insert into drafts (kind, company_id, lead_id, language, content) values ('first_approach', $1, $2, 'en', 'Hi')`, [company.id, lead.id]);
-    await db.query(`insert into activities (company_id, channel, direction, summary, occurred_at) values ($1, 'note', 'internal', 'note', now())`, [company.id]);
-    await db.query(`insert into tasks (company_id, description, assignee_id) values ($1, 'Propose: move to meeting stage', $2)`, [company.id, owner]);
+    // An agent drafts only through create_draft (outreach.test.mjs).
+    await denied(db.query(`insert into drafts (kind, company_id, lead_id, language, content) values ('first_approach', $1, $2, 'en', 'Hi')`, [company.id, lead.id]));
+    await db.query(`select add_note($1, 'note')`, [company.id]);
+    await db.query(`select create_task('Propose: move to meeting stage', $1, null, $2)`, [owner, company.id]);
     await db.query(`update search_sessions set status = 'finished', finished_at = now(), cards_created = 1 where id = $1`, [session.id]);
     // A finished session is closed to the agent as well, skipped list included.
     assert.equal((await db.query(`update search_sessions set summary = 'again' where id = $1`, [session.id])).affectedRows, 0);
@@ -168,7 +165,7 @@ test('an agent adds and proposes, and its rows are marked', async () => {
   const skipped = (await db.query(`select skipped from search_sessions order by id desc limit 1`)).rows[0].skipped;
   assert.deepEqual(skipped, [{ company_name: 'Old', reason: 'stale' }]);
   assert.ok((await db.query(`select checks from watch_list_entries where id = $1`, [ids.entry])).rows[0].checks[ids.template].session_id);
-  const logged = (await db.query(`select via_agent, actor_id from audit_log where entity = 'leads' and action = 'insert' order by id desc limit 1`)).rows[0];
+  const logged = (await db.query(`select via_agent, actor_id from audit_log where entity = 'contacts' and action = 'insert' order by id desc limit 1`)).rows[0];
   assert.equal(logged.via_agent, true);
   assert.equal(logged.actor_id, owner);
 });
@@ -226,11 +223,13 @@ test('an agent cannot pass as someone else or hide that it is an agent', async (
   const other = (await db.query(`select id from profiles where email = 'second@example.com'`)).rows[0].id;
   await asRequest(db, agent(owner), async () => {
     await denied(db.query(`insert into drafts (kind, company_id, language, content, created_by) values ('first_approach', $1, 'en', 'Hi', $2)`, [ids.company, other]));
-    const { rows } = await db.query(`insert into tasks (description, assignee_id, via_agent) values ('t', $1, false) returning via_agent`, [owner]);
+    // Direct writes are gone; the gates mark what they write, whatever the payload says.
+    await denied(db.query(`insert into tasks (description, assignee_id, via_agent) values ('t', $1, false)`, [owner]));
+    await denied(db.query(`insert into contacts (company_id, full_name, status, source_id, source_quote, via_agent) values ($1, 'Hidden', 'suggested', $2, 'q', false)`,
+      [ids.company, ids.source]));
+    const { rows } = await db.query(`select via_agent from create_task('t', $1)`, [owner]);
     assert.equal(rows[0].via_agent, true);
-    const { rows: contact } = await db.query(
-      `insert into contacts (company_id, full_name, status, source_id, source_quote, via_agent) values ($1, 'Hidden', 'suggested', $2, 'q', false) returning via_agent`,
-      [ids.company, ids.source]);
-    assert.equal(contact[0].via_agent, true);
+    await assert.rejects(db.query(`select suggest_contact(jsonb_build_object('company_id', $1::bigint, 'full_name', 'Hidden', 'job_title', 'CTO',
+      'source_url', 'https://example.com/h', 'quote', 'Hidden, CTO', 'via_agent', false))`, [ids.company]), /unknown field|via_agent/);
   });
 });

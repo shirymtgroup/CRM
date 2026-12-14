@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTables, failed, ok } from '@/test/fakeQuery.ts';
 import { FLOW_NOW, FLOW_ROWS, FLOW_SETTINGS } from '@/test/flowRows.ts';
+import { meetingRow } from '@/test/meetings.ts';
 import { renderWithProviders } from '@/test/render.tsx';
 import { TodayPage } from './TodayPage.tsx';
 
@@ -14,8 +15,8 @@ const task = (id: number, description: string, dueDate: string | null) => ({
 const TASKS = [task(50, 'Send the deck', '2026-12-09'), task(51, 'Check the price list', '2026-12-12'), task(52, 'No date yet', null)];
 const MY_ROWS = FLOW_ROWS.filter((row) => row.owner_id === 'u1');
 
-const answers = (changes: Partial<Record<'leads' | 'settings' | 'tasks' | 'drafts', ReturnType<typeof ok>>> = {}) => answerTables({
-  leads: ok(MY_ROWS), settings: ok(FLOW_SETTINGS), tasks: ok(TASKS), drafts: ok([{ id: 1 }, { id: 2 }], 2), ...changes,
+const answers = (changes: Partial<Record<'leads' | 'settings' | 'tasks' | 'drafts' | 'meetings', ReturnType<typeof ok>>> = {}) => answerTables({
+  leads: ok(MY_ROWS), settings: ok(FLOW_SETTINGS), tasks: ok(TASKS), drafts: ok([{ id: 1 }, { id: 2 }], 2), meetings: ok([]), ...changes,
 });
 
 const section = (name: string) => within(screen.getByRole('region', { name }));
@@ -63,6 +64,19 @@ describe('TodayPage', () => {
     // A card that waits on someone else, a closed card and a task without a date are not listed.
     expect(screen.queryByText(/Galil|Carmel|No date yet/)).not.toBeInTheDocument();
     expect(screen.getByText(/4 waiting for you, 1 overdue$/)).toBeInTheDocument();
+  });
+
+  it('lists my meetings that no card shows, with the summary to write as overdue', async () => {
+    const { meetings } = answers({ meetings: ok([
+      meetingRow({ id: 70, scheduled_at: '2026-12-08T09:00:00+00:00', lead_id: null, lead: null, company: { id: 9, name: 'Negev Water' } }),
+      meetingRow({ id: 71, scheduled_at: '2026-12-11T09:00:00+00:00', lead_id: null, lead: null, company: { id: 9, name: 'Negev Water' }, title: 'Second call' }),
+    ]) });
+    renderWithProviders(<TodayPage />);
+    await screen.findByRole('region', { name: 'Overdue' });
+    expect(meetings[0]?.calls).toContainEqual(['or', 'organizer_id.eq.u1,attendee_person_ids.cs.{u1}']);
+    const overdue = section('Overdue');
+    expect(overdue.getByRole('link', { name: 'Summarize' })).toHaveAttribute('href', '/meetings?meeting=70');
+    expect(section('Next 7 days').getByRole('link', { name: /Negev Water.*Second call/ })).toHaveAttribute('href', '/meetings?meeting=71');
   });
 
   it('counts the queues on tiles that lead to them, amber when something waits', async () => {

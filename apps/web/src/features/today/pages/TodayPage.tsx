@@ -7,7 +7,9 @@ import { Coffee, Plus } from 'lucide-react';
 import { useProfile } from '@/features/auth/index.ts';
 import { leadFlowBoardQuery } from '@/features/flow/index.ts';
 import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
-import { useFlowText } from '@/features/flow/components/flowText.ts';
+import { addDays, useFlowText } from '@/features/flow/components/flowText.ts';
+import { myMeetingsUntilQuery } from '@/features/meetings/index.ts';
+import type { MeetingItem } from '@/features/meetings/index.ts';
 import { openTasksQuery, setTaskDone, todayUtc } from '@/features/tasks/index.ts';
 import type { TaskWithCompany } from '@/features/tasks/index.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
@@ -17,10 +19,11 @@ import { myPendingDraftsQuery } from '../api.ts';
 import { MyFlowCard } from '../components/MyFlowCard.tsx';
 import { NewTaskDialog, type TaskCompany } from '../components/NewTaskDialog.tsx';
 import { TodaySections } from '../components/TodaySections.tsx';
-import { todayLists, todayTiles } from '../components/todayItems.ts';
+import { WEEK_DAYS, todayLists, todayTiles } from '../components/todayItems.ts';
 
 const NO_CARDS: readonly LeadFlowBoardCard[] = [];
 const NO_TASKS: readonly TaskWithCompany[] = [];
+const NO_MEETINGS: readonly MeetingItem[] = [];
 const SKELETON_ROWS = 6;
 
 function greetingKey(hour: number) {
@@ -41,13 +44,19 @@ export function TodayPage() {
   const board = useQuery(leadFlowBoardQuery({ owner: 'me', userId: profile.id }));
   const tasks = useQuery(openTasksQuery({ assigneeId: profile.id }));
   const drafts = useQuery(myPendingDraftsQuery({ userId: profile.id }));
+  const today = todayUtc();
+  // My meetings up to the end of the coming week, those waiting for a summary included.
+  const meetings = useQuery(myMeetingsUntilQuery({ userId: profile.id, until: `${addDays(today, WEEK_DAYS + 1)}T00:00:00.000Z` }));
   const markDone = useAction(setTaskDone, { invalidates: [['tasks'], ['leads']] });
 
-  const today = todayUtc();
   const cards = board.data ?? NO_CARDS;
+  const myMeetings = meetings.data ?? NO_MEETINGS;
   const openTasks = tasks.data ?? NO_TASKS;
-  const lists = useMemo(() => todayLists(cards, openTasks.filter((task) => !ticked.has(task.id)), today), [cards, openTasks, ticked, today]);
-  const tiles = useMemo(() => todayTiles(cards, today), [cards, today]);
+  const lists = useMemo(
+    () => todayLists(cards, openTasks.filter((task) => !ticked.has(task.id)), today, myMeetings),
+    [cards, openTasks, ticked, today, myMeetings],
+  );
+  const tiles = useMemo(() => todayTiles(cards, today, myMeetings), [cards, today, myMeetings]);
   const companies = useMemo(() => {
     const byId = new Map<number, TaskCompany>();
     for (const card of cards) byId.set(card.company_id, { id: card.company_id, name: card.company_name });
@@ -126,7 +135,10 @@ export function TodayPage() {
               )}
           </section>
 
-          <ErrorBox message={drafts.error?.message ?? markDone.error} onRetry={drafts.error ? () => { void drafts.refetch(); } : undefined} />
+          <ErrorBox
+            message={drafts.error?.message ?? meetings.error?.message ?? markDone.error}
+            onRetry={drafts.error ? () => { void drafts.refetch(); } : meetings.error ? () => { void meetings.refetch(); } : undefined}
+          />
 
           {failed
             ? <ErrorBox message={failed.error?.message} onRetry={() => { void board.refetch(); void tasks.refetch(); }} />
@@ -157,7 +169,8 @@ export function TodayPage() {
                       {later === null || later.day === null
                         ? t('today.clear.body')
                         : t('today.clear.next', {
-                          what: later.kind === 'task' ? later.task.description : later.kind === 'card' ? `${later.card.company_name}: ${text.actionLabel(later.card)}` : t('today.reviewRow.title'),
+                          what: later.kind === 'task' ? later.task.description : later.kind === 'card' ? `${later.card.company_name}: ${text.actionLabel(later.card)}`
+                            : later.kind === 'meeting' ? later.meeting.title : t('today.reviewRow.title'),
                           date: text.day(later.day),
                         })}
                     </EmptyState>

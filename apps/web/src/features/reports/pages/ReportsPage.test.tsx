@@ -77,9 +77,11 @@ describe('ReportsPage', () => {
     expect(await screen.findByText('permission denied for function research_metrics')).toBeInTheDocument();
   });
 
-  it('says the outreach report comes with Outreach', async () => {
+  it('shows the outreach report on its tab', async () => {
+    fakeSupabase.rpc.mockResolvedValue({ data: [], error: null });
     renderPage('/reports?tab=outreach');
-    expect(await screen.findByText('The outreach report comes with the Outreach screen.')).toBeInTheDocument();
+    expect(await screen.findByText('Companies written to')).toBeInTheDocument();
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('outreach_report', expect.objectContaining({ p_from: expect.any(String) }));
   });
 
   it('speaks Hebrew', async () => {

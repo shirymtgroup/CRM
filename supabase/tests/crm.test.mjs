@@ -12,6 +12,15 @@ let source;
 
 const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
 const asOwner = (work) => asRequest(db, person(owner), work);
+/** Inside asOwner: run as the database owner (row level security does not apply), then back to the signed-in person. */
+const asOwnerOfDatabase = async (work) => {
+  await db.exec('reset role');
+  try {
+    return await work();
+  } finally {
+    await db.exec('set role authenticated');
+  }
+};
 /** A lead made by hand; `status` defaults to open. */
 const manualLead = (fields = {}) => {
   const row = { company_id: company, origin: 'manual', target_country: 'India', need_type: 'other', business_need: 'Deal', status: 'open', ...fields };
@@ -160,22 +169,29 @@ test('a suggested person is confirmed by a status change, needs a department, an
       `insert into contacts (company_id, lead_id, full_name, job_title, status, source_id, source_quote)
        values ($1, $2, 'Suggested Sara', 'VP Sales', 'suggested', $3, 'Sara, VP Sales') returning id, department`, [company, lead.id, source]);
     assert.equal(suggested.department, null);
-    await assert.rejects(db.query(`insert into drafts (kind, company_id, lead_id, contact_id, language, content) values ('first_approach', $1, $2, $3, 'en', 'Hi')`,
-      [company, lead.id, suggested.id]), /only to a confirmed contact/);
+    await asOwnerOfDatabase(() => assert.rejects(db.query(`insert into drafts (kind, company_id, lead_id, contact_id, language, content) values ('first_approach', $1, $2, $3, 'en', 'Hi')`,
+      [company, lead.id, suggested.id]), /only to a confirmed contact/));
     await assert.rejects(db.query(`update contacts set status = 'confirmed' where id = $1`, [suggested.id]), /contacts_department/);
     await db.query(`update contacts set status = 'confirmed', department = 'sales' where id = $1`, [suggested.id]);
-    await db.query(`insert into drafts (kind, company_id, lead_id, contact_id, language, content) values ('first_approach', $1, $2, $3, 'en', 'Hi')`,
-      [company, lead.id, suggested.id]);
-    // One first approach per person (R-OUT-05).
-    await assert.rejects(db.query(`insert into drafts (kind, company_id, contact_id, language, content) values ('first_approach', $1, $2, 'en', 'Again')`,
-      [company, suggested.id]), /drafts_one_first_approach/);
+    // A person writes drafts only through create_draft (outreach.test.mjs); the table's own rules are checked as the owner.
+    await assert.rejects(db.query(`insert into drafts (kind, company_id, lead_id, contact_id, language, content) values ('first_approach', $1, $2, $3, 'en', 'Hi')`,
+      [company, lead.id, suggested.id]), /row-level security/);
+    await asOwnerOfDatabase(async () => {
+      await db.query(`insert into drafts (kind, company_id, lead_id, contact_id, language, content, created_by) values ('first_approach', $1, $2, $3, 'en', 'Hi', $4)`,
+        [company, lead.id, suggested.id, owner]);
+      // One first approach per person (R-OUT-05), also for a write that skips create_draft.
+      await assert.rejects(db.query(`insert into drafts (kind, company_id, contact_id, language, content, created_by) values ('first_approach', $1, $2, 'en', 'Again', $3)`,
+        [company, suggested.id, owner]), /drafts_one_first_approach/);
+    });
 
     const dismissed = await one(
       `insert into contacts (company_id, full_name, job_title, status, source_id, source_quote, dismiss_reason)
        values ($1, 'Gone', 'CTO', 'dismissed', $2, 'q', 'wrong_or_outdated') returning id`, [company, source]);
     await assert.rejects(db.query(`update contacts set status = 'suggested' where id = $1`, [dismissed.id]), /contacts_dismiss_reason/);
-    const draft = await one(`insert into drafts (kind, company_id, language, content) values ('approach_followup', $1, 'en', 'x') returning id`, [company]);
-    await assert.rejects(db.query(`update drafts set contact_id = $1 where id = $2`, [dismissed.id, draft.id]), /only to a confirmed contact/);
+    await asOwnerOfDatabase(async () => {
+      const draft = await one(`insert into drafts (kind, company_id, language, content, created_by) values ('approach_followup', $1, 'en', 'x', $2) returning id`, [company, owner]);
+      await assert.rejects(db.query(`update drafts set contact_id = $1 where id = $2`, [dismissed.id, draft.id]), /only to a confirmed contact/);
+    });
     const logged = await one(`select detail from audit_log where entity = 'contacts' and entity_id = $1 and action = 'update' order by id desc limit 1`, [String(suggested.id)]);
     assert.match(logged.detail, /status: suggested -> confirmed/);
   });
@@ -229,12 +245,14 @@ test('one exclusion list: a company once, an address once, each kind with its ow
     assert.equal(entry.created_by, owner);
     await assert.rejects(db.query(`insert into exclusions (kind, name, name_key, company_id) values ('company', 'Acme again', 'acme', $1)`, [company]), /exclusions_one_per_company/);
     await db.query(`insert into exclusions (kind, name, name_key, registry_number) values ('shepha', 'Shepha Client', 'shepha client', '51-123')`);
-    await db.query(`insert into exclusions (kind, value, reason) values ('phone', '972500000000', 'asked')`);
-    await assert.rejects(db.query(`insert into exclusions (kind, value) values ('phone', '972500000000')`), /exclusions_kind_value_key/);
-    await assert.rejects(db.query(`insert into exclusions (kind, name, name_key) values ('email', 'x', 'x')`), /exclusions_shape/);
-    await assert.rejects(db.query(`insert into exclusions (kind, value) values ('company', 'acme.example')`), /exclusions_shape/);
-    await assert.rejects(db.query(`insert into exclusions (kind, value) values ('fax', '1')`), /exclusions_kind_check/);
+    // Addresses go through add_do_not_contact (outreach.test.mjs); a person cannot write them directly.
+    await assert.rejects(db.query(`insert into exclusions (kind, value, reason) values ('phone', '972500000000', 'asked')`), /row-level security/);
   });
+  await db.query(`insert into exclusions (kind, value, reason) values ('phone', '972500000000', 'asked')`);
+  await assert.rejects(db.query(`insert into exclusions (kind, value) values ('phone', '972500000000')`), /exclusions_kind_value_key/);
+  await assert.rejects(db.query(`insert into exclusions (kind, name, name_key) values ('email', 'x', 'x')`), /exclusions_shape/);
+  await assert.rejects(db.query(`insert into exclusions (kind, value) values ('company', 'acme.example')`), /exclusions_shape/);
+  await assert.rejects(db.query(`insert into exclusions (kind, value) values ('fax', '1')`), /exclusions_kind_check/);
 });
 
 test('a task belongs to a listed person and may point at a lead', async () => {
@@ -363,11 +381,18 @@ test('R-EXC-04: an exclusion made by name or domain is linked when its company a
     assert.equal(await linkOf(iota), one2);
   });
 
-  // An agent cannot update exclusions, but the company it adds is linked all the same (and the link is audited as its).
+  // An agent cannot update exclusions, but the company it adds (through submit_lead, which runs as the database owner
+  // with the agent's token) is linked all the same, and the link is audited as its.
   const entry = (await one(`insert into exclusions (kind, name, name_key) values ('company', 'Mu Ltd', 'mu') returning id`)).id;
   const added = await asRequest(db, agent(owner), async () => {
     await assert.rejects(db.query(`update exclusions set reason = 'x' where id = $1`, [entry]).then((r) => { if (r.affectedRows === 0) throw new Error('no rows'); }), /no rows|permission denied|row-level security/);
-    return (await one(`insert into companies (name, industry, origin) values ('Mu', 'Food', 'research') returning id`)).id;
+    await assert.rejects(db.query(`insert into companies (name, industry, origin) values ('Mu', 'Food', 'research')`), /row-level security/);
+    await db.exec('reset role');
+    try {
+      return (await one(`insert into companies (name, industry, origin) values ('Mu', 'Food', 'research') returning id`)).id;
+    } finally {
+      await db.exec('set role authenticated');
+    }
   });
   assert.equal(await linkOf(entry), added);
   const logged = await one(`select actor_id, via_agent, detail from audit_log where entity = 'exclusions' and entity_id = $1 and action = 'update'`, [String(entry)]);

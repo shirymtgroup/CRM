@@ -4,13 +4,17 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, Ellipsis, Plus, Trash2 } from 'lucide-react';
+import { Building2, CalendarPlus, Ellipsis, Plus, Trash2 } from 'lucide-react';
 import { ActivityComposer } from '@/features/activities/components/ActivityComposer.tsx';
 import { ActivityTimeline } from '@/features/activities/components/ActivityTimeline.tsx';
 import { companyTimelineQuery } from '@/features/activities/index.ts';
 import { PeopleSection } from '@/features/contacts/components/PeopleSection.tsx';
 import { LeadLinkCard } from '@/features/leads/components/LeadLinkCard.tsx';
 import { NewLeadDialog } from '@/features/leads/components/NewLeadDialog.tsx';
+import { ScheduleMeetingDialog } from '@/features/meetings/components/MeetingDialog.tsx';
+import { MeetingPanel } from '@/features/meetings/components/MeetingPanel.tsx';
+import { MeetingRows } from '@/features/meetings/components/MeetingRows.tsx';
+import { companyMeetingsQuery } from '@/features/meetings/index.ts';
 import { AddTaskForm } from '@/features/tasks/components/AddTaskForm.tsx';
 import { TaskList } from '@/features/tasks/components/TaskList.tsx';
 import { companyTasksQuery } from '@/features/tasks/index.ts';
@@ -25,7 +29,7 @@ import { CompanyDetails } from '../components/CompanyDetails.tsx';
 import { MarketsSection } from '../components/MarketsSection.tsx';
 import type { CompanyDetail } from '../types.ts';
 
-type TabKey = 'activity' | 'tasks';
+type TabKey = 'activity' | 'tasks' | 'meetings';
 const COMPOSER_ID = 'company-composer';
 
 function RecordSkeleton() {
@@ -44,6 +48,10 @@ function CompanyRecord({ company }: { company: CompanyDetail }) {
   const confirm = useConfirm();
   const [tab, setTab] = useState<TabKey>('activity');
   const [newLead, setNewLead] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
+  const [openMeeting, setOpenMeeting] = useState<number | null>(null);
+  // Read when the tab is first shown.
+  const meetings = useQuery({ ...companyMeetingsQuery(company.id), enabled: tab === 'meetings' });
   const tasks = useQuery(companyTasksQuery(company.id));
   const timeline = useQuery(companyTimelineQuery(company.id));
   const remove = useAction(async (id: number) => { await deleteCompany(id); return true; }, { invalidates: [['companies'], ['contacts'], ['leads'], ['tasks']] });
@@ -56,6 +64,7 @@ function CompanyRecord({ company }: { company: CompanyDetail }) {
     },
     1: () => setTab('activity'),
     2: () => setTab('tasks'),
+    3: () => setTab('meetings'),
     n: () => setNewLead(true),
   });
 
@@ -83,6 +92,7 @@ function CompanyRecord({ company }: { company: CompanyDetail }) {
         breadcrumb={[{ label: t('nav.companies'), to: '/companies' }]}
         actions={(
           <>
+            <Button variant="secondary" icon={CalendarPlus} onClick={() => setScheduling(true)}>{t('meetings.lead.meeting')}</Button>
             <Button variant="secondary" icon={Plus} kbd="N" onClick={() => setNewLead(true)}>{t('leads.lead')}</Button>
             <Menu
               label={t('companies.more')}
@@ -127,7 +137,11 @@ function CompanyRecord({ company }: { company: CompanyDetail }) {
           label={t('companies.tabs')}
           active={tab}
           onChange={setTab}
-          tabs={[{ key: 'activity', label: t('companies.tab.activity') }, { key: 'tasks', label: t('companies.tab.tasks'), count: openTasks.length }]}
+          tabs={[
+            { key: 'activity', label: t('companies.tab.activity') },
+            { key: 'tasks', label: t('companies.tab.tasks'), count: openTasks.length },
+            { key: 'meetings', label: t('nav.meetings') },
+          ]}
         >
           {tab === 'activity' ? (
             <div className="flex flex-col gap-5">
@@ -139,6 +153,10 @@ function CompanyRecord({ company }: { company: CompanyDetail }) {
                 <Loaded query={timeline}>{(entries) => <ActivityTimeline entries={entries} label={t('activities.title')} />}</Loaded>
               </Section>
             </div>
+          ) : tab === 'meetings' ? (
+            <Section title={t('nav.meetings')} actions={<Button size="sm" variant="ghost" icon={CalendarPlus} onClick={() => setScheduling(true)}>{t('flowAction.do.schedule')}</Button>}>
+              <Loaded query={meetings}>{(list) => <MeetingRows meetings={list} label={t('nav.meetings')} onOpen={(meeting) => setOpenMeeting(meeting.id)} />}</Loaded>
+            </Section>
           ) : (
             <div className="flex flex-col gap-5">
               <Section title={t('tasks.open')} badge={<CountBadge tone="quiet" count={openTasks.length} label={openCount} />}>
@@ -150,6 +168,8 @@ function CompanyRecord({ company }: { company: CompanyDetail }) {
           )}
         </Tabs>
       </RecordLayout>
+      <MeetingPanel meetingId={openMeeting} onClose={() => setOpenMeeting(null)} />
+      <ScheduleMeetingDialog from={scheduling ? { kind: 'company', company: { id: company.id, name: company.name } } : null} onClose={() => setScheduling(false)} />
       <NewLeadDialog open={newLead} onClose={() => setNewLead(false)} companyId={company.id} />
     </>
   );

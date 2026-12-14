@@ -1,0 +1,12 @@
+// Cloudflare hosting for the YMT CRM web app: static files only.
+// No code runs on Cloudflare and no data passes through it; the browser talks to Supabase directly.
+// Deploy: `npm run build -w apps/web` then `npx wrangler deploy` from `apps/web`.
+{
+  "name": "ymt-crm",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Every address that is not a file (for example /leads/12) serves the app, which then routes in the browser.
+    "not_found_handling": "single-page-application"
+  }
+}

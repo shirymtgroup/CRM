@@ -250,6 +250,24 @@ describe('CompanyPage', () => {
     expect(await screen.findByText('The role of Avi Mor was checked today')).toBeInTheDocument();
   });
 
+  it('marks a person as opted out with a reason, and shows the mark on one who is', async () => {
+    const user = userEvent.setup();
+    answers({ companies: ok({ ...COMPANY, contacts: [NOA, { ...AVI, opted_out_at: '2026-12-05T08:00:00+00:00' }, RINA] }) });
+    fakeSupabase.rpc.mockResolvedValue({ data: { ...NOA, opted_out_at: '2026-12-14T08:00:00+00:00' }, error: null });
+    renderPage();
+    await ready();
+    expect(screen.getByText(/^Opted out /)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Actions for Avi Mor' }));
+    expect(screen.queryByRole('menuitem', { name: 'Opted out' })).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Actions for Noa Levi' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Opted out' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Noa Levi asked not to be contacted' }));
+    await user.type(dialog.getByLabelText(/^Reason/), 'Replied STOP');
+    await user.click(dialog.getByRole('button', { name: 'Mark as opted out' }));
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('opt_out_contact', { p_contact_id: 5, p_reason: 'Replied STOP' }));
+  });
+
   it('confirms a suggested person, or dismisses one with a reason', async () => {
     const user = userEvent.setup();
     const { contacts } = answers({ contacts: ok({ ...RINA, status: 'confirmed' }) });

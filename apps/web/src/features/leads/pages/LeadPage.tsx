@@ -3,9 +3,9 @@
 // comes with the Review screen.
 
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Briefcase, Check, ListRestart, MessageSquareReply, CircleSlash, Clock, Ellipsis, RotateCcw, Search, TriangleAlert, Trophy, UserPlus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Briefcase, CalendarClock, CalendarPlus, Check, NotebookPen, ListRestart, MessageSquareReply, CircleSlash, Clock, Ellipsis, RotateCcw, Search, TriangleAlert, Trophy, UserPlus } from 'lucide-react';
 import { ACCEPTED_STATUSES, DEAL_MODELS, LEAD_STAGES, MAX_FOLLOWUPS_HARD_LIMIT, type LeadStage } from '@ymt/domain';
 import { ActivityComposer } from '@/features/activities/components/ActivityComposer.tsx';
 import { ActivityTimeline, parseSystemNote } from '@/features/activities/components/ActivityTimeline.tsx';
@@ -13,7 +13,13 @@ import { leadTimelineQuery, type TimelineEntry } from '@/features/activities/ind
 import { MarketsSection } from '@/features/companies/components/MarketsSection.tsx';
 import { readMarkets } from '@/features/companies/index.ts';
 import { SuggestedPeople } from '@/features/contacts/components/PeopleSection.tsx';
+import { LeadOutreach } from '@/features/outreach/components/LeadOutreach.tsx';
 import { companyContactsQuery } from '@/features/contacts/index.ts';
+import { ScheduleMeetingDialog } from '@/features/meetings/components/MeetingDialog.tsx';
+import { MeetingPanel } from '@/features/meetings/components/MeetingPanel.tsx';
+import { MeetingRows } from '@/features/meetings/components/MeetingRows.tsx';
+import { useMeetingText } from '@/features/meetings/components/meetingText.ts';
+import { leadMeetingsQuery, meetingsAhead } from '@/features/meetings/index.ts';
 import { TaskList } from '@/features/tasks/components/TaskList.tsx';
 import { companyTasksQuery, peopleQuery } from '@/features/tasks/index.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
@@ -132,6 +138,12 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
   const confirm = useConfirm();
   const [closing, setClosing] = useState(false);
   const [correcting, setCorrecting] = useState<'step' | 'reply' | null>(null);
+  const [params, setParams] = useSearchParams();
+  // "Schedule" on Today and in the lead flow opens this page with ?schedule=1.
+  const [scheduling, setScheduling] = useState(() => params.get('schedule') === '1' && lead.status === 'open');
+  const [openMeeting, setOpenMeeting] = useState<number | null>(null);
+  const meetingText = useMeetingText();
+  const meetings = useQuery(leadMeetingsQuery(lead.id));
   const contacts = useQuery(companyContactsQuery(lead.company_id));
   const tasks = useQuery(companyTasksQuery(lead.company_id));
   const timeline = useQuery(leadTimelineQuery(lead.id));
@@ -172,6 +184,21 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
   const nextStage = open && position >= 0 ? LEAD_STAGES[position + 1] : undefined;
   const previousStage = open && position > 0 ? LEAD_STAGES[position - 1] : undefined;
   const entries = timeline.data ?? NO_ENTRIES;
+  const ahead = meetingsAhead(meetings.data ?? []);
+  /** At stage meeting with no meeting held yet, the next step is to book one. */
+  // Known only once the meetings are read, so the step does not flicker while they load.
+  const toBook = lead.stage === 'meeting' && meetings.data !== undefined && !meetings.data.some((meeting) => meeting.status === 'done');
+
+  function stopScheduling() {
+    setScheduling(false);
+    if (params.has('schedule')) {
+      setParams((previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete('schedule');
+        return next;
+      }, { replace: true });
+    }
+  }
 
   // When each stage was reached: the acceptance for the first one, then the stage notes of the timeline.
   const reached = new Map<string, string>();
@@ -310,6 +337,7 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
             {corrections}
             {open ? (
               <>
+                <Button variant="secondary" icon={CalendarPlus} onClick={() => setScheduling(true)}>{t('meetings.lead.meeting')}</Button>
                 <Button variant="danger" onClick={() => setClosing(true)}>{t('leads.closeLost')}</Button>
                 <Button variant="success" icon={Trophy} kbd="W" loading={win.busy} onClick={() => { void markWon(); }}>{t('leads.markWon')}</Button>
               </>
@@ -404,13 +432,35 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
             {lead.close_note ? <bdi>{lead.close_note}</bdi> : lead.closed_at ? t('leads.closedOn', { date: format.date(lead.closed_at) }) : undefined}
           </NextStep>
         )}
-        {open && nextStage && (
+        {open && ahead.toSummarize && (
+          <NextStep icon={NotebookPen} eyebrow={t('leads.nextStep')} title={t('flowAction.summarize')}
+            action={<Button size="lg" icon={NotebookPen} onClick={() => setOpenMeeting(ahead.toSummarize?.id ?? null)}>{t('flowAction.do.summarize')}</Button>}>
+            <bdi>{ahead.toSummarize.title}</bdi> · <bdi>{meetingText.when(ahead.toSummarize.scheduled_at)}</bdi>
+          </NextStep>
+        )}
+        {open && !ahead.toSummarize && ahead.next && (
+          <NextStep tone="wait" icon={CalendarClock} eyebrow={t('leads.nextStep')} title={t('flowAction.meeting_upcoming', { date: meetingText.when(ahead.next.scheduled_at) })}
+            secondary={<Button size="lg" variant="secondary" onClick={() => setOpenMeeting(ahead.next?.id ?? null)}>{t('meetings.lead.details')}</Button>}>
+            <bdi>{ahead.next.title}</bdi>
+          </NextStep>
+        )}
+        {open && !ahead.toSummarize && !ahead.next && toBook && (
+          <NextStep icon={CalendarPlus} eyebrow={t('leads.nextStep')} title={t('flowAction.schedule')}
+            action={<Button size="lg" icon={CalendarPlus} onClick={() => setScheduling(true)}>{t('flowAction.do.schedule')}</Button>}
+            secondary={nextStage ? <Button size="lg" variant="secondary" loading={move.busy} onClick={() => { void moveTo(nextStage); }}>{t('leads.moveTo', { stage: leadStageLabel(t, nextStage) })}</Button> : undefined}>
+            {t('meetings.lead.scheduleHelp')}
+          </NextStep>
+        )}
+        {open && !ahead.toSummarize && !ahead.next && !toBook && nextStage && (
           <NextStep icon={Forward} eyebrow={t('leads.nextStep')} title={t('leads.nextMove', { stage: leadStageLabel(t, nextStage) })}
-            action={<Button size="lg" icon={Forward} kbd="]" loading={move.busy} onClick={() => { void moveTo(nextStage); }}>{t('leads.moveTo', { stage: leadStageLabel(t, nextStage) })}</Button>}>
+            action={<Button size="lg" icon={Forward} kbd="]" loading={move.busy} onClick={() => { void moveTo(nextStage); }}>{t('leads.moveTo', { stage: leadStageLabel(t, nextStage) })}</Button>}
+            secondary={nextStage === 'meeting'
+              ? <Button size="lg" variant="secondary" icon={CalendarPlus} onClick={() => setScheduling(true)}>{t('flowAction.schedule')}</Button>
+              : undefined}>
             {t('leads.nextMoveHelp')}
           </NextStep>
         )}
-        {open && !nextStage && (
+        {open && !ahead.toSummarize && !ahead.next && !nextStage && (
           <NextStep icon={Trophy} eyebrow={t('leads.nextStep')} title={t('leads.nextClose')}
             action={<Button size="lg" variant="success" icon={Trophy} onClick={() => { void markWon(); }}>{t('leads.markWon')}</Button>}>
             {t('leads.nextCloseHelp')}
@@ -446,6 +496,18 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
         {accepted && evidence && researched && <WhyNow lead={evidence} title={t('evidence.whyThisLead')} showNeed={false} />}
         {accepted && evidence && (researched || evidence.company.facts.length > 0) && <CompanyFacts facts={evidence.company.facts} />}
 
+        {accepted && (
+          <Section
+            title={t('meetings.lead.section')}
+            badge={<CountBadge tone="quiet" count={meetings.data?.length ?? 0} label={t('meetings.lead.count', { count: meetings.data?.length ?? 0 })} />}
+            actions={open ? <Button size="sm" variant="ghost" icon={CalendarPlus} onClick={() => setScheduling(true)}>{t('flowAction.do.schedule')}</Button> : undefined}
+          >
+            <Loaded query={meetings}>{(list) => <MeetingRows meetings={list} label={t('meetings.lead.section')} onOpen={(meeting) => setOpenMeeting(meeting.id)} />}</Loaded>
+          </Section>
+        )}
+
+        {accepted && <LeadOutreach lead={{ id: lead.id, status: lead.status, company_name: lead.company.name }} />}
+
         <Section title={t('leads.activity')}>
           <div className="flex flex-col gap-4">
             <ActivityComposer id={COMPOSER_ID} companyId={lead.company_id} leadId={lead.id} contacts={contacts.data ?? []} />
@@ -456,6 +518,11 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
           <Loaded query={tasks}>{() => <TaskList tasks={openTasks} label={t('tasks.open')} empty={t('tasks.noneOpen')} />}</Loaded>
         </Section>
       </RecordLayout>
+      <MeetingPanel meetingId={openMeeting} onClose={() => setOpenMeeting(null)} />
+      <ScheduleMeetingDialog
+        from={scheduling && open ? { kind: 'lead', lead: { id: lead.id, company_id: lead.company_id, company_name: lead.company.name, business_need: lead.business_need } } : null}
+        onClose={stopScheduling}
+      />
       <CloseDialog lead={closing ? { id: lead.id, company_name: lead.company.name } : null} onClose={() => setClosing(false)} />
       <StepDialog lead={correcting === 'step' ? stepLead : null} onClose={() => setCorrecting(null)} />
       <ReplyDialog lead={correcting === 'reply' ? stepLead : null} onClose={() => setCorrecting(null)} />

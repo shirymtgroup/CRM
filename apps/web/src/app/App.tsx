@@ -3,6 +3,9 @@
 import { lazy } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { SignInPage, useAuth } from '@/features/auth/index.ts';
+import { ConsentPage } from '@/features/agent/pages/ConsentPage.tsx';
+import { CONSENT_PATH, useReturnAfterSignIn } from '@/features/agent/returnAfterSignIn.ts';
+import { SettingsIndex, SettingsLayout } from '@/features/settings/index.ts';
 import { AppShell } from './AppShell.tsx';
 import { Splash } from './Splash.tsx';
 import { DETAIL_ROUTES, HOME_PATH, NAV_ITEMS, RENAMED_PATHS, renamedTarget } from './navigation.ts';
@@ -19,7 +22,11 @@ const NewTemplatePage = lazy(() => import('@/features/templates/pages/NewTemplat
 const TemplatePage = lazy(() => import('@/features/templates/pages/TemplatePage.tsx').then((module) => ({ default: module.TemplatePage })));
 const ListsPage = lazy(() => import('@/features/lists/pages/ListsPage.tsx').then((module) => ({ default: module.ListsPage })));
 const WatchListPage = lazy(() => import('@/features/lists/pages/WatchListPage.tsx').then((module) => ({ default: module.WatchListPage })));
+const MeetingsPage = lazy(() => import('@/features/meetings/pages/MeetingsPage.tsx').then((module) => ({ default: module.MeetingsPage })));
+const OutreachPage = lazy(() => import('@/features/outreach/pages/OutreachPage.tsx').then((module) => ({ default: module.OutreachPage })));
+const OutreachSettingsPage = lazy(() => import('@/features/outreach/pages/OutreachSettingsPage.tsx').then((module) => ({ default: module.OutreachSettingsPage })));
 const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage.tsx').then((module) => ({ default: module.ReportsPage })));
+const AgentSettingsPage = lazy(() => import('@/features/agent/pages/AgentSettingsPage.tsx').then((module) => ({ default: module.AgentSettingsPage })));
 const ComingSoonPage = lazy(() => import('./ComingSoonPage.tsx').then((module) => ({ default: module.ComingSoonPage })));
 
 // A screen leaves these two lists when it is rebuilt and gets its own <Route> below.
@@ -35,10 +42,14 @@ function Renamed({ to }: { to: string }) {
 
 export function App() {
   const { status } = useAuth();
+  // An agent's sign-in (OAuth consent) that started signed out comes back to its page after Google.
+  useReturnAfterSignIn(status);
   if (status === 'loading') return <Splash />;
   if (status === 'signedOut') return <SignInPage />;
   return (
     <Routes>
+      {/* A step of an agent's sign-in, outside the app shell. */}
+      <Route path={CONSENT_PATH} element={<ConsentPage />} />
       <Route element={<AppShell />}>
         <Route path={HOME_PATH} element={<TodayPage />} />
         {/* Rebuilt screens come before the placeholders: of two routes with one path the first wins. */}
@@ -52,7 +63,15 @@ export function App() {
         <Route path="/search/:id" element={<TemplatePage />} />
         <Route path="/lists" element={<ListsPage />} />
         <Route path="/lists/watch/:id" element={<WatchListPage />} />
+        <Route path="/meetings" element={<MeetingsPage />} />
         <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/outreach" element={<OutreachPage />} />
+        {/* Settings: one section list (features/settings/sections.ts), a child route per section. */}
+        <Route path="/settings" element={<SettingsLayout />}>
+          <Route index element={<SettingsIndex />} />
+          <Route path="outreach" element={<OutreachSettingsPage />} />
+          <Route path="agent" element={<AgentSettingsPage />} />
+        </Route>
         {NOT_REBUILT_YET.map((item) => <Route key={item.to} path={item.to} element={<ComingSoonPage titleKey={item.key} />} />)}
         {DETAIL_ROUTES.map((route) => <Route key={route.path} path={route.path} element={<ComingSoonPage titleKey={titleOf(route.parent)} />} />)}
         {Object.entries(RENAMED_PATHS).map(([from, to]) => <Route key={from} path={from} element={<Renamed to={to} />} />)}

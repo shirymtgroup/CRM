@@ -891,7 +891,10 @@ export type Database = {
       }
       meetings: {
         Row: {
+          attendee_contact_ids: number[]
+          attendee_person_ids: string[]
           attendees: string | null
+          cancel_reason: string | null
           company_id: number | null
           contact_id: number | null
           created_at: string
@@ -908,7 +911,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attendee_contact_ids?: number[]
+          attendee_person_ids?: string[]
           attendees?: string | null
+          cancel_reason?: string | null
           company_id?: number | null
           contact_id?: number | null
           created_at?: string
@@ -924,7 +930,10 @@ export type Database = {
           title: string
         }
         Update: {
+          attendee_contact_ids?: number[]
+          attendee_person_ids?: string[]
           attendees?: string | null
+          cancel_reason?: string | null
           company_id?: number | null
           contact_id?: number | null
           created_at?: string
@@ -1499,9 +1508,131 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_do_not_contact: {
+        Args: {
+          p_contact_id?: number
+          p_kind: string
+          p_reason?: string
+          p_value: string
+        }
+        Returns: {
+          category: string | null
+          company_id: number | null
+          contact_id: number | null
+          created_at: string
+          created_by: string | null
+          domain: string | null
+          id: number
+          kind: string
+          name: string | null
+          name_key: string | null
+          reason: string | null
+          registry_number: string | null
+          value: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "exclusions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      add_note: {
+        Args: {
+          p_company_id: number
+          p_contact_id?: number
+          p_lead_id?: number
+          p_summary: string
+        }
+        Returns: {
+          channel: string
+          company_id: number
+          contact_id: number | null
+          created_at: string
+          direction: string
+          id: number
+          lead_id: number | null
+          occurred_at: string
+          summary: string
+          user_id: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "activities"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       add_watch_list_rows: {
         Args: { p_rows: Json; p_watch_list_id: number }
         Returns: Json
+      }
+      approve_and_mark_draft_sent: {
+        Args: { p_draft_id: number }
+        Returns: {
+          channel: string
+          company_id: number | null
+          contact_id: number | null
+          content: string
+          created_at: string
+          created_by: string
+          id: number
+          kind: string
+          language: string
+          lead_id: number | null
+          original_content: string | null
+          recipient_email: string | null
+          recipient_linkedin: string | null
+          recipient_phone: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sent_at: string | null
+          sent_by: string | null
+          status: string
+          subject: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "drafts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      approve_draft: {
+        Args: { p_draft_id: number; p_note?: string }
+        Returns: {
+          channel: string
+          company_id: number | null
+          contact_id: number | null
+          content: string
+          created_at: string
+          created_by: string
+          id: number
+          kind: string
+          language: string
+          lead_id: number | null
+          original_content: string | null
+          recipient_email: string | null
+          recipient_linkedin: string | null
+          recipient_phone: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sent_at: string | null
+          sent_by: string | null
+          status: string
+          subject: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "drafts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       assign_lead: {
         Args: { p_lead_id: number; p_owner_id: string }
@@ -1561,6 +1692,79 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      cancel_meeting: {
+        Args: { p_meeting_id: number; p_reason?: string }
+        Returns: {
+          attendee_contact_ids: number[]
+          attendee_person_ids: string[]
+          attendees: string | null
+          cancel_reason: string | null
+          company_id: number | null
+          contact_id: number | null
+          created_at: string
+          decisions: string | null
+          duration_minutes: number
+          id: number
+          lead_id: number | null
+          location: string | null
+          organizer_id: string | null
+          scheduled_at: string
+          status: string
+          summary: string | null
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "meetings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      change_meeting: {
+        Args: {
+          p_contact_ids?: number[]
+          p_duration_minutes?: number
+          p_location?: string
+          p_meeting_id: number
+          p_person_ids?: string[]
+          p_scheduled_at?: string
+          p_title?: string
+        }
+        Returns: {
+          attendee_contact_ids: number[]
+          attendee_person_ids: string[]
+          attendees: string | null
+          cancel_reason: string | null
+          company_id: number | null
+          contact_id: number | null
+          created_at: string
+          decisions: string | null
+          duration_minutes: number
+          id: number
+          lead_id: number | null
+          location: string | null
+          organizer_id: string | null
+          scheduled_at: string
+          status: string
+          summary: string | null
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "meetings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      check_company: {
+        Args: {
+          p_country?: string
+          p_name: string
+          p_registry?: string
+          p_website?: string
+        }
+        Returns: Json
       }
       check_contact_role: {
         Args: { p_contact_id: number; p_source: string }
@@ -1671,7 +1875,10 @@ export type Database = {
           p_tasks?: Json
         }
         Returns: {
+          attendee_contact_ids: number[]
+          attendee_person_ids: string[]
           attendees: string | null
+          cancel_reason: string | null
           company_id: number | null
           contact_id: number | null
           created_at: string
@@ -1689,6 +1896,67 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "meetings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_draft: {
+        Args: { p_draft: Json }
+        Returns: {
+          channel: string
+          company_id: number | null
+          contact_id: number | null
+          content: string
+          created_at: string
+          created_by: string
+          id: number
+          kind: string
+          language: string
+          lead_id: number | null
+          original_content: string | null
+          recipient_email: string | null
+          recipient_linkedin: string | null
+          recipient_phone: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sent_at: string | null
+          sent_by: string | null
+          status: string
+          subject: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "drafts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_task: {
+        Args: {
+          p_assignee_id?: string
+          p_company_id?: number
+          p_description: string
+          p_due_date?: string
+          p_lead_id?: number
+        }
+        Returns: {
+          assignee_id: string
+          company_id: number | null
+          created_at: string
+          description: string
+          done: boolean
+          due_date: string | null
+          id: number
+          is_client_commitment: boolean
+          lead_id: number | null
+          meeting_id: number | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -1824,6 +2092,35 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      first_approach_options: {
+        Args: { p_lead_id: number }
+        Returns: {
+          blockers: string[]
+          channel: string
+          contact_id: number
+          full_name: string
+          job_title: string
+          recipient_country: string
+        }[]
+      }
+      followups_due: {
+        Args: { p_owner_id?: string }
+        Returns: {
+          blockers: string[]
+          channel: string
+          company_id: number
+          company_name: string
+          contact_id: number
+          contact_name: string
+          due_at: string
+          first_approach_id: number
+          last_sent_at: string
+          lead_id: number
+          lead_owner_id: string
+          max: number
+          number: number
+        }[]
+      }
       import_watch_list: {
         Args: {
           p_name: string
@@ -1832,6 +2129,72 @@ export type Database = {
           p_source_url: string
         }
         Returns: Json
+      }
+      log_sent_message: {
+        Args: { p_contact_id: number; p_sent_at?: string }
+        Returns: {
+          channel: string
+          company_id: number | null
+          contact_id: number | null
+          content: string
+          created_at: string
+          created_by: string
+          id: number
+          kind: string
+          language: string
+          lead_id: number | null
+          original_content: string | null
+          recipient_email: string | null
+          recipient_linkedin: string | null
+          recipient_phone: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sent_at: string | null
+          sent_by: string | null
+          status: string
+          subject: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "drafts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      mark_draft_sent: {
+        Args: { p_draft_id: number; p_sent_at?: string }
+        Returns: {
+          channel: string
+          company_id: number | null
+          contact_id: number | null
+          content: string
+          created_at: string
+          created_by: string
+          id: number
+          kind: string
+          language: string
+          lead_id: number | null
+          original_content: string | null
+          recipient_email: string | null
+          recipient_linkedin: string | null
+          recipient_phone: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sent_at: string | null
+          sent_by: string | null
+          status: string
+          subject: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "drafts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       mark_watch_list_checked: {
         Args: { p_entry_ids: number[]; p_session_id: number }
@@ -1908,6 +2271,107 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      opt_out_contact: {
+        Args: { p_contact_id: number; p_reason: string }
+        Returns: {
+          company_id: number | null
+          country: string | null
+          created_at: string
+          department: string | null
+          dismiss_reason: string | null
+          email: string | null
+          full_name: string
+          id: number
+          job_title: string | null
+          lead_id: number | null
+          linkedin_url: string | null
+          opted_out_at: string | null
+          phone: string | null
+          preferred_channel: string | null
+          preferred_language: string
+          source_id: number | null
+          source_quote: string | null
+          status: string
+          verified: boolean
+          verified_at: string | null
+          verified_by: string | null
+          verified_source: string | null
+          via_agent: boolean
+          whatsapp_consent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "contacts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      outreach_queue: {
+        Args: { p_limit?: number; p_statuses?: string[] }
+        Returns: {
+          blockers: string[]
+          channel: string
+          company_id: number
+          company_name: string
+          contact_id: number
+          contact_job_title: string
+          contact_name: string
+          content: string
+          created_at: string
+          created_by: string
+          created_by_name: string
+          draft_id: number
+          edited: boolean
+          kind: string
+          language: string
+          lead_id: number
+          lead_owner_id: string
+          lead_owner_name: string
+          lead_status: string
+          lead_title: string
+          original_content: string
+          recipient_country: string
+          recipient_email: string
+          recipient_linkedin: string
+          recipient_phone: string
+          review_note: string
+          reviewed_at: string
+          reviewed_by: string
+          sent_at: string
+          sent_by: string
+          status: string
+          subject: string
+          via_agent: boolean
+        }[]
+      }
+      outreach_report: {
+        Args: { p_from?: string; p_to?: string }
+        Returns: {
+          approached: number
+          close_reasons: Json
+          drafts_rejected: number
+          drafts_waiting: number
+          first_approaches_sent: number
+          followups_sent: number
+          meetings: number
+          messages_sent: number
+          negative: number
+          no_answer: number
+          owner_id: string
+          owner_name: string
+          positive: number
+          replied: number
+          response_rate: number
+          search_template_id: number
+          sent_email: number
+          sent_linkedin: number
+          sent_whatsapp: number
+          template_code: string
+          waiting: number
+          won: number
+        }[]
+      }
+      outreach_settings: { Args: Record<PropertyKey, never>; Returns: Json }
       record_lead_reply: {
         Args: { p_lead_id: number; p_replied_at?: string }
         Returns: {
@@ -1977,6 +2441,63 @@ export type Database = {
           p_website?: string
         }
         Returns: Json
+      }
+      reject_draft: {
+        Args: { p_draft_id: number; p_note: string }
+        Returns: {
+          channel: string
+          company_id: number | null
+          contact_id: number | null
+          content: string
+          created_at: string
+          created_by: string
+          id: number
+          kind: string
+          language: string
+          lead_id: number | null
+          original_content: string | null
+          recipient_email: string | null
+          recipient_linkedin: string | null
+          recipient_phone: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sent_at: string | null
+          sent_by: string | null
+          status: string
+          subject: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "drafts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      remove_do_not_contact: {
+        Args: { p_id: number }
+        Returns: {
+          category: string | null
+          company_id: number | null
+          contact_id: number | null
+          created_at: string
+          created_by: string | null
+          domain: string | null
+          id: number
+          kind: string
+          name: string | null
+          name_key: string | null
+          reason: string | null
+          registry_number: string | null
+          value: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "exclusions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       remove_exclusion: {
         Args: { p_id: number }
@@ -2092,6 +2613,31 @@ export type Database = {
           wrong_market: number
         }[]
       }
+      save_message_template: {
+        Args: {
+          p_body: string
+          p_kind: string
+          p_language: string
+          p_name: string
+          p_subject: string
+        }
+        Returns: {
+          body: string
+          id: number
+          kind: string
+          language: string
+          name: string
+          subject: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "message_templates"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      save_outreach_settings: { Args: { p_settings: Json }; Returns: Json }
       save_search_template: {
         Args: {
           p_change_note?: string
@@ -2114,6 +2660,43 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "search_templates"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      schedule_meeting: {
+        Args: {
+          p_company_id?: number
+          p_contact_ids?: number[]
+          p_duration_minutes?: number
+          p_lead_id?: number
+          p_location?: string
+          p_person_ids?: string[]
+          p_scheduled_at: string
+          p_title: string
+        }
+        Returns: {
+          attendee_contact_ids: number[]
+          attendee_person_ids: string[]
+          attendees: string | null
+          cancel_reason: string | null
+          company_id: number | null
+          contact_id: number | null
+          created_at: string
+          decisions: string | null
+          duration_minutes: number
+          id: number
+          lead_id: number | null
+          location: string | null
+          organizer_id: string | null
+          scheduled_at: string
+          status: string
+          summary: string | null
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "meetings"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -2218,6 +2801,74 @@ export type Database = {
       submit_lead: {
         Args: { p_lead: Json; p_session_id: number }
         Returns: Json
+      }
+      suggest_contact: {
+        Args: { p_contact: Json }
+        Returns: {
+          company_id: number | null
+          country: string | null
+          created_at: string
+          department: string | null
+          dismiss_reason: string | null
+          email: string | null
+          full_name: string
+          id: number
+          job_title: string | null
+          lead_id: number | null
+          linkedin_url: string | null
+          opted_out_at: string | null
+          phone: string | null
+          preferred_channel: string | null
+          preferred_language: string
+          source_id: number | null
+          source_quote: string | null
+          status: string
+          verified: boolean
+          verified_at: string | null
+          verified_by: string | null
+          verified_source: string | null
+          via_agent: boolean
+          whatsapp_consent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "contacts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      update_draft: {
+        Args: { p_content?: string; p_draft_id: number; p_subject?: string }
+        Returns: {
+          channel: string
+          company_id: number | null
+          contact_id: number | null
+          content: string
+          created_at: string
+          created_by: string
+          id: number
+          kind: string
+          language: string
+          lead_id: number | null
+          original_content: string | null
+          recipient_email: string | null
+          recipient_linkedin: string | null
+          recipient_phone: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sent_at: string | null
+          sent_by: string | null
+          status: string
+          subject: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "drafts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
     }
     Enums: {

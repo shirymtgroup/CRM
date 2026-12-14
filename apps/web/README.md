@@ -57,7 +57,7 @@ A signed-out visitor sees the sign-in page at every address. Signed in:
 | `/review` | Review (leads to decide on) | placeholder |
 | `/flow` | Lead flow | board and table of the leads by step, quick view, close and reopen |
 | `/outreach` | Outreach (`?tab=approve` drafts, `?tab=waiting` conversations) | placeholder |
-| `/meetings` | Meetings | placeholder |
+| `/meetings` | Meetings (`?view=summarize` or `?view=past`, `?who=all`, `?q=`, `?meeting=<id>` opens the panel) | upcoming, to summarise and past meetings by day, mine or all, the meeting panel with the summary form, scheduling |
 | `/companies` | Companies | list with search, filters, sorting, CSV export and the new-company dialog |
 | `/search` | Search templates | placeholder |
 | `/lists` | Lists (`?tab=watch`, `?tab=excluded`) | placeholder |

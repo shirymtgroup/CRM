@@ -57,3 +57,12 @@ export async function dismissContact(id: number, reason: DismissReason): Promise
 export async function checkContactRole(id: number, source: string): Promise<Contact> {
   return unwrap(await supabase.rpc('check_contact_role', { p_contact_id: id, p_source: source.trim() }));
 }
+
+/**
+ * The person asked not to be contacted (rules R-DNC-05 to R-DNC-08), with a reason (at most 300): the date on the
+ * contact, their e-mail, phone and LinkedIn on the do-not-contact list, and every waiting draft to them rejected, in
+ * one step. There is no undo.
+ */
+export async function optOutContact(id: number, reason: string): Promise<Contact> {
+  return unwrap(await supabase.rpc('opt_out_contact', { p_contact_id: id, p_reason: reason.trim() }));
+}

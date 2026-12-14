@@ -1,5 +1,5 @@
 // Lists: the watch lists the agents check, the companies YMT does not want suggested again, and SHEPHA's list.
-// Do-not-contact comes with Outreach. The tab is in the address (?tab=watch|excluded|shepha|contact).
+// Do-not-contact is Outreach's list (features/outreach/components/DoNotContact.tsx). The tab is in the address (?tab=watch|excluded|shepha|contact).
 
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -8,10 +8,11 @@ import { Ban, Building2, ListChecks, Plus, Trash2, Upload } from 'lucide-react';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import {
-  Button, DataTable, EmptyState, ErrorBox, FilterBar, IconButton, InlineEdit, Notice, PageBody, PageHeader, SearchField, Tabs, useConfirm, useToast,
+  Button, DataTable, EmptyState, ErrorBox, FilterBar, IconButton, InlineEdit, PageBody, PageHeader, SearchField, Tabs, useConfirm, useToast,
   type DataColumn, type Tab,
 } from '@/shared/ui/index.ts';
 import { exclusionsQuery, removeExclusion, updateExclusionCategory, watchListsQuery, type Exclusion, type WatchListRow } from '../api.ts';
+import { AddDoNotContactDialog, DoNotContactList } from '@/features/outreach/components/DoNotContact.tsx';
 import { ExcludeDialog } from '../components/ExcludeDialog.tsx';
 import { ImportListDialog, type ImportDone } from '../components/ImportListDialog.tsx';
 import { ShephaImportDialog } from '../components/ShephaImportDialog.tsx';
@@ -142,7 +143,7 @@ export function ListsPage() {
   const [params, setParams] = useSearchParams();
   const asked = params.get('tab');
   const tab: ListTab = LIST_TABS.find((key) => key === asked) ?? 'watch';
-  const [dialog, setDialog] = useState<'import' | 'exclude' | 'shepha' | null>(null);
+  const [dialog, setDialog] = useState<'import' | 'exclude' | 'shepha' | 'contact' | null>(null);
   const excluded = useQuery({ ...exclusionsQuery('company'), enabled: tab === 'excluded' });
   const shepha = useQuery({ ...exclusionsQuery('shepha'), enabled: tab === 'shepha' });
   const categories = [...new Set((excluded.data ?? []).flatMap((row) => (row.category ? [row.category] : [])))].sort();
@@ -157,7 +158,7 @@ export function ListsPage() {
     watch: <Button icon={Plus} onClick={() => setDialog('import')}>{t('lists.watch.new')}</Button>,
     excluded: <Button icon={Plus} onClick={() => setDialog('exclude')}>{t('lists.excluded.add')}</Button>,
     shepha: <Button icon={Upload} variant="secondary" onClick={() => setDialog('shepha')}>{t('lists.shepha.importTitle')}</Button>,
-    contact: null,
+    contact: <Button icon={Plus} onClick={() => setDialog('contact')}>{t('dnc.add')}</Button>,
   }[tab];
 
   function imported(result: ImportDone) {
@@ -173,10 +174,10 @@ export function ListsPage() {
         {tab === 'watch' && <WatchLists />}
         {tab === 'excluded' && <ExcludedCompanies />}
         {tab === 'shepha' && <ShephaList />}
-        {tab === 'contact' && (
-          <div className="p-5"><Notice tone="info">{t('lists.contact.comingSoon')}</Notice></div>
-        )}
+        {tab === 'contact' && <DoNotContactList />}
       </Tabs>
+      <AddDoNotContactDialog open={dialog === 'contact'} onClose={() => setDialog(null)}
+        onDone={() => { setDialog(null); toast({ tone: 'success', title: t('dnc.added') }); }} />
       <ImportListDialog open={dialog === 'import'} onClose={() => setDialog(null)} onDone={imported} />
       <ExcludeDialog open={dialog === 'exclude'} categories={categories} onClose={() => setDialog(null)}
         onDone={() => { setDialog(null); toast({ tone: 'success', title: t('lists.excluded.added') }); }} />

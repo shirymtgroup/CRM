@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["src", "tests"],
+  "compilerOptions": {
+    // Runs in Deno (a Supabase function) and in Node (the tests): only web-standard APIs, no Node types.
+    "lib": ["ES2023", "DOM"],
+    "types": []
+  }
+}

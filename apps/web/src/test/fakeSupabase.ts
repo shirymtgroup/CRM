@@ -8,6 +8,14 @@ export const fakeSupabase = {
     onAuthStateChange: vi.fn(),
     signInWithOAuth: vi.fn(),
     signOut: vi.fn(),
+    // The OAuth server's consent and grant calls (features/agent).
+    oauth: {
+      getAuthorizationDetails: vi.fn(),
+      approveAuthorization: vi.fn(),
+      denyAuthorization: vi.fn(),
+      listGrants: vi.fn(),
+      revokeGrant: vi.fn(),
+    },
   },
   from: vi.fn(),
   rpc: vi.fn(),

@@ -134,3 +134,56 @@ export function topReason(counts: Record<string, number>): string | null {
 }
 
 export const sumOf = (counts: Record<string, number>): number => Object.values(counts).reduce((sum, count) => sum + count, 0);
+
+// ---------------------------------------------------------------- outreach
+
+export interface OutreachReportRow {
+  owner_id: string | null;
+  owner_name: string | null;
+  search_template_id: number | null;
+  template_code: string | null;
+  /** Leads with a message sent in the range. */
+  approached: number;
+  messages_sent: number;
+  first_approaches_sent: number;
+  followups_sent: number;
+  sent_email: number;
+  sent_linkedin: number;
+  sent_whatsapp: number;
+  replied: number;
+  meetings: number;
+  positive: number;
+  negative: number;
+  no_answer: number;
+  waiting: number;
+  won: number;
+  /** Lost leads closed in the range, by close reason. */
+  close_reasons: Record<string, number>;
+  /** (positive + negative) ÷ approached in whole percent; null when nothing was sent. */
+  response_rate: number | null;
+  /** Waiting now, whatever the range. */
+  drafts_waiting: number;
+  drafts_rejected: number;
+}
+
+/**
+ * The outreach report per lead owner and search template (rules R-VIEW-05, R-VIEW-06), one database function. The key
+ * starts with "drafts", the table it mostly counts; leads and meetings refresh it through ALSO_REFRESH.
+ */
+export function outreachReportQuery(range: DayRange | null = null) {
+  return queryOptions({
+    queryKey: ['drafts', 'report', range],
+    queryFn: async (): Promise<OutreachReportRow[]> => {
+      const rows = unwrap(await supabase.rpc('outreach_report', range === null ? {} : { p_from: range.from, p_to: range.to }));
+      return rows.map((row) => ({
+        ...row,
+        owner_id: row.owner_id ?? null,
+        owner_name: row.owner_name ?? null,
+        search_template_id: numberOrNull(row.search_template_id),
+        template_code: row.template_code ?? null,
+        close_reasons: countsOf(row.close_reasons),
+        response_rate: numberOrNull(row.response_rate),
+      }));
+    },
+  });
+}

@@ -11,21 +11,27 @@ const CHANNEL = 'public-changes';
  * queue (['leads', 'review', ...]) and a lead's evidence (['leads', 'evidence', id]) embed the company's people and
  * facts, the template version and, for the score, the offerings. The research metrics (['leads', 'metrics', ...]) count
  * sessions and templates too; the template pages embed versions and sessions; the watch lists count their entries
- * and mark the excluded ones.
+ * and mark the excluded ones. Meeting lists and panels (['meetings', ...]) embed the company, lead, person and
+ * organiser names, and a meeting's panel its tasks.
+ * Outreach (['drafts', ...]: the queue, the follow-ups due, a lead's first-approach choices and the outreach report)
+ * computes its blockers from the contact, the lead, the do-not-contact entries and the settings, and names people.
  */
 export const ALSO_REFRESH: Readonly<Record<string, readonly (readonly string[])[]>> = {
   drafts: [['leads', 'flow'], ['leads', 'detail']],
-  meetings: [['leads', 'flow']],
-  contacts: [['leads', 'flow'], ['leads', 'review'], ['leads', 'evidence'], ['companies']],
+  meetings: [['leads', 'flow'], ['drafts', 'report']],
+  contacts: [['leads', 'flow'], ['leads', 'review'], ['leads', 'evidence'], ['companies'], ['meetings'], ['drafts']],
   evidence_facts: [['leads', 'review'], ['leads', 'evidence']],
   offerings: [['leads', 'review'], ['leads', 'evidence']],
   search_template_versions: [['leads', 'review'], ['leads', 'evidence'], ['search_templates']],
   search_sessions: [['leads', 'metrics'], ['search_templates']],
   search_templates: [['leads', 'metrics']],
-  tasks: [['leads', 'flow']],
-  exclusions: [['leads', 'flow'], ['companies'], ['watch_lists', 'detail']],
+  tasks: [['leads', 'flow'], ['meetings', 'detail']],
+  exclusions: [['leads', 'flow'], ['companies'], ['watch_lists', 'detail'], ['drafts']],
   watch_list_entries: [['watch_lists']],
-  leads: [['companies']],
+  leads: [['companies'], ['meetings'], ['drafts']],
+  companies: [['meetings']],
+  profiles: [['meetings'], ['drafts']],
+  settings: [['drafts']],
 };
 
 /**

@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTables, failed, ok, type FakeAnswer } from '@/test/fakeQuery.ts';
 import { fakeSupabase } from '@/test/fakeSupabase.ts';
+import { answerMeetings, meetingRow } from '@/test/meetings.ts';
 import { renderWithProviders } from '@/test/render.tsx';
 import { LeadPage } from './LeadPage.tsx';
 
@@ -53,9 +54,11 @@ const OFFERINGS = [{ code: 'IL-1', line: 'IL', name_en: 'Market entry', name_he:
 const CONTACTS = [{ id: 5, company_id: 7, full_name: 'Noa Levi', job_title: 'VP Sales', status: 'confirmed' }];
 const TASKS = [{ id: 50, company_id: 7, description: 'Send the partners deck', assignee_id: 'u1', assignee: SHIR, due_date: null, done: false, is_client_commitment: false }];
 
-type Table = 'leads' | 'contacts' | 'tasks' | 'activities' | 'profiles' | 'offerings';
+type Table = 'leads' | 'contacts' | 'tasks' | 'activities' | 'profiles' | 'offerings' | 'meetings';
+/** The lead has had its meeting, so the next step is the quote. */
+const HELD = meetingRow({ id: 41, status: 'done', scheduled_at: '2026-12-03T10:00:00+00:00', summary: 'They want a pilot.' });
 const answers = (changes: Partial<Record<Table, FakeAnswer>> = {}) => answerTables<Table>({
-  leads: ok(LEAD), contacts: ok(CONTACTS), tasks: ok(TASKS), activities: ok(ACTIVITIES), profiles: ok([SHIR]), offerings: ok(OFFERINGS), ...changes,
+  leads: ok(LEAD), contacts: ok(CONTACTS), tasks: ok(TASKS), activities: ok(ACTIVITIES), profiles: ok([SHIR]), offerings: ok(OFFERINGS), meetings: ok([HELD]), ...changes,
 });
 
 function renderPage(route = '/leads/12', language: 'en' | 'he' = 'en') {
@@ -473,5 +476,52 @@ describe('LeadPage', () => {
     await user.click(dialog.getByRole('button', { name: 'Record the reply' }));
     await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('record_lead_reply', { p_lead_id: 12, p_replied_at: expect.any(String) }));
     expect(await dialog.findByText('A reply cannot be in the future.')).toBeInTheDocument();
+  });
+
+  it('asks for a meeting at the meeting stage, schedules one from the lead and then shows it as the next step', async () => {
+    const user = userEvent.setup();
+    const { meetings } = answers({ meetings: ok([]) });
+    fakeSupabase.rpc.mockResolvedValue({ data: meetingRow(), error: null });
+    renderPage();
+    await ready();
+    expect(await screen.findByRole('heading', { name: 'Schedule a meeting' })).toBeInTheDocument();
+    expect(meetings[0]?.calls).toContainEqual(['eq', 'lead_id', 12]);
+    expect(screen.getByText('No meetings yet.')).toBeInTheDocument();
+
+    const [nextStep] = screen.getAllByRole('button', { name: 'Schedule' });
+    if (nextStep) await user.click(nextStep);
+    const dialog = within(await screen.findByRole('dialog', { name: 'Schedule a meeting' }));
+    await user.type(dialog.getByLabelText(/^Purpose/), 'First call');
+    fireEvent.change(dialog.getByLabelText(/^Date/), { target: { value: '2026-12-15' } });
+    fireEvent.change(dialog.getByLabelText(/^Time/), { target: { value: '10:30' } });
+    await user.click(dialog.getByRole('checkbox', { name: /Noa Levi/ }));
+    await user.click(dialog.getByRole('button', { name: 'Schedule' }));
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('schedule_meeting', expect.objectContaining({
+      p_lead_id: 12, p_title: 'First call', p_contact_ids: [5], p_person_ids: ['u1'], p_duration_minutes: 60,
+    })));
+    expect(fakeSupabase.rpc.mock.calls[0]?.[1]).toMatchObject({ p_company_id: null });
+  });
+
+  it('shows the coming meeting as the next step, and asks for the summary once its time has passed', async () => {
+    const user = userEvent.setup();
+    answers({ meetings: ok([meetingRow()]) });
+    const first = renderPage();
+    await ready();
+    expect(await screen.findByRole('heading', { name: /^Meeting on / })).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Meetings' })).getByText('Scheduled')).toBeInTheDocument();
+    first.unmount();
+
+    answers();
+    answerMeetings([meetingRow({ scheduled_at: '2026-12-09T10:00:00+00:00' })]);
+    renderPage();
+    await ready();
+    expect(await screen.findByRole('heading', { name: 'Summarize the meeting' })).toBeInTheDocument();
+    expect(screen.getByText('Needs a summary')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Summarize' }));
+    const panel = within(await screen.findByRole('complementary', { name: 'AquaPure Systems' }));
+    expect(await panel.findByRole('heading', { name: 'First call about distribution' })).toBeInTheDocument();
+    await user.type(panel.getByLabelText(/^What happened/), 'They want a pilot.');
+    await user.click(panel.getByRole('button', { name: /^Save summary/ }));
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('complete_meeting', expect.objectContaining({ p_meeting_id: 40, p_summary: 'They want a pilot.' })));
   });
 });

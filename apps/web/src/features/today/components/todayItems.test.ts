@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { assembleBoard, followupSettings } from '@/features/flow/index.ts';
 import type { TaskWithCompany } from '@/features/tasks/index.ts';
 import { FLOW_NOW, FLOW_ROWS, FLOW_SETTINGS, flowRow } from '@/test/flowRows.ts';
+import { meetingRow } from '@/test/meetings.ts';
 import { todayLists, todayTiles } from './todayItems.ts';
 
 const TODAY = '2026-12-09';
@@ -32,6 +33,21 @@ describe('todayLists', () => {
     expect(lists.week.map((item) => item.key)).toEqual(['card-8']);
     expect(lists.needsMe).toBe(1);
     expect(todayTiles(board(rows), TODAY)).toMatchObject({ meetings: 1, nextMeetingAt: '2026-12-11T09:00:00.000Z' });
+  });
+
+  it('lists my meetings no card shows: a coming one without counting it, one without a summary as overdue', () => {
+    const rows = [flowRow(8, 'Coming', {}, { meetings: [meeting(1, 'scheduled', '2026-12-11T09:00:00+00:00')] })];
+    const mine = [
+      meetingRow({ id: 1, scheduled_at: '2026-12-11T09:00:00+00:00' }),
+      meetingRow({ id: 30, scheduled_at: '2026-12-12T09:00:00+00:00', lead_id: null, lead: null }),
+      meetingRow({ id: 31, scheduled_at: '2026-12-07T09:00:00+00:00' }),
+      meetingRow({ id: 32, scheduled_at: '2026-12-13T09:00:00+00:00', status: 'cancelled' }),
+    ];
+    const lists = todayLists(board(rows), [], TODAY, mine, FLOW_NOW);
+    expect(lists.overdue.map((item) => item.key)).toEqual(['meeting-31']);
+    expect(lists.week.map((item) => item.key)).toEqual(['card-8', 'meeting-30']);
+    expect(lists.needsMe).toBe(1);
+    expect(todayTiles(board(rows), TODAY, mine, FLOW_NOW)).toMatchObject({ meetings: 2, nextMeetingAt: '2026-12-11T09:00:00.000Z' });
   });
 
   it('is empty when nothing has a date in the coming week', () => {

@@ -139,10 +139,12 @@ describe('ListsPage – SHEPHA and do-not-contact', () => {
     expect(await screen.findByText('SHEPHA list replaced: 2 companies')).toBeInTheDocument();
   });
 
-  it('says do-not-contact comes with Outreach', async () => {
-    answerTables({});
+  it('shows the do-not-contact list with its add button', async () => {
+    answerTables({ exclusions: ok([{ id: 1, kind: 'email', value: 'noa@aquapure.example', reason: null, created_at: '2026-12-01T08:00:00+00:00', creator: null }]) });
     renderPage('/lists?tab=contact');
-    expect(await screen.findByText('The do-not-contact list comes with Outreach.')).toBeInTheDocument();
+    expect(await screen.findByText('noa@aquapure.example')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add an entry' }));
+    expect(screen.getByRole('dialog', { name: 'Add to the do-not-contact list' })).toBeInTheDocument();
   });
 
   it('speaks Hebrew', async () => {

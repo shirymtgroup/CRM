@@ -1,0 +1,19 @@
+{
+  "name": "@ymt/mcp",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The YMT CRM's MCP server: tools, prompts and the HTTP handler through which a person's own Claude works in the CRM as that person, marked as an agent. Plain TypeScript, no Node-only APIs; served by supabase/functions/mcp.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^3.2.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

@@ -3,13 +3,14 @@
 // agent suggested are a small group of their own under the list, each confirmed or set aside with a reason.
 
 import { useState } from 'react';
-import { Check, Ellipsis, Mail, Pencil, Phone, Plus, ShieldCheck, Trash2, UserRound, X } from 'lucide-react';
+import { Check, Ellipsis, Mail, Pencil, Phone, Plus, ShieldCheck, Trash2, UserRound, UserX, X } from 'lucide-react';
 import { DEPARTMENTS, DISMISS_REASONS } from '@ymt/domain';
 import { useFormat, useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { AgentMark, Avatar, Badge, Button, CountBadge, IconButton, Menu, Section, SidePanel, buttonClasses, useConfirm, usePrompt, useToast } from '@/shared/ui/index.ts';
 import { checkContactRole, confirmContact, deleteContact, dismissContact, type Contact, type DismissReason } from '../api.ts';
 import { CONTACT_LIMITS, ContactForm } from './ContactForm.tsx';
+import { OptOutDialog } from './OptOutDialog.tsx';
 
 /** A role check older than this is due again. */
 export const ROLE_CHECK_FRESH_DAYS = 30;
@@ -25,7 +26,7 @@ function isDue(verifiedAt: string | null, now: number = Date.now()): boolean {
 function RoleBadge({ contact }: { contact: Contact }) {
   const { t } = useI18n();
   const format = useFormat();
-  if (contact.opted_out_at) return <Badge tone="danger">{t('contacts.optedOut')}</Badge>;
+  if (contact.opted_out_at) return <Badge tone="danger">{t('outreach.optOut.mark', { date: format.date(contact.opted_out_at) })}</Badge>;
   if (!contact.verified) return <Badge tone="signal">{t('contacts.roleUnchecked')}</Badge>;
   if (isDue(contact.verified_at)) return <Badge tone="signal">{t('contacts.roleStale')}</Badge>;
   return <Badge tone="success">{contact.verified_at ? t('contacts.roleCheckedOn', { date: format.date(contact.verified_at) }) : t('contacts.roleChecked')}</Badge>;
@@ -106,6 +107,7 @@ export function PeopleSection({ companyId, contacts: everyone }: PeopleSectionPr
     return known ? t(`department.${known}` satisfies StringKey) : value;
   };
   const [panel, setPanel] = useState<{ contact?: Contact } | null>(null);
+  const [optingOut, setOptingOut] = useState<Contact | null>(null);
   const check = useAction(checkContactRole, { invalidates: INVALIDATES });
   const remove = useAction(async (id: number) => { await deleteContact(id); return true; }, { invalidates: INVALIDATES });
 
@@ -171,6 +173,7 @@ export function PeopleSection({ companyId, contacts: everyone }: PeopleSectionPr
                 items={[
                   { key: 'edit', label: t('contacts.edit'), icon: Pencil, onSelect: () => setPanel({ contact }) },
                   { key: 'check', label: t('contacts.checkRole'), icon: ShieldCheck, onSelect: () => { void checkRole(contact); } },
+                  ...(contact.opted_out_at ? [] : [{ key: 'optOut', label: t('outreach.optOut.action'), icon: UserX, onSelect: () => setOptingOut(contact) }]),
                   { key: 'delete', label: t('contacts.delete'), icon: Trash2, danger: true, onSelect: () => { void removeContact(contact); } },
                 ]}
               />
@@ -183,6 +186,7 @@ export function PeopleSection({ companyId, contacts: everyone }: PeopleSectionPr
         </ul>
       )}
       {suggested.length > 0 && <SuggestedPeople people={suggested} />}
+      <OptOutDialog contact={optingOut} onClose={() => setOptingOut(null)} />
       <SidePanel open={panel !== null} onClose={() => setPanel(null)} title={panel?.contact ? t('contacts.editTitle', { name: panel.contact.full_name }) : t('contacts.addTitle')}>
         {panel && <ContactForm key={panel.contact?.id ?? 'new'} companyId={companyId} contact={panel.contact} onDone={() => setPanel(null)} />}
       </SidePanel>

@@ -9,6 +9,8 @@ import { useProfile } from '@/features/auth/index.ts';
 import { CloseDialog } from '@/features/leads/components/CloseDialog.tsx';
 import { REPLY_STATUSES, ReplyDialog, StepDialog } from '@/features/leads/components/StepDialog.tsx';
 import { dealModelLabel, leadStageLabel, reopenLead } from '@/features/leads/index.ts';
+import { ScheduleMeetingDialog } from '@/features/meetings/components/MeetingDialog.tsx';
+import { WriteFirstApproach } from '@/features/outreach/components/LeadOutreach.tsx';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import {
@@ -61,6 +63,7 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
   const profile = useProfile();
   const [closing, setClosing] = useState(false);
   const [correcting, setCorrecting] = useState<'step' | 'reply' | null>(null);
+  const [scheduling, setScheduling] = useState(false);
   const setDate = useAction(async (date: string | null) => {
     await setNextStepDate(card, date, { description: text.actionLabel(card), assigneeId: profile.id });
     return true;
@@ -111,7 +114,12 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
         icon={ACTION_ICONS[card.flow.next.kind]}
         eyebrow={t('flow.peek.eyebrow', { step: stepNumber, total: LEAD_FLOW_STEPS.length })}
         title={text.actionLabel(card)}
-        action={doLabel === null ? undefined : <ButtonLink to={actionTarget(card)} variant="primary" size="lg">{doLabel}</ButtonLink>}
+        action={doLabel === null ? undefined : card.flow.next.kind === 'schedule'
+          ? <Button size="lg" onClick={() => setScheduling(true)}>{doLabel}</Button>
+          : <ButtonLink to={actionTarget(card)} variant="primary" size="lg">{doLabel}</ButtonLink>}
+        secondary={card.flow.next.kind === 'meeting_upcoming' && typeof card.flow.next.meeting_id === 'number'
+          ? <ButtonLink to={`/meetings?meeting=${card.flow.next.meeting_id}`} size="lg">{t('meetings.lead.details')}</ButtonLink>
+          : undefined}
         className="shrink-0"
       >
         {card.contact === null ? undefined : <bdi>{[card.contact.full_name, card.contact.job_title].filter(Boolean).join(', ')}</bdi>}
@@ -124,6 +132,10 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
         <RecentActivity companyId={card.company_id} />
       </Section>
       <div className="mt-auto flex flex-wrap justify-end gap-2 border-t border-line pt-3">
+        <WriteFirstApproach lead={{ id: card.id, status: card.status, company_name: card.company_name }} variant="ghost" />
+        {card.status === 'open' && card.flow.next.kind !== 'schedule' && (
+          <Button variant="ghost" onClick={() => setScheduling(true)}>{t('meetings.lead.meeting')}</Button>
+        )}
         <Button variant="ghost" onClick={() => setCorrecting('step')}>{t('leads.step.menu')}</Button>
         {REPLY_STATUSES.includes(card.status) && (
           <Button variant="ghost" onClick={() => setCorrecting('reply')}>{card.replied_at ? t('leads.reply.change') : t('leads.reply.menu')}</Button>
@@ -146,6 +158,10 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
         )}
       </div>
       <CloseDialog lead={closing ? card : null} onClose={() => setClosing(false)} />
+      <ScheduleMeetingDialog
+        from={scheduling ? { kind: 'lead', lead: { id: card.id, company_id: card.company_id, company_name: card.company_name, business_need: card.business_need } } : null}
+        onClose={() => setScheduling(false)}
+      />
       <StepDialog lead={correcting === 'step' ? card : null} onClose={() => setCorrecting(null)} />
       <ReplyDialog lead={correcting === 'reply' ? card : null} onClose={() => setCorrecting(null)} />
     </>

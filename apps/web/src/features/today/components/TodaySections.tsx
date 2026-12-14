@@ -2,9 +2,9 @@
 // it; a task is a row with a checkbox.
 
 import { Link } from 'react-router-dom';
-import { CalendarDays, CircleAlert, FileSearch, Sun, type LucideIcon } from 'lucide-react';
+import { CalendarClock, CalendarDays, CircleAlert, FileSearch, NotebookPen, Sun, type LucideIcon } from 'lucide-react';
 import { ACTION_ICONS, actionTarget, useFlowText } from '@/features/flow/components/flowText.ts';
-import { useI18n, type StringKey } from '@/shared/i18n/index.ts';
+import { useFormat, useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { ButtonLink, Checkbox, CountBadge } from '@/shared/ui/index.ts';
 import { TODAY_SECTIONS, type TodayItem, type TodayLists, type TodaySection } from './todayItems.ts';
 
@@ -33,6 +33,7 @@ function When({ day, section }: { day: string | null; section: TodaySection }) {
 
 function Row({ item, section, first, onTaskDone }: RowProps) {
   const { t } = useI18n();
+  const format = useFormat();
   const text = useFlowText();
   const row = 'flex min-h-[52px] items-center gap-3 px-3 py-2';
 
@@ -48,6 +49,26 @@ function Row({ item, section, first, onTaskDone }: RowProps) {
           {task.company && <Link to={`/companies/${task.company.id}`} className="block truncate text-xs text-subtle hover:text-fg"><bdi>{task.company.name}</bdi></Link>}
         </span>
         <When day={item.day} section={section} />
+      </li>
+    );
+  }
+
+  if (item.kind === 'meeting') {
+    const { meeting, toSummarize } = item;
+    const Icon = toSummarize ? NotebookPen : CalendarClock;
+    const target = `/meetings?meeting=${meeting.id}`;
+    return (
+      <li className={row}>
+        <span className={`${TILE} ${TILE_TONES[section === 'overdue' ? 'overdue' : toSummarize ? 'you' : 'scheduled']}`}><Icon aria-hidden="true" size={16} /></span>
+        <Link data-today-row to={target} className="min-w-0 flex-1">
+          <bdi className="block truncate text-sm font-semibold text-fg">{meeting.company?.name ?? meeting.title}</bdi>
+          <span className="block truncate text-xs text-muted">
+            {toSummarize ? t('flowAction.summarize') : t('meetings.todayRow', { time: format.time(meeting.scheduled_at) })}
+            {meeting.company && <> · <bdi>{meeting.title}</bdi></>}
+          </span>
+        </Link>
+        <When day={item.day} section={section} />
+        {toSummarize && <ButtonLink to={target} size="sm" variant={first ? 'primary' : 'secondary'}>{t('flowAction.do.summarize')}</ButtonLink>}
       </li>
     );
   }

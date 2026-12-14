@@ -13,11 +13,11 @@ import { NAV_ITEMS, RENAMED_PATHS, renamedTarget } from './navigation.ts';
 
 vi.mock('@/features/auth/api.ts');
 
-type Table = 'leads' | 'settings' | 'tasks' | 'drafts' | 'companies' | 'profiles' | 'search_templates' | 'watch_lists' | 'exclusions' | 'offerings';
+type Table = 'leads' | 'settings' | 'tasks' | 'drafts' | 'companies' | 'profiles' | 'search_templates' | 'watch_lists' | 'exclusions' | 'offerings' | 'meetings';
 /** What the rebuilt screens read: nothing yet, except one task of mine. */
 const answers = (changes: Partial<Record<Table, FakeAnswer>> = {}) => answerTables<Table>({
   leads: ok([]), settings: ok([]), drafts: ok([], 0), companies: ok([]), profiles: ok([]), search_templates: ok([]), watch_lists: ok([]), exclusions: ok([]),
-  offerings: ok([]),
+  offerings: ok([]), meetings: ok([], 0),
   tasks: ok([{ id: 1, company_id: 7, description: 'Call Dana', assignee_id: 'u1', due_date: '2020-01-01', done: false, is_client_commitment: false,
     company: { id: 7, name: 'Arava' }, assignee: { id: 'u1', display_name: 'Shir' } }]),
   ...changes,
@@ -31,7 +31,8 @@ beforeAll(async () => {
     import('@/features/today/pages/TodayPage.tsx'), import('@/features/flow/pages/FlowPage.tsx'), import('@/features/leads/pages/LeadPage.tsx'),
     import('@/features/review/pages/ReviewPage.tsx'), import('@/features/templates/pages/TemplatesPage.tsx'),
     import('@/features/templates/pages/TemplatePage.tsx'), import('@/features/lists/pages/ListsPage.tsx'), import('@/features/lists/pages/WatchListPage.tsx'),
-    import('@/features/reports/pages/ReportsPage.tsx'),
+    import('@/features/reports/pages/ReportsPage.tsx'), import('@/features/meetings/pages/MeetingsPage.tsx'),
+    import('@/features/outreach/pages/OutreachPage.tsx'), import('@/features/outreach/pages/OutreachSettingsPage.tsx'),
     import('./ComingSoonPage.tsx'),
   ]);
 });
@@ -114,7 +115,7 @@ describe('routes', () => {
     expect(screen.getAllByRole('link', { name: 'Lead flow' })[0]).toHaveAttribute('aria-current', 'page');
   });
 
-  it.each(NAV_ITEMS.filter((item) => !['/today', '/review', '/flow', '/companies', '/search', '/lists', '/reports'].includes(item.to)).map((item) => [item.to, item.key] as const))('%s is a placeholder for now', async (path) => {
+  it.each(NAV_ITEMS.filter((item) => !['/today', '/review', '/flow', '/companies', '/meetings', '/search', '/lists', '/reports', '/outreach', '/settings'].includes(item.to)).map((item) => [item.to, item.key] as const))('%s is a placeholder for now', async (path) => {
     await renderSignedIn(path);
     expect(await screen.findByText('This screen is being rebuilt.')).toBeInTheDocument();
   });
@@ -143,6 +144,17 @@ describe('routes', () => {
     // The id of a deal is not the id of its lead: an old deal address goes to the flow.
     expect(RENAMED_PATHS['/deals/*']).toBe('/flow');
   });
+
+  it.each([
+    ['/outreach', 'Outreach'],
+    ['/outreach?view=send', 'Outreach'],
+    ['/settings', 'Outreach settings'],
+    ['/settings/outreach', 'Outreach settings'],
+    ['/settings/agent', 'My agent'],
+  ])('opens the rebuilt outreach screen %s', async (path, title) => {
+    await renderSignedIn(path);
+    expect(await heading(title)).toBeInTheDocument();
+  }, 15_000);
 
   it('the record page /settings/people has a place', async () => {
     await renderSignedIn('/settings/people');
@@ -216,6 +228,16 @@ describe('navigation', () => {
     expect(count?.calls).toContainEqual(['or', 'owner_id.eq.u1,owner_id.is.null']);
   });
 
+  it('counts the drafts waiting for me to approve or send on the Outreach badge', async () => {
+    const mine = { lead_owner_id: 'u1', created_by: 'u2', blockers: [] };
+    fakeSupabase.rpc.mockImplementation((name: string) => Promise.resolve({ error: null, data: name !== 'outreach_queue' ? [] : [
+      { ...mine, draft_id: 1, status: 'pending' }, { ...mine, draft_id: 2, status: 'approved' }, { ...mine, draft_id: 3, status: 'pending', lead_owner_id: 'u2' },
+    ] }));
+    await renderSignedIn();
+    expect((await screen.findAllByLabelText('2 waiting')).length).toBeGreaterThan(0);
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('outreach_queue', { p_statuses: ['pending', 'approved'], p_limit: 300 });
+  });
+
   it('opens the Review screen', async () => {
     await renderSignedIn('/review');
     expect(await heading('Review')).toBeInTheDocument();
@@ -234,7 +256,7 @@ describe('navigation', () => {
     const sheet = screen.getByRole('dialog', { name: 'More' });
     await userEvent.click(within(sheet).getByRole('link', { name: 'Settings' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(await heading('Settings')).toBeInTheDocument();
+    expect(await heading('Outreach settings')).toBeInTheDocument();
   });
 });
 
@@ -242,7 +264,7 @@ describe('keyboard', () => {
   it('goes to a screen with a "g" sequence', async () => {
     await renderSignedIn();
     await userEvent.keyboard('g,');
-    expect(await heading('Settings')).toBeInTheDocument();
+    expect(await heading('Outreach settings')).toBeInTheDocument();
     await userEvent.keyboard('gc');
     expect(await heading('Companies')).toBeInTheDocument();
   });

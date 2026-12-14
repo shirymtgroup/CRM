@@ -5,6 +5,8 @@ import { Suspense, useMemo } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/index.ts';
+import { toSummarizeCountQuery } from '@/features/meetings/index.ts';
+import { myWaitingQuery } from '@/features/outreach/index.ts';
 import { reviewCountQuery } from '@/features/review/index.ts';
 import { useRealtimeInvalidation } from '@/shared/supabase/index.ts';
 import { Skeleton } from '@/shared/ui/index.ts';
@@ -16,7 +18,11 @@ export function AppShell() {
   const account = useMemo(() => ({ person: profile?.display_name ?? null, onSignOut: () => { void signOut(); } }), [profile, signOut]);
   useRealtimeInvalidation();
   const review = useQuery({ ...reviewCountQuery(profile?.id ?? ''), enabled: profile !== null });
-  const counts = useMemo(() => ({ ...NOTHING_WAITING, review: review.data ?? 0 }), [review.data]);
+  const meetings = useQuery({ ...toSummarizeCountQuery(profile?.id ?? ''), enabled: profile !== null });
+  const outreach = useQuery({ ...myWaitingQuery(profile?.id ?? ''), enabled: profile !== null });
+  const outreachCount = outreach.data ? outreach.data.approve + outreach.data.send : 0;
+  const counts = useMemo(() => ({ ...NOTHING_WAITING, review: review.data ?? 0, meetings: meetings.data ?? 0, outreach: outreachCount }),
+    [review.data, meetings.data, outreachCount]);
   return (
     <NavCountsContext value={counts}>
       <AppFrame account={account}>

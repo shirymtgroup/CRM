@@ -24,6 +24,8 @@ jobs:
         run: npm test -w supabase
       - name: Shared rules (types, tests, coverage)
         run: npm run typecheck -w packages/domain && npm test -w packages/domain
+      - name: MCP server for agents (types, tests, coverage)
+        run: npm run typecheck -w packages/mcp && npm test -w packages/mcp
       - name: Legacy import
         run: npm test -w tools/import-legacy
       # The old server's score and the new computeScore on a synthetic old database: every part at every level.

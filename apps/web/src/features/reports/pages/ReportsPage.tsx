@@ -1,5 +1,6 @@
 // Reports. Research: per search template, how many companies the agents checked, how many leads were reviewed and
-// accepted, and why the others were rejected or skipped, for a period. Outreach comes with the Outreach screen.
+// accepted, and why the others were rejected or skipped, for a period. Outreach: who was written to and how it went,
+// per lead owner and search template (components/OutreachReport.tsx).
 
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -7,18 +8,16 @@ import { useQuery } from '@tanstack/react-query';
 import { BarChart3 } from 'lucide-react';
 import { rejectReasonLabel } from '@/features/leads/index.ts';
 import { skipReasonLabel } from '@/features/templates/labels.ts';
-import { useFormat, useI18n, type StringKey } from '@/shared/i18n/index.ts';
+import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import {
-  Button, DataTable, EmptyState, FieldLabel, FilterBar, Notice, PageBody, PageHeader, ProgressBar, PropertyList, Section, SegmentedControl, SidePanel,
-  StatTile, Tabs, TextInput, type DataColumn, type Tab,
+  Button, DataTable, EmptyState, Notice, PageBody, PageHeader, ProgressBar, PropertyList, Section, SidePanel, StatTile, Tabs, type DataColumn, type Tab,
 } from '@/shared/ui/index.ts';
-import { PERIODS, periodRange, researchMetricsQuery, sumOf, todayUtc, type DayRange, type Period, type TemplateMetrics } from '../api.ts';
+import { researchMetricsQuery, sumOf, type TemplateMetrics } from '../api.ts';
+import { OutreachReport } from '../components/OutreachReport.tsx';
+import { PeriodBar, usePeriod } from '../components/Period.tsx';
 
 const REPORT_TABS = ['research', 'outreach'] as const;
 type ReportTab = (typeof REPORT_TABS)[number];
-const PERIOD_LABELS: Record<Period, StringKey> = {
-  month: 'reports.period.month', quarter: 'reports.period.quarter', year: 'reports.period.year', custom: 'reports.period.custom',
-};
 
 const percent = (part: number, whole: number) => (whole <= 0 ? 0 : Math.round((part / whole) * 100));
 const keyOf = (row: TemplateMetrics) => row.search_template_id ?? 0;
@@ -89,14 +88,9 @@ function Breakdown({ row, onClose }: { row: TemplateMetrics | null; onClose: () 
 function Research() {
   const { t } = useI18n();
   const format = useFormat();
-  const [period, setPeriod] = useState<Period>('month');
-  const [custom, setCustom] = useState<DayRange>(() => periodRange('month'));
+  const periodState = usePeriod();
+  const { period, setPeriod, problem: customProblem, range } = periodState;
   const [open, setOpen] = useState<TemplateMetrics | null>(null);
-  const customProblem = period !== 'custom' ? null
-    : custom.from === '' || custom.to === '' ? t('reports.rangeMissing')
-      : custom.from > custom.to ? t('reports.rangeBackwards')
-        : custom.to > todayUtc() ? t('reports.rangeFuture') : null;
-  const range = period === 'custom' ? custom : periodRange(period);
   const metrics = useQuery({ ...researchMetricsQuery(range), enabled: customProblem === null });
   const all = metrics.data ?? [];
   const rows = all.filter((row) => row.reviewed + row.leads_created + row.sessions + row.pending > 0);
@@ -125,23 +119,7 @@ function Research() {
 
   return (
     <>
-      <FilterBar>
-        <SegmentedControl label={t('reports.period.label')} value={period} onChange={setPeriod}
-          options={PERIODS.map((key) => ({ key, label: t(PERIOD_LABELS[key]) }))} />
-        {period === 'custom' && (
-          <span className="flex items-end gap-2">
-            <FieldLabel label={t('reports.from')} htmlFor="reports-from">
-              <TextInput id="reports-from" type="date" value={custom.from} max={todayUtc()} invalid={customProblem !== null}
-                onChange={(event) => setCustom({ ...custom, from: event.target.value })} />
-            </FieldLabel>
-            <FieldLabel label={t('reports.to')} htmlFor="reports-to">
-              <TextInput id="reports-to" type="date" value={custom.to} max={todayUtc()} invalid={customProblem !== null}
-                onChange={(event) => setCustom({ ...custom, to: event.target.value })} />
-            </FieldLabel>
-          </span>
-        )}
-        <span className="text-sm text-muted">{t('reports.rangeLine', { from: format.date(`${range.from}T12:00:00Z`), to: format.date(`${range.to}T12:00:00Z`) })}</span>
-      </FilterBar>
+      <PeriodBar state={periodState} idPrefix="reports" />
       <div className="flex flex-col gap-4 p-3 md:p-5">
         {customProblem && <Notice tone="signal">{customProblem}</Notice>}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -175,7 +153,7 @@ export function ReportsPage() {
     <PageBody layout="flush">
       <PageHeader title={t('nav.reports')} />
       <Tabs tabs={tabs} active={tab} label={t('nav.reports')} onChange={(key) => setParams(key === 'research' ? {} : { tab: key }, { replace: true })}>
-        {tab === 'research' ? <Research /> : <div className="p-5"><Notice tone="info">{t('reports.outreachSoon')}</Notice></div>}
+        {tab === 'research' ? <Research /> : <OutreachReport />}
       </Tabs>
     </PageBody>
   );
