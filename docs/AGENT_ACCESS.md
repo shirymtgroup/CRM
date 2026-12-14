@@ -20,8 +20,9 @@ Postgres: access policies + the gate functions (start_search_session, submit_lea
 - **One remote MCP server**, the Supabase function `mcp`, at `https://<project-ref>.supabase.co/functions/v1/mcp`
   (for this project `https://znjrfzrymnwkeeffapvz.supabase.co/functions/v1/mcp`). It is stateless: every POST carries
   its own token and is answered as `application/json`. GET and DELETE answer 405 (no event stream, no sessions).
-- **Supabase Auth is the OAuth 2.1 authorization server.** Claude registers itself (dynamic client registration),
-  sends the person to Supabase's `/auth/v1/oauth/authorize`, which sends the browser to the web app's consent page
+- **Supabase Auth is the OAuth 2.1 authorization server.** Claude is registered by hand as two public OAuth clients
+  ("Claude" and "Claude Code", see "Registering Claude" below; dynamic client registration is off). Each person pastes
+  the client ID when adding the connector. Claude sends the person to Supabase's `/auth/v1/oauth/authorize`, which sends the browser to the web app's consent page
   `/oauth/consent?authorization_id=…`. The person signs in with Google if needed, sees which app asks, where it returns
   to and what it may and may not do, and approves or denies. Claude then gets a Supabase access token (a JWT) that
   carries a `client_id` claim.
@@ -102,13 +103,41 @@ not" table as an agent.
 
 ## Connecting Claude
 
-The address is shown in the app under **Settings › My agent** (`/settings/agent`), with a copy button.
+### Registering Claude (once, by whoever manages the CRM)
 
-- **Claude desktop or claude.ai:** Settings › Connectors › *Add custom connector*. Name "YMT CRM", URL
-  `https://znjrfzrymnwkeeffapvz.supabase.co/functions/v1/mcp`. Claude opens the sign-in; sign in with the YMT Google
-  account and approve. (On Team/Enterprise plans an owner may have to add the connector for the organisation first.)
-- **Claude Code:** `claude mcp add --transport http ymt-crm https://znjrfzrymnwkeeffapvz.supabase.co/functions/v1/mcp`,
-  then in Claude Code type `/mcp`, choose `ymt-crm` and authenticate; the browser opens the same sign-in.
+**Why by hand.** Supabase's OAuth server can let any program register itself (*dynamic client registration*). With
+that on, anyone could register a look-alike program ("Claude", with a convincing logo and website) and send a team
+member a sign-in link; the consent page would show the look-alike's chosen name, and one careless approval would give
+it the person's access to the CRM. So registration is off, and the only clients are the two registered here.
+
+1. Supabase dashboard › **Authentication › OAuth Server**: on; *Authorization path* `/oauth/consent`; *Allow dynamic
+   client registration* **off**. (The same settings are in `supabase/config.jsonc`, `auth.oauth_server`.)
+2. **Authentication › OAuth Apps › Add a new client**, twice:
+
+   | Name | Redirect URI | Type |
+   |---|---|---|
+   | `Claude` (claude.ai, Claude desktop, Claude mobile) | `https://claude.ai/api/mcp/auth_callback` | Public (no secret, PKCE) |
+   | `Claude Code` | `http://localhost:8976/callback` | Public (no secret, PKCE) |
+
+3. Put the two client IDs (public identifiers, not secrets) in `apps/web/.env.local` (or the same variables in the
+   build environment): `VITE_AGENT_CLIENT_ID` = the client ID of "Claude", `VITE_AGENT_CODE_CLIENT_ID` = the client ID
+   of "Claude Code". Then build and deploy the web app (`docs/OPERATIONS.md`, section 5). Settings › My agent shows
+   them with copy buttons; while a variable is empty the page says "Not set up yet. Ask the person who manages the CRM."
+
+### Each person
+
+**Settings › My agent** (`/settings/agent`) shows the server address and both client IDs, each with a copy button.
+
+- **Claude apps (claude.ai, desktop, mobile):** Settings › Connectors › *Add custom connector*. Name "YMT CRM", paste
+  the address (`https://znjrfzrymnwkeeffapvz.supabase.co/functions/v1/mcp`). Choose OAuth sign-in; under the OAuth
+  client choice pick *Use your own OAuth client* (also labelled *Your own OAuth client*); paste the client ID for the
+  Claude apps; leave the client secret empty; *Connect*. The CRM's consent page opens: sign in with the YMT Google
+  account if asked, and approve. A connector's settings cannot be changed after it is added: to fix a mistake, remove
+  the connector and add it again. (On Team/Enterprise plans an owner may have to add the connector for the
+  organisation first.)
+- **Claude Code:** one command, shown on the page with the real values filled in and a copy button:
+  `claude mcp add --transport http --client-id <Claude Code client ID> --callback-port 8976 ymt-crm https://znjrfzrymnwkeeffapvz.supabase.co/functions/v1/mcp`,
+  then in Claude Code type `/mcp`, choose `ymt-crm` and sign in; the browser opens the same consent page.
 - **Removing access:** Settings › My agent › Approved apps › *Remove access* (Supabase revokes the grant, ends the
   client's sessions and invalidates its refresh tokens).
 
@@ -119,8 +148,9 @@ Nothing has been deployed or pushed. In this order:
 1. **Authentication › URL Configuration** in the Supabase dashboard: *Site URL* must be the web app's address (the
    consent page is Site URL + `/oauth/consent`). Today the app runs at `http://localhost:5173`; set the real address
    once the app is deployed, and keep it in *Redirect URLs* too.
-2. **Authentication › OAuth Server** in the dashboard: turn it on, set the *Authorization path* to `/oauth/consent`,
-   turn on *Allow dynamic client registration*. (The same three settings are in `supabase/config.jsonc`, `auth.oauth_server`.)
+2. **Authentication › OAuth Server** and **OAuth Apps** in the dashboard: as in "Registering Claude" above (server on,
+   *Authorization path* `/oauth/consent`, dynamic registration **off**, the two public clients), and the two client
+   IDs into the web app's build.
 3. Recommended: **Project Settings › JWT Keys**: move to asymmetric signing keys (RS256/ES256) if the project still
    uses the legacy shared secret, so tokens are verified against the public JWKS.
 4. Deploy the function from the repository root:
@@ -141,7 +171,8 @@ project.
 Step 4 is done when "a real Claude session runs a search from a template and the leads appear in review; each 'may
 not' is refused". With the function deployed and the OAuth server on:
 
-1. In the web app, open Settings › My agent; copy the address. Add the connector in Claude (see above).
+1. In the web app, open Settings › My agent; copy the address and the client ID. Add the connector in Claude (see
+   "Each person" above).
 2. Claude opens the consent page. Check: the app's name, its website and the "Returns to" host (claude.ai, or
    localhost for Claude Code) are shown, the "will / will not be able to" lists match section 6 of the plan, and you
    are shown as the signed-in person. Approve. Claude reports the connector as connected.
@@ -164,6 +195,11 @@ not' is refused". With the function deployed and the OAuth server on:
 
 ## Known limits and open points
 
+- **Redirect URIs are matched exactly.** Supabase compares the redirect URI a client sends with the registered ones
+  character for character. Claude Code picks a random port unless told otherwise, so it must be added with
+  `--callback-port 8976` (the registered `http://localhost:8976/callback`). If a Claude app is refused with a redirect
+  mismatch, the error shows the address it used: add that address to the "Claude" client's redirect URIs
+  (Authentication › OAuth Apps).
 - **Token audience.** The MCP authorization spec asks resource servers to accept only tokens issued for them (RFC 8707
   audience). Supabase's OAuth tokens carry `aud: "authenticated"`, not the function's address, so the function cannot
   check this; it checks the signature, the issuer (`…/auth/v1`) and the `client_id` claim instead. A custom access

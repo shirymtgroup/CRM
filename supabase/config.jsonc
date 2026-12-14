@@ -445,8 +445,9 @@
       "enabled": true,
       // Path for OAuth consent flow UI
       "authorization_url_path": "/oauth/consent",
-      // Allow dynamic client registration: MCP clients (Claude desktop, claude.ai, Claude Code) register themselves.
-      "allow_dynamic_registration": true
+      // Dynamic client registration stays off: anyone could otherwise register a look-alike app and ask a team member to
+      // approve it. Claude is registered by hand as two public clients ("Claude", "Claude Code"; docs/AGENT_ACCESS.md).
+      "allow_dynamic_registration": false
     }
   },
 

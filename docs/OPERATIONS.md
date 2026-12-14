@@ -120,8 +120,31 @@ curl https://znjrfzrymnwkeeffapvz.supabase.co/functions/v1/mcp/oauth-protected-r
 curl -i -X POST https://znjrfzrymnwkeeffapvz.supabase.co/functions/v1/mcp                    # 401 without a token
 ```
 
-Connecting Claude and the OAuth settings are in `docs/AGENT_ACCESS.md`. `npx supabase functions list` shows what is
-deployed.
+`npx supabase functions list` shows what is deployed.
+
+### Agent sign-in: Claude is registered by hand
+
+Dynamic client registration stays **off**: with it on, anyone could register a look-alike program (named "Claude",
+with a convincing logo) and phish a team member into approving it, which would give it that person's access. Once, in
+the Supabase dashboard:
+
+1. **Authentication › OAuth Server**: on; *Authorization path* `/oauth/consent`; *Allow dynamic client registration*
+   off (matches `auth.oauth_server` in `supabase/config.jsonc`).
+2. **Authentication › OAuth Apps › Add a new client**, twice, both of type **Public** (no secret, PKCE):
+   `Claude` with redirect URI `https://claude.ai/api/mcp/auth_callback` (claude.ai, desktop, mobile), and
+   `Claude Code` with redirect URI `http://localhost:8976/callback`.
+3. Put the client IDs (public, not secrets) in `apps/web/.env.local`: `VITE_AGENT_CLIENT_ID` (the "Claude" client) and
+   `VITE_AGENT_CODE_CLIENT_ID` (the "Claude Code" client). Build and deploy the web app (section 5).
+
+Each person then copies the address and the client ID from Settings › My agent: in a Claude app, *Add custom
+connector*, OAuth sign-in, *Use your own OAuth client*, paste the client ID, leave the secret empty, *Connect*, approve
+on the CRM page (settings cannot be changed afterwards: remove the connector and add it again); in Claude Code, the
+`claude mcp add --transport http --client-id <id> --callback-port 8976 ymt-crm <address>` command the page shows, then
+`/mcp`. Details and the manual test are in `docs/AGENT_ACCESS.md`.
+
+Known limits: Supabase matches redirect URIs exactly, so Claude Code must be added with `--callback-port 8976`. If a
+Claude app is refused with a redirect mismatch, the error shows the address it used; add it to the "Claude" client's
+redirect URIs.
 
 ## 5. Deploy the web app
 
@@ -134,7 +157,8 @@ npx wrangler pages deploy apps/web/dist --project-name ymt-crm
 ```
 
 The build needs `apps/web/.env.local` (or the same variables in Cloudflare): the project address and the
-**publishable** key, never the secret key. After the first deploy:
+**publishable** key, never the secret key, and the agent's two OAuth client IDs (`VITE_AGENT_CLIENT_ID`,
+`VITE_AGENT_CODE_CLIENT_ID`, section 4); without them Settings › My agent says the agent is not set up yet. After the first deploy:
 
 1. Supabase → Authentication → URL configuration: add the Cloudflare address to *Site URL* / *Redirect URLs*.
 2. Google Cloud Console → the OAuth client: nothing to add (Google redirects to Supabase, not to the app), but keep
@@ -197,6 +221,7 @@ Companies screen is for people, not a backup (the lead export is open in the rul
 | "Google hasn't verified this app" or the connection drops after 7 days | The consent screen is in Testing | Publish it (External, In production; basic scopes need no review) |
 | The app does not load data at all, the dashboard says *Paused* | Free project paused after a week without activity | Dashboard → Restore project |
 | An agent gets 401 | Its OAuth grant expired or was revoked, or the person was removed | Reconnect in Claude (`docs/AGENT_ACCESS.md`); check the person is listed |
+| Claude's sign-in fails with a redirect mismatch | The redirect URI it sent is not registered exactly | Claude Code: add it again with `--callback-port 8976`. A Claude app: add the address shown in the error to the "Claude" client's redirect URIs (Authentication › OAuth Apps) |
 
 Logs: Dashboard → Logs → Auth (sign-in refusals show the reason), and Logs → Edge Functions for `mcp`.
 
