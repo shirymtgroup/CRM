@@ -26,7 +26,7 @@ function Details({ meeting }: { meeting: MeetingDetail }) {
 
   const items: PropertyItem[] = [
     { key: 'when', label: t('meetings.field.when'), value: <span><bdi>{text.when(meeting.scheduled_at)}</bdi>–<bdi>{format.time(endOf(meeting))}</bdi></span> },
-    { key: 'duration', label: t('meetings.field.duration'), value: t('meetings.minutes', { count: meeting.duration_minutes }) },
+    { key: 'duration', label: t('meetings.field.duration'), value: meeting.duration_minutes == null ? null : t('meetings.minutes', { count: meeting.duration_minutes }) },
     {
       key: 'where',
       label: t('meetings.field.where'),
