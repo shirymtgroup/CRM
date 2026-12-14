@@ -13,7 +13,7 @@ other accounts.
 |---|---|---|
 | GitHub | `shirymtgroup`, repository `shirymtgroup/CRM` (remote `origin`) | plain `git`; identity and login are set for this repository only |
 | Supabase | organisation `YMT`, project `CRM`, ref `znjrfzrymnwkeeffapvz`, region eu-west-2 (London), free plan | `npx supabase …` (signed in with the GitHub account; the project is linked) |
-| Cloudflare | signed up with the same GitHub account | `npx wrangler …` after `npx wrangler login`; not needed until deployment |
+| Cloudflare | signed up with the same GitHub account | `npx wrangler …` (signed in). The app is the worker `ymt-crm` at https://ymt-crm.ymt-web.workers.dev; deploy with `npx wrangler deploy` from `apps/web` after a build |
 
 - The remote `amitai` (`AmitaiMyers/YMT`) is the old repository, kept for history. Never push to it.
 - Supabase commands default to a local Docker stack, which this PC does not have. Pass `--remote` to work on the

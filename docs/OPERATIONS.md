@@ -125,7 +125,7 @@ deployed.
 
 ## 5. Deploy the web app
 
-Not deployed yet; the plan is Cloudflare static hosting (plan section 11).
+Deployed on Cloudflare (static files only) at https://ymt-crm.ymt-web.workers.dev, worker name `ymt-crm`. To deploy again: `npm run build -w apps/web`, then `npx wrangler deploy` from `apps/web`.
 
 ```
 npm run build -w apps/web            # apps/web/dist
