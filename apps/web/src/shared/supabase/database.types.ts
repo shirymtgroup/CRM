@@ -1499,6 +1499,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_watch_list_rows: {
+        Args: { p_rows: Json; p_watch_list_id: number }
+        Returns: Json
+      }
       assign_lead: {
         Args: { p_lead_id: number; p_owner_id: string }
         Returns: {
@@ -1754,6 +1758,250 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      exclude_company: {
+        Args: {
+          p_category?: string
+          p_company_id?: number
+          p_name: string
+          p_reason?: string
+          p_website?: string
+        }
+        Returns: {
+          category: string | null
+          company_id: number | null
+          contact_id: number | null
+          created_at: string
+          created_by: string | null
+          domain: string | null
+          id: number
+          kind: string
+          name: string | null
+          name_key: string | null
+          reason: string | null
+          registry_number: string | null
+          value: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "exclusions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      finish_search_session: {
+        Args: {
+          p_error?: string
+          p_session_id: number
+          p_status: string
+          p_summary?: string
+        }
+        Returns: {
+          batch_size: number
+          candidates_found: number
+          cards_created: number
+          companies_checked: number
+          created_at: string
+          duplicates: number
+          error: string | null
+          filtered: number
+          finished_at: string | null
+          id: number
+          lead_id: number | null
+          requested_by: string | null
+          search_template_id: number
+          search_template_version_id: number
+          skipped: NonNullable<Json>
+          started_at: string | null
+          status: string
+          summary: string | null
+          via_agent: boolean
+          watch_list_id: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "search_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      import_watch_list: {
+        Args: {
+          p_name: string
+          p_rows: Json
+          p_source_note: string
+          p_source_url: string
+        }
+        Returns: Json
+      }
+      mark_watch_list_checked: {
+        Args: { p_entry_ids: number[]; p_session_id: number }
+        Returns: number
+      }
+      next_watch_list_entries: {
+        Args: { p_limit?: number; p_session_id: number }
+        Returns: {
+          country: string
+          domain: string
+          entry_id: number
+          last_checked_at: string
+          name: string
+          notes: string
+          website: string
+        }[]
+      }
+      open_lead_for_review: {
+        Args: { p_lead_id: number }
+        Returns: {
+          actual_revenue_usd: number
+          business_need: string
+          close_note: string | null
+          close_reason: string | null
+          closed_at: string | null
+          company_id: number
+          created_at: string
+          deal_model: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          decision_reason: string | null
+          defer_until: string | null
+          evidence_check: string
+          evidence_date: string | null
+          evidence_quote: string | null
+          evidence_source_id: number | null
+          expected_value_usd: number
+          flags: NonNullable<Json>
+          id: number
+          last_activity_at: string | null
+          need_type: string
+          opened_at: string | null
+          origin: string
+          originator: string | null
+          owner_id: string | null
+          proposed_service: string | null
+          reason_to_act: string | null
+          relationship_role: string
+          replied_at: string | null
+          review_seconds: number | null
+          search_session_id: number | null
+          search_template_id: number | null
+          search_template_version_id: number | null
+          service_code: string | null
+          stage: string | null
+          stage_changed_at: string | null
+          status: string
+          subsector_fit: string | null
+          target_country: string
+          trigger_checked_at: string | null
+          trigger_kind: string | null
+          trigger_live: boolean | null
+          trigger_strength: string | null
+          unknowns: NonNullable<Json>
+          verdict: string | null
+          verdict_reason: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "leads"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      record_lead_reply: {
+        Args: { p_lead_id: number; p_replied_at?: string }
+        Returns: {
+          actual_revenue_usd: number
+          business_need: string
+          close_note: string | null
+          close_reason: string | null
+          closed_at: string | null
+          company_id: number
+          created_at: string
+          deal_model: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          decision_reason: string | null
+          defer_until: string | null
+          evidence_check: string
+          evidence_date: string | null
+          evidence_quote: string | null
+          evidence_source_id: number | null
+          expected_value_usd: number
+          flags: NonNullable<Json>
+          id: number
+          last_activity_at: string | null
+          need_type: string
+          opened_at: string | null
+          origin: string
+          originator: string | null
+          owner_id: string | null
+          proposed_service: string | null
+          reason_to_act: string | null
+          relationship_role: string
+          replied_at: string | null
+          review_seconds: number | null
+          search_session_id: number | null
+          search_template_id: number | null
+          search_template_version_id: number | null
+          service_code: string | null
+          stage: string | null
+          stage_changed_at: string | null
+          status: string
+          subsector_fit: string | null
+          target_country: string
+          trigger_checked_at: string | null
+          trigger_kind: string | null
+          trigger_live: boolean | null
+          trigger_strength: string | null
+          unknowns: NonNullable<Json>
+          verdict: string | null
+          verdict_reason: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "leads"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      record_skipped_company: {
+        Args: {
+          p_company_name: string
+          p_detail?: string
+          p_reason: string
+          p_session_id: number
+          p_source_url?: string
+          p_website?: string
+        }
+        Returns: Json
+      }
+      remove_exclusion: {
+        Args: { p_id: number }
+        Returns: {
+          category: string | null
+          company_id: number | null
+          contact_id: number | null
+          created_at: string
+          created_by: string | null
+          domain: string | null
+          id: number
+          kind: string
+          name: string | null
+          name_key: string | null
+          reason: string | null
+          registry_number: string | null
+          value: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "exclusions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       reopen_lead: {
         Args: { p_lead_id: number }
         Returns: {
@@ -1812,6 +2060,164 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      replace_shepha_list: { Args: { p_rows: Json }; Returns: number }
+      research_metrics: {
+        Args: { p_from?: string; p_to?: string }
+        Returns: {
+          acceptance_rate: number
+          accepted: number
+          avg_review_seconds: number
+          candidates_found: number
+          code: string
+          companies_checked: number
+          contacts_decided: number
+          contacts_wrong: number
+          deferred: number
+          duplicates: number
+          filtered: number
+          leads_created: number
+          median_review_seconds: number
+          name: string
+          owner_id: string
+          pending: number
+          reject_reasons: Json
+          rejected: number
+          review_by_version: Json
+          reviewed: number
+          search_template_id: number
+          sessions: number
+          skip_reasons: Json
+          verify: number
+          wrong_market: number
+        }[]
+      }
+      save_search_template: {
+        Args: {
+          p_change_note?: string
+          p_criteria?: Json
+          p_template?: Json
+          p_template_id: number
+        }
+        Returns: {
+          code: string
+          created_at: string
+          current_version_id: number | null
+          default_batch: number
+          default_deal_model: string | null
+          freshness_days: number
+          id: number
+          name: string
+          owner_id: string | null
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "search_templates"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      send_watch_list_entries_to_review: {
+        Args: {
+          p_entry_ids: number[]
+          p_template_id?: number
+          p_watch_list_id: number
+        }
+        Returns: Json
+      }
+      set_lead_step: {
+        Args: { p_lead_id: number; p_note?: string; p_step: string }
+        Returns: {
+          actual_revenue_usd: number
+          business_need: string
+          close_note: string | null
+          close_reason: string | null
+          closed_at: string | null
+          company_id: number
+          created_at: string
+          deal_model: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          decision_reason: string | null
+          defer_until: string | null
+          evidence_check: string
+          evidence_date: string | null
+          evidence_quote: string | null
+          evidence_source_id: number | null
+          expected_value_usd: number
+          flags: NonNullable<Json>
+          id: number
+          last_activity_at: string | null
+          need_type: string
+          opened_at: string | null
+          origin: string
+          originator: string | null
+          owner_id: string | null
+          proposed_service: string | null
+          reason_to_act: string | null
+          relationship_role: string
+          replied_at: string | null
+          review_seconds: number | null
+          search_session_id: number | null
+          search_template_id: number | null
+          search_template_version_id: number | null
+          service_code: string | null
+          stage: string | null
+          stage_changed_at: string | null
+          status: string
+          subsector_fit: string | null
+          target_country: string
+          trigger_checked_at: string | null
+          trigger_kind: string | null
+          trigger_live: boolean | null
+          trigger_strength: string | null
+          unknowns: NonNullable<Json>
+          verdict: string | null
+          verdict_reason: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "leads"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_search_template_status: {
+        Args: { p_status: string; p_template_id: number }
+        Returns: {
+          code: string
+          created_at: string
+          current_version_id: number | null
+          default_batch: number
+          default_deal_model: string | null
+          freshness_days: number
+          id: number
+          name: string
+          owner_id: string | null
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "search_templates"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      start_search_session: {
+        Args: {
+          p_batch_size: number
+          p_lead_id?: number
+          p_template_id: number
+          p_watch_list_id?: number
+        }
+        Returns: Json
+      }
+      submit_lead: {
+        Args: { p_lead: Json; p_session_id: number }
+        Returns: Json
       }
     }
     Enums: {

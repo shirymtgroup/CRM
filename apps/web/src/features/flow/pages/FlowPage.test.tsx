@@ -226,4 +226,21 @@ describe('FlowPage', () => {
     expect(panel.getByRole('button', { name: 'סגירה…' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'לוח' })).toBeInTheDocument();
   });
+
+  it('sets the step of a lead by hand and records a reply from the quick view', async () => {
+    answers();
+    fakeSupabase.rpc.mockResolvedValue({ data: { id: 1 }, error: null });
+    renderWithProviders(<FlowPage />, { route: '/flow' });
+    await userEvent.click(await screen.findByRole('row', { name: /Arava/ }));
+    const panel = within(screen.getByRole('complementary', { name: 'Arava' }));
+    await userEvent.click(panel.getByRole('button', { name: 'Set the step…' }));
+    const step = within(screen.getByRole('dialog', { name: 'Set the step of Arava' }));
+    await userEvent.click(step.getByRole('radio', { name: 'Meeting' }));
+    await userEvent.click(step.getByRole('button', { name: 'Set the step' }));
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('set_lead_step', { p_lead_id: 1, p_step: 'meeting' }));
+    await userEvent.click(panel.getByRole('button', { name: 'Record a reply…' }));
+    const reply = within(screen.getByRole('dialog', { name: 'When did Arava reply?' }));
+    await userEvent.click(reply.getByRole('button', { name: 'Record the reply' }));
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('record_lead_reply', { p_lead_id: 1, p_replied_at: expect.any(String) }));
+  });
 });

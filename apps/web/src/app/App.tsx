@@ -13,6 +13,13 @@ const FlowPage = lazy(() => import('@/features/flow/pages/FlowPage.tsx').then((m
 const CompaniesPage = lazy(() => import('@/features/companies/pages/CompaniesPage.tsx').then((module) => ({ default: module.CompaniesPage })));
 const CompanyPage = lazy(() => import('@/features/companies/pages/CompanyPage.tsx').then((module) => ({ default: module.CompanyPage })));
 const LeadPage = lazy(() => import('@/features/leads/pages/LeadPage.tsx').then((module) => ({ default: module.LeadPage })));
+const ReviewPage = lazy(() => import('@/features/review/pages/ReviewPage.tsx').then((module) => ({ default: module.ReviewPage })));
+const TemplatesPage = lazy(() => import('@/features/templates/pages/TemplatesPage.tsx').then((module) => ({ default: module.TemplatesPage })));
+const NewTemplatePage = lazy(() => import('@/features/templates/pages/NewTemplatePage.tsx').then((module) => ({ default: module.NewTemplatePage })));
+const TemplatePage = lazy(() => import('@/features/templates/pages/TemplatePage.tsx').then((module) => ({ default: module.TemplatePage })));
+const ListsPage = lazy(() => import('@/features/lists/pages/ListsPage.tsx').then((module) => ({ default: module.ListsPage })));
+const WatchListPage = lazy(() => import('@/features/lists/pages/WatchListPage.tsx').then((module) => ({ default: module.WatchListPage })));
+const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage.tsx').then((module) => ({ default: module.ReportsPage })));
 const ComingSoonPage = lazy(() => import('./ComingSoonPage.tsx').then((module) => ({ default: module.ComingSoonPage })));
 
 // A screen leaves these two lists when it is rebuilt and gets its own <Route> below.
@@ -35,10 +42,17 @@ export function App() {
       <Route element={<AppShell />}>
         <Route path={HOME_PATH} element={<TodayPage />} />
         {/* Rebuilt screens come before the placeholders: of two routes with one path the first wins. */}
+        <Route path="/review" element={<ReviewPage />} />
         <Route path="/flow" element={<FlowPage />} />
         <Route path="/companies" element={<CompaniesPage />} />
         <Route path="/companies/:id" element={<CompanyPage />} />
         <Route path="/leads/:id" element={<LeadPage />} />
+        <Route path="/search" element={<TemplatesPage />} />
+        <Route path="/search/new" element={<NewTemplatePage />} />
+        <Route path="/search/:id" element={<TemplatePage />} />
+        <Route path="/lists" element={<ListsPage />} />
+        <Route path="/lists/watch/:id" element={<WatchListPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
         {NOT_REBUILT_YET.map((item) => <Route key={item.to} path={item.to} element={<ComingSoonPage titleKey={item.key} />} />)}
         {DETAIL_ROUTES.map((route) => <Route key={route.path} path={route.path} element={<ComingSoonPage titleKey={titleOf(route.parent)} />} />)}
         {Object.entries(RENAMED_PATHS).map(([from, to]) => <Route key={from} path={from} element={<Renamed to={to} />} />)}

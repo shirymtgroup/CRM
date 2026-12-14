@@ -1,5 +1,18 @@
 export {
-  CLOSE_NOTE_MAX, closeLead, createLead, leadDetailQuery, reopenLead, setLeadStage, updateLead,
+  CLOSE_NOTE_MAX, EVIDENCE_COLUMNS, assignLead, closeLead, createLead, decideLead, fetchLeadsWithEvidence, leadDetailQuery, leadEvidenceQuery, markLeadOpened,
+  LEAD_STEPS, OWNED_STEPS, STEP_NOTE_MAX, offeringsQuery, recordLeadReply, reopenLead, setLeadStage, setLeadStep, textList, toLeadEvidence, updateLead,
 } from './api.ts';
-export type { CompanyLead, DealModel, Lead, LeadChanges, LeadClosing, LeadDetail, LeadInput, NeedType } from './api.ts';
-export { closeReasonLabel, daysSince, dealModelLabel, leadStageLabel, leadStatusLabel, needTypeLabel } from './labels.ts';
+export type { LeadStep } from './api.ts';
+export type {
+  CompanyFact, CompanyLead, DealModel, EvidenceCompany, EvidenceSourceRef, Lead, LeadChanges, LeadClosing, LeadDecision, LeadDetail, LeadEvidence,
+  LeadInput, NeedType, Offering, RejectReason,
+} from './api.ts';
+export {
+  DECIDABLE_STATUSES, DECISION_NOTE_MAX, DEFER_DEFAULT_DAYS, addDays, checkDecision, emptyDraft, isDecidable, needsNote, todayUtc,
+  type AskedDecision, type DecisionDraft, type DecisionKind, type DecisionProblem,
+} from './decision.ts';
+export { leadScore, scoreInputFor, scoredPeople } from './score.ts';
+export {
+  FACT_FIELDS, closeReasonLabel, daysSince, dealModelLabel, evidenceCheckLabel, factFieldLabel, flagLabel, leadStageLabel, leadStatusLabel, needTypeLabel,
+  rejectReasonLabel, scoreLevelLabel, scorePartLabel, triggerLabel, verdictLabel,
+} from './labels.ts';

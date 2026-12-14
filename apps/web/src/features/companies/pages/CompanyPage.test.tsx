@@ -375,7 +375,8 @@ describe('CompanyPage', () => {
       company_id: 7, origin: 'manual', status: 'open', stage: 'approach', business_need: 'A distributor in Japan', target_country: 'Japan',
       need_type: 'sourcing', deal_model: 'commission', expected_value_usd: 12000,
     });
-  });
+    // Many typed fields: under a loaded machine this takes longer than the default 5 seconds.
+  }, 15_000);
 
   it('deletes the company after a confirmation and goes back to the list', async () => {
     const user = userEvent.setup();

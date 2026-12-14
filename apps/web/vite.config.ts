@@ -7,7 +7,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   // Google sign-in returns only to http://localhost:5173, so the port must never move.
-  server: { port: 5173, strictPort: true },
+  // All local addresses: some browsers open "localhost" over IPv4 and others over IPv6.
+  server: { port: 5173, strictPort: true, host: true },
   build: {
     rollupOptions: {
       output: {

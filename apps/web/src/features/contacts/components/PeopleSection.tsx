@@ -31,7 +31,8 @@ function RoleBadge({ contact }: { contact: Contact }) {
   return <Badge tone="success">{contact.verified_at ? t('contacts.roleCheckedOn', { date: format.date(contact.verified_at) }) : t('contacts.roleChecked')}</Badge>;
 }
 
-function SuggestedPeople({ people }: { people: readonly Contact[] }) {
+/** People an agent suggested, each confirmed or dismissed with a reason. Also shown on Review and the lead page. */
+export function SuggestedPeople({ people }: { people: readonly Contact[] }) {
   const { t } = useI18n();
   const toast = useToast();
   const accept = useAction(confirmContact, { invalidates: INVALIDATES });

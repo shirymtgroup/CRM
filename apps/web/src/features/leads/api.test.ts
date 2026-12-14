@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { answerTables, failed, ok, runQuery } from '@/test/fakeQuery.ts';
 import { fakeSupabase } from '@/test/fakeSupabase.ts';
-import { closeLead, createLead, leadDetailQuery, reopenLead, setLeadStage, updateLead } from './api.ts';
+import {
+  assignLead, closeLead, createLead, decideLead, fetchLeadsWithEvidence, leadDetailQuery, leadEvidenceQuery, markLeadOpened, offeringsQuery, reopenLead,
+  recordLeadReply, setLeadStage, setLeadStep, textList, updateLead,
+} from './api.ts';
 import { closeReasonLabel, daysSince, dealModelLabel, leadStageLabel, leadStatusLabel, needTypeLabel } from './labels.ts';
 
 const lead = { id: 3, company_id: 7, status: 'open', stage: 'approach', business_need: 'A distributor in Japan' };
@@ -118,5 +121,90 @@ describe('labels', () => {
     const now = Date.parse('2026-12-09T12:00:00.000Z');
     expect(daysSince('2026-12-01T13:00:00.000Z', now)).toBe(7);
     expect(daysSince('2026-12-10T00:00:00.000Z', now)).toBe(0);
+  });
+});
+
+describe('evidence and review decisions', () => {
+  const row = { id: 3, flags: ['weak_evidence', 5], unknowns: null, version: { id: 1, version: 2, service_codes: ['IL-1', ''] }, company: { id: 7 } };
+
+  it('reads a lead with its evidence, reading the stored lists as text', async () => {
+    const { leads } = answerTables({ leads: ok(row) });
+    const options = leadEvidenceQuery(3);
+    expect(options.queryKey).toEqual(['leads', 'evidence', 3]);
+    await expect(runQuery(options)).resolves.toMatchObject({ flags: ['weak_evidence'], unknowns: [], version: { service_codes: ['IL-1'] } });
+    const select = String(leads[0]?.argsOf('select')?.[0]);
+    for (const part of ['source:evidence_sources(', 'version:search_template_versions(', 'contacts(*)', 'facts:evidence_facts(', 'decider:profiles!leads_decided_by_fkey']) {
+      expect(select).toContain(part);
+    }
+    answerTables({ leads: ok(null) });
+    await expect(runQuery(leadEvidenceQuery(9))).resolves.toBeNull();
+  });
+
+  it('reads the leads of some statuses, newest first, with a limit', async () => {
+    const { leads } = answerTables({ leads: ok([row]) });
+    await expect(fetchLeadsWithEvidence(['verify'], 300)).resolves.toHaveLength(1);
+    expect(leads[0]?.calls.slice(1)).toEqual([['in', 'status', ['verify']], ['order', 'created_at', { ascending: false }], ['order', 'id', { ascending: false }], ['limit', 300]]);
+  });
+
+  it('reads the offerings in catalogue order', async () => {
+    const { offerings } = answerTables({ offerings: ok([]) });
+    await runQuery(offeringsQuery());
+    expect(offerings[0]?.calls).toEqual([['select', 'code, line, name_en, name_he, status'], ['order', 'sort']]);
+  });
+
+  it('keeps only texts from a stored list', () => {
+    expect(textList(['a', 1, ' ', null, 'b'])).toEqual(['a', 'b']);
+    expect(textList({ a: 1 })).toEqual([]);
+  });
+
+  it('sends each decision with only the arguments it takes', async () => {
+    fakeSupabase.rpc.mockResolvedValue({ data: lead, error: null });
+    await decideLead(3, { decision: 'accept' });
+    await decideLead(3, { decision: 'verify', note: ' check ' });
+    await decideLead(3, { decision: 'defer', note: 'later', deferUntil: '2027-01-01' });
+    await decideLead(3, { decision: 'reject', reason: 'duplicate' });
+    expect(fakeSupabase.rpc.mock.calls).toEqual([
+      ['decide_lead', { p_lead_id: 3, p_decision: 'accept' }],
+      ['decide_lead', { p_lead_id: 3, p_decision: 'verify', p_note: 'check' }],
+      ['decide_lead', { p_lead_id: 3, p_decision: 'defer', p_note: 'later', p_defer_until: '2027-01-01' }],
+      ['decide_lead', { p_lead_id: 3, p_decision: 'reject', p_reason: 'duplicate' }],
+    ]);
+    fakeSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'This lead was already decided.' } });
+    await expect(decideLead(3, { decision: 'accept' })).rejects.toThrow('This lead was already decided.');
+  });
+
+  it('assigns an owner through the database', async () => {
+    fakeSupabase.rpc.mockResolvedValue({ data: lead, error: null });
+    await assignLead(3, 'u2');
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('assign_lead', { p_lead_id: 3, p_owner_id: 'u2' });
+  });
+
+  it('stores the first opening through the database, which keeps only the owner\'s first one', async () => {
+    fakeSupabase.rpc.mockResolvedValue({ data: lead, error: null });
+    await markLeadOpened(3);
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('open_lead_for_review', { p_lead_id: 3 });
+    fakeSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'denied' } });
+    await expect(markLeadOpened(3)).rejects.toThrow('denied');
+  });
+});
+
+describe('setLeadStep and recordLeadReply', () => {
+  it('sets a step by hand through the database, with the note when there is one', async () => {
+    fakeSupabase.rpc.mockResolvedValue({ data: lead, error: null });
+    await setLeadStep(3, 'meeting');
+    expect(fakeSupabase.rpc).toHaveBeenLastCalledWith('set_lead_step', { p_lead_id: 3, p_step: 'meeting' });
+    await setLeadStep(3, 'rejected', ' Not exporting ');
+    expect(fakeSupabase.rpc).toHaveBeenLastCalledWith('set_lead_step', { p_lead_id: 3, p_step: 'rejected', p_note: 'Not exporting' });
+    await expect(setLeadStep(3, 'review', 'x'.repeat(1001))).rejects.toThrow('longer than 1000');
+  });
+
+  it('records and clears a reply, and throws the reason the database gives', async () => {
+    fakeSupabase.rpc.mockResolvedValue({ data: lead, error: null });
+    await recordLeadReply(3, '2026-12-10T12:00:00.000Z');
+    expect(fakeSupabase.rpc).toHaveBeenLastCalledWith('record_lead_reply', { p_lead_id: 3, p_replied_at: '2026-12-10T12:00:00.000Z' });
+    await recordLeadReply(3, null);
+    expect(fakeSupabase.rpc).toHaveBeenLastCalledWith('record_lead_reply', { p_lead_id: 3, p_replied_at: null });
+    fakeSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'A reply is recorded only on an accepted lead.' } });
+    await expect(recordLeadReply(3, null)).rejects.toThrow('A reply is recorded only on an accepted lead.');
   });
 });

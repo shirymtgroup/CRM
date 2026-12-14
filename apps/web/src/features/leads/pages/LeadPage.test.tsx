@@ -21,7 +21,26 @@ const LEAD = {
   need_type: 'market_entry_distribution', deal_model: 'retainer', expected_value_usd: 45000, actual_revenue_usd: 0, owner_id: 'u1', via_agent: true,
   close_reason: null, close_note: null, closed_at: null, created_at: '2026-11-25T09:00:00+00:00', decided_at: '2026-11-26T09:00:00+00:00',
   stage_changed_at: '2026-12-02T09:00:00+00:00', last_activity_at: '2026-12-03T09:00:00+00:00', replied_at: null,
-  company: { id: 7, name: 'AquaPure Systems', industry: 'Water', country: 'Israel', is_client: false },
+  reason_to_act: 'They opened a Mumbai office in October.', proposed_service: null, evidence_date: '2026-11-01', evidence_quote: 'We are looking for a distribution partner in western India.',
+  evidence_check: 'confirmed', verdict: 'match', verdict_reason: null, trigger_kind: 'distributor_search', trigger_live: null, trigger_checked_at: null,
+  subsector_fit: 'priority', service_code: 'IL-1', originator: 'agent:IN-WATER', defer_until: null, decision_reason: null, decision_note: null, opened_at: null,
+  flags: [], unknowns: ['revenue'], decider: SHIR,
+  source: { id: 3, url: 'https://aquapure.example/news', title: 'News', published_on: '2026-11-01', kind: 'web' },
+  template: { id: 2, code: 'IN-WATER', name: 'Water in India' }, version: { id: 4, version: 3, service_codes: ['IL-1'] },
+  company: {
+    id: 7, name: 'AquaPure Systems', industry: 'Water', country: 'Israel', is_client: false, sector: null, subsector: null, website: 'aquapure.example',
+    employees_min: 50, employees_max: 200, revenue_usd_min: null, revenue_usd_max: null, israel_connection: 'hq_israel', export_proof: 'proven',
+    markets: { india: { status: 'exploring', fit: 'fit', note: 'Office in Mumbai', source_url: null, checked_at: null } },
+    contacts: [
+      { id: 5, company_id: 7, lead_id: null, full_name: 'Noa Levi', job_title: 'VP Sales', status: 'confirmed', email: 'noa@aquapure.example', linkedin_url: null, phone: null,
+        verified: true, verified_at: '2026-12-01T09:00:00+00:00', opted_out_at: null, source_quote: null, via_agent: false, created_at: '2026-11-20T09:00:00+00:00', department: 'sales' },
+      { id: 6, company_id: 7, lead_id: 12, full_name: 'Dan Bar', job_title: 'CEO', status: 'suggested', email: null, linkedin_url: 'https://linkedin.com/in/danbar', phone: null,
+        verified: false, verified_at: null, opted_out_at: null, source_quote: 'Dan Bar, CEO', via_agent: true, created_at: '2026-11-25T09:00:00+00:00', department: null },
+    ],
+    facts: [
+      { id: 1, field: 'employees', value: '120', quote: 'We are 120 people.', checked_at: '2026-11-25T09:00:00+00:00', source: { url: 'https://aquapure.example/about', published_on: null } },
+    ],
+  },
   owner: SHIR,
   drafts: [
     { id: 1, kind: 'first_approach', status: 'sent', sent_at: '2026-11-27T09:00:00+00:00' },
@@ -30,12 +49,13 @@ const LEAD = {
   ],
 };
 const LOST = { ...LEAD, status: 'lost', close_reason: 'no_answer', close_note: 'Three tries', closed_at: '2026-12-06T09:00:00+00:00' };
+const OFFERINGS = [{ code: 'IL-1', line: 'IL', name_en: 'Market entry', name_he: 'כניסה לשוק', status: 'ready' }];
 const CONTACTS = [{ id: 5, company_id: 7, full_name: 'Noa Levi', job_title: 'VP Sales', status: 'confirmed' }];
 const TASKS = [{ id: 50, company_id: 7, description: 'Send the partners deck', assignee_id: 'u1', assignee: SHIR, due_date: null, done: false, is_client_commitment: false }];
 
-type Table = 'leads' | 'contacts' | 'tasks' | 'activities' | 'profiles';
+type Table = 'leads' | 'contacts' | 'tasks' | 'activities' | 'profiles' | 'offerings';
 const answers = (changes: Partial<Record<Table, FakeAnswer>> = {}) => answerTables<Table>({
-  leads: ok(LEAD), contacts: ok(CONTACTS), tasks: ok(TASKS), activities: ok(ACTIVITIES), profiles: ok([SHIR]), ...changes,
+  leads: ok(LEAD), contacts: ok(CONTACTS), tasks: ok(TASKS), activities: ok(ACTIVITIES), profiles: ok([SHIR]), offerings: ok(OFFERINGS), ...changes,
 });
 
 function renderPage(route = '/leads/12', language: 'en' | 'he' = 'en') {
@@ -110,17 +130,146 @@ describe('LeadPage', () => {
     expect(screen.getByText('Stale: no activity for 16 days')).toBeInTheDocument();
   });
 
-  it('shows a lead still in review with its status and the way to Review, without stages or money', async () => {
+  it('shows a lead in review with its evidence, score and people, and accepts it at once', async () => {
+    const user = userEvent.setup();
     const { leads } = answers({ leads: ok({ ...LEAD, status: 'needs_review', stage: null, decided_at: null, stage_changed_at: null }) });
+    fakeSupabase.rpc.mockResolvedValue({ data: { ...LEAD, status: 'open' }, error: null });
     renderPage();
     await ready();
-    expect(screen.getByText('This lead is not in the flow yet: To review')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Approve or reject' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to Review' })).toHaveAttribute('href', '/review');
+    expect(await screen.findByText('We are looking for a distribution partner in western India.')).toBeInTheDocument();
+    expect(screen.getByText('They opened a Mumbai office in October.')).toBeInTheDocument();
+    expect(screen.getByText('No source states: Annual revenue')).toBeInTheDocument();
+    expect(screen.getByText('We are 120 people.', { exact: false })).toBeInTheDocument();
+    expect((await screen.findAllByRole('img', { name: /^Score \d+ of 100$/ })).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Confirm Dan Bar as a contact' })).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Lead stage' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit: Expected value (USD)' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Close as lost' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reopen' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Accept/ }));
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('decide_lead', { p_lead_id: 12, p_decision: 'accept' }));
+    expect(await screen.findByText('AquaPure Systems was accepted and is in the lead flow')).toBeInTheDocument();
     expect(updates(leads)).toEqual([]);
+  });
+
+  it('sends a lead in review to verify from "Other decision", asking for the note first', async () => {
+    const user = userEvent.setup();
+    answers({ leads: ok({ ...LEAD, status: 'needs_review', stage: null }) });
+    fakeSupabase.rpc.mockResolvedValue({ data: LEAD, error: null });
+    renderPage();
+    await ready();
+    await user.click(screen.getByRole('button', { name: 'Other decision' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Verify' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Verify AquaPure Systems' }));
+    await user.click(dialog.getByRole('button', { name: 'Send to verify' }));
+    expect(dialog.getByText('This decision needs a note.')).toBeInTheDocument();
+    expect(fakeSupabase.rpc).not.toHaveBeenCalled();
+    await user.type(dialog.getByRole('textbox', { name: /^What should be checked/ }), ' Is the Mumbai office real? ');
+    await user.click(dialog.getByRole('button', { name: 'Send to verify' }));
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('decide_lead', { p_lead_id: 12, p_decision: 'verify', p_note: 'Is the Mumbai office real?' }));
+    expect(await screen.findByText('AquaPure Systems: a verify task was made for the owner')).toBeInTheDocument();
+  });
+
+  it('asks for an owner before a lead without one can be decided, and assigns one', async () => {
+    const user = userEvent.setup();
+    answers({ leads: ok({ ...LEAD, status: 'manual_assignment', stage: null, owner_id: null, owner: null }), profiles: ok([SHIR, { id: 'u2', display_name: 'Dana' }]) });
+    fakeSupabase.rpc.mockResolvedValue({ data: LEAD, error: null });
+    renderPage();
+    await ready();
+    expect(screen.getByRole('heading', { name: 'Assign an owner' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Accept/ })).not.toBeInTheDocument();
+    await user.keyboard('a');
+    expect(fakeSupabase.rpc).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Assign' }));
+    expect(screen.getByText('Choose a person first.')).toBeInTheDocument();
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Owner' }), 'Dana');
+    await user.click(screen.getByRole('button', { name: 'Assign' }));
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('assign_lead', { p_lead_id: 12, p_owner_id: 'u2' }));
+    expect(await screen.findByText('Dana owns this lead now')).toBeInTheDocument();
+  });
+
+  it('decides a deferred lead again: reject needs a reason, and a note for "Other"', async () => {
+    const user = userEvent.setup();
+    answers({ leads: ok({ ...LEAD, status: 'deferred', stage: null, defer_until: '2027-02-01', decision_note: 'Budget next year' }) });
+    fakeSupabase.rpc.mockResolvedValue({ data: LEAD, error: null });
+    renderPage();
+    await ready();
+    expect(screen.getByRole('heading', { name: 'Deferred until 01/02/2027' })).toBeInTheDocument();
+    expect(screen.getByText('Budget next year')).toBeInTheDocument();
+    await user.keyboard('r');
+    const dialog = within(screen.getByRole('dialog', { name: 'Reject AquaPure Systems' }));
+    await user.click(dialog.getByRole('button', { name: 'Reject' }));
+    expect(dialog.getByText('Rejecting needs a reason.')).toBeInTheDocument();
+    await user.selectOptions(dialog.getByRole('combobox', { name: /^Reason/ }), 'Other');
+    await user.click(dialog.getByRole('button', { name: 'Reject' }));
+    expect(dialog.getByText('This decision needs a note.')).toBeInTheDocument();
+    await user.type(dialog.getByRole('textbox', { name: /^Note/ }), 'Sold to a competitor');
+    await user.click(dialog.getByRole('button', { name: 'Reject' }));
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('decide_lead', { p_lead_id: 12, p_decision: 'reject', p_reason: 'other', p_note: 'Sold to a competitor' }));
+    expect(await screen.findByText('AquaPure Systems was rejected and excluded from searches')).toBeInTheDocument();
+  });
+
+  it('defers with a come-back date after today, 90 days ahead by default, and shows a refusal', async () => {
+    const user = userEvent.setup();
+    answers({ leads: ok({ ...LEAD, status: 'needs_review', stage: null }) });
+    fakeSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'Assign an owner before deciding.' } });
+    renderPage();
+    await ready();
+    await user.keyboard('d');
+    const dialog = within(screen.getByRole('dialog', { name: 'Defer AquaPure Systems' }));
+    const date = dialog.getByLabelText(/^Come back on/);
+    expect(date).toHaveValue('2027-03-10');
+    await user.type(dialog.getByRole('textbox', { name: /^Why not now/ }), 'After the trade show');
+    await user.clear(date);
+    await user.type(date, '2026-12-10');
+    await user.click(dialog.getByRole('button', { name: 'Defer' }));
+    expect(dialog.getByText('The come-back date must be after today.')).toBeInTheDocument();
+    await user.clear(date);
+    await user.type(date, '2027-01-15');
+    await user.click(dialog.getByRole('button', { name: 'Defer' }));
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('decide_lead', {
+      p_lead_id: 12, p_decision: 'defer', p_note: 'After the trade show', p_defer_until: '2027-01-15',
+    }));
+    expect(await screen.findByText('The decision was not saved: Assign an owner before deciding.')).toBeInTheDocument();
+  });
+
+  it('shows a rejected lead with its reason and no way to decide it again', async () => {
+    const user = userEvent.setup();
+    answers({ leads: ok({ ...LEAD, status: 'rejected', stage: null, decision_reason: 'wrong_market', decision_note: 'Only Europe' }) });
+    renderPage();
+    await ready();
+    expect(screen.getByRole('heading', { name: 'Rejected: Wrong market' })).toBeInTheDocument();
+    expect(screen.getByText('Only Europe')).toBeInTheDocument();
+    expect(await screen.findByText('Decided by Shir on 26/11/2026')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Accept/ })).not.toBeInTheDocument();
+    await user.keyboard('a');
+    expect(fakeSupabase.rpc).not.toHaveBeenCalled();
+    expect(await screen.findByText('We are looking for a distribution partner in western India.')).toBeInTheDocument();
+  });
+
+  it('adds why this lead, facts, score, markets and suggested people to an accepted lead', async () => {
+    answers();
+    renderPage();
+    await ready();
+    expect(await screen.findByRole('heading', { name: 'Why this lead' })).toBeInTheDocument();
+    expect(screen.getByText('We are looking for a distribution partner in western India.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Facts and sources' })).toBeInTheDocument();
+    const rail = within(screen.getByRole('complementary', { name: 'Lead details and people' }));
+    expect(await rail.findByText('Tier A')).toBeInTheDocument();
+    expect(rail.getByRole('button', { name: 'Edit market: India' })).toBeInTheDocument();
+    expect(rail.getByRole('button', { name: 'Confirm Dan Bar as a contact' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Approve or reject' })).not.toBeInTheDocument();
+  });
+
+  it('shows a lead in review in Hebrew', async () => {
+    answers({ leads: ok({ ...LEAD, status: 'needs_review', stage: null }) });
+    renderPage('/leads/12', 'he');
+    await ready();
+    expect(screen.getByRole('heading', { name: 'לאשר או לדחות' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^אישור/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'למה עכשיו' })).toBeInTheDocument();
   });
 
   it('moves the lead to another stage after a confirmation, with an undo', async () => {
@@ -290,5 +439,39 @@ describe('LeadPage', () => {
     expect(within(screen.getByRole('list', { name: 'שלב הליד' })).getByText('פגישה')).toBeInTheDocument();
     expect(await screen.findByText('השלב שונה ל"פגישה"')).toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: 'פרטי הליד ואנשים' })).toBeInTheDocument();
+  });
+
+  it('sets the step by hand with the M key, and asks for an owner where one is needed', async () => {
+    const user = userEvent.setup();
+    answers({ leads: ok({ ...LEAD, owner_id: null, owner: null }) });
+    fakeSupabase.rpc.mockResolvedValue({ data: { ...LEAD, stage: 'quote' }, error: null });
+    renderPage();
+    await ready();
+    await user.keyboard('m');
+    const dialog = within(screen.getByRole('dialog', { name: 'Set the step of AquaPure Systems' }));
+    await user.click(dialog.getByRole('radio', { name: 'Quote' }));
+    expect(dialog.getByText('Assign an owner before setting this step.')).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'Set the step' }));
+    expect(fakeSupabase.rpc).not.toHaveBeenCalledWith('set_lead_step', expect.anything());
+    await user.click(dialog.getByRole('radio', { name: 'Come back later' }));
+    await user.type(dialog.getByLabelText(/Note/), 'Budget next year');
+    await user.click(dialog.getByRole('button', { name: 'Set the step' }));
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('set_lead_step', { p_lead_id: 12, p_step: 'deferred', p_note: 'Budget next year' }));
+    expect(await screen.findByText('Step set: Come back later')).toBeInTheDocument();
+  });
+
+  it('records when the company replied, and shows the database’s refusal', async () => {
+    const user = userEvent.setup();
+    answers();
+    fakeSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'A reply cannot be in the future.' } });
+    renderPage();
+    await ready();
+    expect(screen.getByText('No reply yet')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Record a reply…' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'When did AquaPure Systems reply?' }));
+    await user.click(dialog.getByRole('button', { name: 'Record the reply' }));
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('record_lead_reply', { p_lead_id: 12, p_replied_at: expect.any(String) }));
+    expect(await dialog.findByText('A reply cannot be in the future.')).toBeInTheDocument();
   });
 });

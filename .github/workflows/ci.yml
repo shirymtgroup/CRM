@@ -26,6 +26,9 @@ jobs:
         run: npm run typecheck -w packages/domain && npm test -w packages/domain
       - name: Legacy import
         run: npm test -w tools/import-legacy
+      # The old server's score and the new computeScore on a synthetic old database: every part at every level.
+      - name: Score parity (old app vs new rules)
+        run: npm test -w tools/score-parity
       - name: Web app (types, lint)
         run: npm run typecheck -w apps/web && npm run lint -w apps/web
       # The tests use a fake Supabase client and never reach the network; the key is a placeholder, not a secret.

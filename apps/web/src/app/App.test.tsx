@@ -10,14 +10,14 @@ import { fakeSupabase } from '@/test/fakeSupabase.ts';
 import { renderWithProviders } from '@/test/render.tsx';
 import { App } from './App.tsx';
 import { NAV_ITEMS, RENAMED_PATHS, renamedTarget } from './navigation.ts';
-import { useNavCounts } from './useNavCounts.ts';
 
 vi.mock('@/features/auth/api.ts');
 
-type Table = 'leads' | 'settings' | 'tasks' | 'drafts' | 'companies' | 'profiles';
+type Table = 'leads' | 'settings' | 'tasks' | 'drafts' | 'companies' | 'profiles' | 'search_templates' | 'watch_lists' | 'exclusions' | 'offerings';
 /** What the rebuilt screens read: nothing yet, except one task of mine. */
 const answers = (changes: Partial<Record<Table, FakeAnswer>> = {}) => answerTables<Table>({
-  leads: ok([]), settings: ok([]), drafts: ok([], 0), companies: ok([]), profiles: ok([]),
+  leads: ok([]), settings: ok([]), drafts: ok([], 0), companies: ok([]), profiles: ok([]), search_templates: ok([]), watch_lists: ok([]), exclusions: ok([]),
+  offerings: ok([]),
   tasks: ok([{ id: 1, company_id: 7, description: 'Call Dana', assignee_id: 'u1', due_date: '2020-01-01', done: false, is_client_commitment: false,
     company: { id: 7, name: 'Arava' }, assignee: { id: 'u1', display_name: 'Shir' } }]),
   ...changes,
@@ -29,6 +29,9 @@ let tellSession: SessionListener;
 beforeAll(async () => {
   await Promise.all([
     import('@/features/today/pages/TodayPage.tsx'), import('@/features/flow/pages/FlowPage.tsx'), import('@/features/leads/pages/LeadPage.tsx'),
+    import('@/features/review/pages/ReviewPage.tsx'), import('@/features/templates/pages/TemplatesPage.tsx'),
+    import('@/features/templates/pages/TemplatePage.tsx'), import('@/features/lists/pages/ListsPage.tsx'), import('@/features/lists/pages/WatchListPage.tsx'),
+    import('@/features/reports/pages/ReportsPage.tsx'),
     import('./ComingSoonPage.tsx'),
   ]);
 });
@@ -41,6 +44,7 @@ beforeEach(() => {
   vi.mocked(authApi.fetchProfile).mockResolvedValue({ id: 'u1', email: 'shir@example.com', display_name: 'Shir' });
   vi.mocked(authApi.signOut).mockResolvedValue();
   answers();
+  fakeSupabase.rpc.mockResolvedValue({ data: [], error: null });
   const channel = { on: vi.fn(), subscribe: vi.fn() };
   channel.on.mockReturnValue(channel);
   channel.subscribe.mockReturnValue(channel);
@@ -110,7 +114,7 @@ describe('routes', () => {
     expect(screen.getAllByRole('link', { name: 'Lead flow' })[0]).toHaveAttribute('aria-current', 'page');
   });
 
-  it.each(NAV_ITEMS.filter((item) => !['/today', '/flow', '/companies'].includes(item.to)).map((item) => [item.to, item.key] as const))('%s is a placeholder for now', async (path) => {
+  it.each(NAV_ITEMS.filter((item) => !['/today', '/review', '/flow', '/companies', '/search', '/lists', '/reports'].includes(item.to)).map((item) => [item.to, item.key] as const))('%s is a placeholder for now', async (path) => {
     await renderSignedIn(path);
     expect(await screen.findByText('This screen is being rebuilt.')).toBeInTheDocument();
   });
@@ -140,9 +144,27 @@ describe('routes', () => {
     expect(RENAMED_PATHS['/deals/*']).toBe('/flow');
   });
 
-  it.each(['/search/t-1', '/lists/watch/w-1', '/settings/people'])('the record page %s has a place', async (path) => {
-    await renderSignedIn(path);
+  it('the record page /settings/people has a place', async () => {
+    await renderSignedIn('/settings/people');
     expect(await screen.findByText('This screen is being rebuilt.')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['/search', 'Search templates'],
+    ['/search/new', 'New template'],
+    ['/lists', 'Lists'],
+    ['/reports', 'Reports'],
+  ])('opens the rebuilt research screen %s', async (path, title) => {
+    await renderSignedIn(path);
+    expect(await heading(title)).toBeInTheDocument();
+  }, 15_000);
+
+  it.each([
+    ['/search/t-1', 'Template not found'],
+    ['/lists/watch/w-1', 'Watch list not found'],
+  ])('a record page %s with a broken address says it is not there', async (path, title) => {
+    await renderSignedIn(path);
+    expect(await heading(title)).toBeInTheDocument();
   });
 
   it('sends an unknown address to Today', async () => {
@@ -181,9 +203,23 @@ describe('navigation', () => {
   });
 
   it('shows no badges while nothing is counted', async () => {
-    expect(useNavCounts()).toEqual({ review: 0, flow: 0, outreach: 0, meetings: 0 });
     await renderSignedIn();
     expect(screen.queryByLabelText(/waiting$/)).not.toBeInTheDocument();
+  });
+
+  it('counts the leads waiting for my review on the Review badge', async () => {
+    const { leads } = answers({ leads: ok([], 3) });
+    await renderSignedIn();
+    expect((await screen.findAllByLabelText('3 waiting')).length).toBeGreaterThan(0);
+    const count = leads.find((query) => query.argsOf('select')?.[1] !== undefined);
+    expect(count?.calls).toContainEqual(['in', 'status', ['needs_review', 'manual_assignment']]);
+    expect(count?.calls).toContainEqual(['or', 'owner_id.eq.u1,owner_id.is.null']);
+  });
+
+  it('opens the Review screen', async () => {
+    await renderSignedIn('/review');
+    expect(await heading('Review')).toBeInTheDocument();
+    expect(await screen.findByText('Nothing to review')).toBeInTheDocument();
   });
 
   it('offers a skip link to the content', async () => {

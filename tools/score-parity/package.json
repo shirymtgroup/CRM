@@ -1,0 +1,14 @@
+{
+  "name": "@ymt/score-parity",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Replays the old app's lead score next to the new one on every lead of an old SQLite file and lists every difference. Reads only.",
+  "scripts": {
+    "check": "node --disable-warning=ExperimentalWarning src/cli.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test \"tests/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0"
+  }
+}

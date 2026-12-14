@@ -2,27 +2,40 @@
 // money, what happened with it and the company's open tasks. A lead still in review shows its status; deciding it
 // comes with the Review screen.
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Briefcase, CircleSlash, RotateCcw, TriangleAlert, Trophy } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Briefcase, Check, ListRestart, MessageSquareReply, CircleSlash, Clock, Ellipsis, RotateCcw, Search, TriangleAlert, Trophy, UserPlus } from 'lucide-react';
 import { ACCEPTED_STATUSES, DEAL_MODELS, LEAD_STAGES, MAX_FOLLOWUPS_HARD_LIMIT, type LeadStage } from '@ymt/domain';
 import { ActivityComposer } from '@/features/activities/components/ActivityComposer.tsx';
 import { ActivityTimeline, parseSystemNote } from '@/features/activities/components/ActivityTimeline.tsx';
 import { leadTimelineQuery, type TimelineEntry } from '@/features/activities/index.ts';
+import { MarketsSection } from '@/features/companies/components/MarketsSection.tsx';
+import { readMarkets } from '@/features/companies/index.ts';
+import { SuggestedPeople } from '@/features/contacts/components/PeopleSection.tsx';
 import { companyContactsQuery } from '@/features/contacts/index.ts';
 import { TaskList } from '@/features/tasks/components/TaskList.tsx';
-import { companyTasksQuery } from '@/features/tasks/index.ts';
+import { companyTasksQuery, peopleQuery } from '@/features/tasks/index.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import {
-  AgentMark, Avatar, Badge, Button, ButtonLink, CountBadge, EmptyState, InlineEdit, Loaded, NextStep, Notice, PageBody, PageHeader, ProgressBar, PropertyList,
-  RecordLayout, Section, Skeleton, SkeletonRows, StatusBadge, StepTracker, statusTone, useConfirm, useHotkeys, useToast, type PropertyItem, type StepState,
-  type TrackerStep,
+  AgentMark, Avatar, Badge, Button, ButtonLink, CountBadge, EmptyState, InlineEdit, Loaded, Menu, NextStep, PageBody, PageHeader, ProgressBar, PropertyList,
+  RecordLayout, ScoreRing, Section, Skeleton, SkeletonRows, StatusBadge, StepTracker, buttonClasses, statusTone, useConfirm, useHotkeys, useToast,
+  type PropertyItem, type StepState, type TrackerStep,
 } from '@/shared/ui/index.ts';
-import { closeLead, leadDetailQuery, reopenLead, setLeadStage, updateLead, type LeadChanges, type LeadDetail } from '../api.ts';
+import {
+  closeLead, leadDetailQuery, leadEvidenceQuery, offeringsQuery, reopenLead, setLeadStage, updateLead, type LeadChanges, type LeadDecision, type LeadDetail,
+  type LeadEvidence,
+} from '../api.ts';
 import { CloseDialog } from '../components/CloseDialog.tsx';
-import { closeReasonLabel, daysSince, dealModelLabel, leadStageLabel, leadStatusLabel, needTypeLabel } from '../labels.ts';
+import { REPLY_STATUSES, ReplyDialog, StepDialog, type StepLead } from '../components/StepDialog.tsx';
+import { AssignOwner, DecidedBy, DecisionDialog, decisionDoneText } from '../components/LeadDecision.tsx';
+import { CompanyFacts, LeadFlags, UnknownsNotice, WhyNow } from '../components/LeadEvidence.tsx';
+import { LeadScoreCard } from '../components/LeadScore.tsx';
+import { isDecidable, type AskedDecision, type DecisionKind } from '../decision.ts';
+import { useDecideLead } from '../hooks/useDecideLead.ts';
+import { closeReasonLabel, daysSince, dealModelLabel, leadStageLabel, leadStatusLabel, needTypeLabel, rejectReasonLabel } from '../labels.ts';
+import { leadScore } from '../score.ts';
 
 /** An open lead without activity for this many days is marked stale. */
 export const STALE_AFTER_DAYS = 14;
@@ -49,22 +62,110 @@ function RecordSkeleton() {
 
 const isAccepted = (status: string) => ACCEPTED_STATUSES.some((value) => value === status);
 
+interface ReviewStepProps {
+  lead: LeadDetail;
+  evidence: LeadEvidence | undefined;
+  people: readonly { id: string; display_name: string }[];
+  onDecide: (decision: DecisionKind) => void;
+  busy: boolean;
+}
+
+/**
+ * The next step of a lead that was not accepted: assign an owner, or decide (Accept, or another decision from the
+ * menu); for a deferred lead, when it comes back; for a rejected one, why, with no way to decide again.
+ */
+function ReviewStep({ lead, evidence, people, onDecide, busy }: ReviewStepProps) {
+  const { t } = useI18n();
+  const format = useFormat();
+  const decidedBy = evidence ? <span className="mt-1 block text-xs"><DecidedBy lead={evidence} /></span> : null;
+  const note = lead.decision_note ? <span dir="auto" className="block">{lead.decision_note}</span> : null;
+
+  if (lead.status === 'rejected') {
+    return (
+      <NextStep tone="wait" icon={CircleSlash} eyebrow={t('leadStatus.rejected')}
+        title={lead.decision_reason ? t('leads.review.rejectedTitle', { reason: rejectReasonLabel(t, lead.decision_reason) }) : t('leads.review.rejectedTitlePlain')}>
+        {note}{t('leads.review.rejectedHelp')}{decidedBy}
+      </NextStep>
+    );
+  }
+  if (lead.owner_id === null) {
+    return (
+      <NextStep icon={UserPlus} eyebrow={t('leads.nextStep')} title={t('leads.review.assignTitle')} action={<AssignOwner leadId={lead.id} people={people} />}>
+        {t('leads.review.assignHelp')}
+      </NextStep>
+    );
+  }
+  const deferred = lead.status === 'deferred';
+  const title = deferred && lead.defer_until ? t('leads.review.deferredTitle', { date: format.date(lead.defer_until) })
+    : lead.status === 'verify' ? t('leads.review.verifyTitle') : t('leads.review.nextTitle');
+  return (
+    <NextStep
+      icon={deferred ? Clock : lead.status === 'verify' ? Search : Check}
+      eyebrow={t('leads.nextStep')}
+      title={title}
+      action={<Button size="lg" variant="success" icon={Check} kbd="A" loading={busy} onClick={() => onDecide('accept')}>{t('leads.review.accept')}</Button>}
+      secondary={(
+        <Menu
+          label={t('leads.review.otherDecision')}
+          trigger={(props) => (
+            <button type="button" {...props} className={buttonClasses({ variant: 'secondary', size: 'lg' })}>
+              <Ellipsis aria-hidden="true" size={16} />{t('leads.review.otherDecision')}
+            </button>
+          )}
+          items={[
+            { key: 'verify', label: t('leads.review.verify'), icon: Search, onSelect: () => onDecide('verify') },
+            { key: 'defer', label: t('leads.review.defer'), icon: Clock, onSelect: () => onDecide('defer') },
+            { key: 'reject', label: t('leads.review.reject'), icon: CircleSlash, danger: true, onSelect: () => onDecide('reject') },
+          ]}
+        />
+      )}
+    >
+      {deferred || lead.status === 'verify' ? <>{note}{deferred ? t('leads.review.deferredHelp') : t('leads.review.nextHelp')}{decidedBy}</> : t('leads.review.nextHelp')}
+    </NextStep>
+  );
+}
+
 function LeadRecord({ lead }: { lead: LeadDetail }) {
   const { t, dir } = useI18n();
   const format = useFormat();
   const toast = useToast();
   const confirm = useConfirm();
   const [closing, setClosing] = useState(false);
+  const [correcting, setCorrecting] = useState<'step' | 'reply' | null>(null);
   const contacts = useQuery(companyContactsQuery(lead.company_id));
   const tasks = useQuery(companyTasksQuery(lead.company_id));
   const timeline = useQuery(leadTimelineQuery(lead.id));
+  const evidenceQuery = useQuery(leadEvidenceQuery(lead.id));
+  const offerings = useQuery(offeringsQuery());
+  const accepted = isAccepted(lead.status);
+  const decidable = isDecidable(lead.status);
+  const owners = useQuery({ ...peopleQuery(), enabled: decidable && lead.owner_id === null });
+  const { decide, busy: deciding } = useDecideLead();
+  const [asking, setAsking] = useState<AskedDecision | null>(null);
+  const evidence = evidenceQuery.data ?? undefined;
+  const score = useMemo(() => (evidence && !offerings.isPending ? leadScore(evidence, offerings.data ?? []) : null), [evidence, offerings.data, offerings.isPending]);
+  const suggested = evidence ? evidence.company.contacts.filter((person) => person.status === 'suggested' && (person.lead_id === null || person.lead_id === lead.id)) : [];
+  const researched = evidence !== undefined && (evidence.origin === 'research' || evidence.evidence_quote !== null);
+
+  async function sendDecision(choice: LeadDecision) {
+    setAsking(null);
+    const failure = await decide(lead.id, choice);
+    toast(failure === null
+      ? { tone: 'success', title: decisionDoneText(t, format, choice, lead.company.name) }
+      : { tone: 'error', title: t('leads.review.failed', { reason: failure }) });
+  }
+
+  function onDecide(decision: DecisionKind) {
+    if (!decidable || lead.owner_id === null || asking !== null || deciding) return;
+    if (decision === 'accept') void sendDecision({ decision: 'accept' });
+    else setAsking(decision);
+  }
 
   const update = useAction((changes: LeadChanges) => updateLead(lead.id, changes), { invalidates: INVALIDATES });
   const move = useAction((stage: LeadStage) => setLeadStage(lead.id, stage), { invalidates: INVALIDATES });
   const win = useAction(() => closeLead(lead.id, { outcome: 'won' }), { invalidates: INVALIDATES });
   const reopen = useAction(() => reopenLead(lead.id), { invalidates: INVALIDATES });
 
-  const accepted = isAccepted(lead.status);
   const open = lead.status === 'open';
   const current = LEAD_STAGES.find((stage) => stage === lead.stage);
   const position = current === undefined ? -1 : LEAD_STAGES.indexOf(current);
@@ -127,6 +228,11 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
     ']': () => { if (nextStage) void moveTo(nextStage); },
     w: () => { void markWon(); },
     c: () => document.querySelector<HTMLTextAreaElement>(`#${COMPOSER_ID} textarea`)?.focus(),
+    a: () => onDecide('accept'),
+    v: () => onDecide('verify'),
+    d: () => onDecide('defer'),
+    r: () => onDecide('reject'),
+    m: () => setCorrecting('step'),
   });
 
   /** Saves one field; a refused save is thrown so that the field puts the old value back. */
@@ -171,25 +277,51 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
     { key: 'found', label: t('leads.field.created'), value: format.date(lead.created_at) },
     ...(lead.decided_at ? [{ key: 'decided', label: t('leads.field.decided'), value: format.date(lead.decided_at) }] : []),
     ...(accepted ? [{ key: 'lastActivity', label: t('leads.field.lastActivity'), value: format.relative(lastActivity) }] : []),
+    ...(accepted ? [{ key: 'replied', label: t('leads.field.replied'), value: lead.replied_at ? format.date(lead.replied_at) : t('leads.reply.none') }] : []),
     ...(lead.closed_at ? [{ key: 'closed', label: t('leads.field.closed'), value: format.date(lead.closed_at) }] : []),
   ];
+
+  const stepLead: StepLead = { id: lead.id, company_name: lead.company.name, status: lead.status, owner_id: lead.owner_id, replied_at: lead.replied_at };
+  const corrections = (
+    <Menu
+      label={t('leads.correct')}
+      align="end"
+      trigger={(props) => (
+        <button type="button" {...props} aria-label={t('leads.correct')} className={buttonClasses({ variant: 'ghost' })}>
+          <Ellipsis aria-hidden="true" size={16} />
+        </button>
+      )}
+      items={[
+        { key: 'step', label: t('leads.step.menu'), icon: ListRestart, onSelect: () => setCorrecting('step') },
+        ...(REPLY_STATUSES.includes(lead.status)
+          ? [{ key: 'reply', label: lead.replied_at ? t('leads.reply.change') : t('leads.reply.menu'), icon: MessageSquareReply, onSelect: () => setCorrecting('reply') }]
+          : []),
+      ]}
+    />
+  );
 
   return (
     <>
       <PageHeader
         title={lead.business_need}
         breadcrumb={[{ label: t('nav.flow'), to: '/flow' }, { label: lead.company.name, to: `/companies/${lead.company.id}` }]}
-        actions={open ? (
+        actions={(
           <>
-            <Button variant="danger" onClick={() => setClosing(true)}>{t('leads.closeLost')}</Button>
-            <Button variant="success" icon={Trophy} kbd="W" loading={win.busy} onClick={() => { void markWon(); }}>{t('leads.markWon')}</Button>
+            {corrections}
+            {open ? (
+              <>
+                <Button variant="danger" onClick={() => setClosing(true)}>{t('leads.closeLost')}</Button>
+                <Button variant="success" icon={Trophy} kbd="W" loading={win.busy} onClick={() => { void markWon(); }}>{t('leads.markWon')}</Button>
+              </>
+            ) : accepted ? <Button variant="secondary" icon={RotateCcw} loading={reopen.busy} onClick={() => { void reopenIt(); }}>{t('leads.reopen')}</Button> : null}
           </>
-        ) : accepted ? <Button variant="secondary" icon={RotateCcw} loading={reopen.busy} onClick={() => { void reopenIt(); }}>{t('leads.reopen')}</Button> : undefined}
+        )}
       />
       <RecordLayout
         railLabel={t('leads.rail')}
         rail={(
           <>
+            {score && <Section title={t('score.title')}><LeadScoreCard score={score} /></Section>}
             <Section title={t('leads.details')}><PropertyList items={details} /></Section>
             {accepted && (
               <Section title={t('leads.followups')}>
@@ -216,8 +348,10 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
                   ))}
                 </ul>
               )}
+              {suggested.length > 0 && <SuggestedPeople people={suggested} />}
               <Link to={`/companies/${lead.company.id}`} className="mt-2 block text-sm font-medium text-link hover:underline">{t('leads.companyPage')}</Link>
             </Section>
+            {evidence && <MarketsSection companyId={lead.company.id} markets={readMarkets(evidence.company.markets)} />}
           </>
         )}
       >
@@ -235,13 +369,18 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
               {stale && <Badge tone="signal"><TriangleAlert aria-hidden="true" size={12} />{t('leads.stale', { count: idleDays })}</Badge>}
             </p>
           </div>
+          {score && <ScoreRing score={score.total} label={t('score.ring', { score: score.total })} className="ms-auto max-md:hidden" />}
         </div>
 
         {!accepted && (
-          <Notice className="mb-0">
-            <p className="font-medium">{t('leads.inReview', { status: leadStatusLabel(t, lead.status) })}</p>
-            <p className="mt-1">{t('leads.inReviewBody')} <Link to="/review" className="font-medium underline underline-offset-2">{t('leads.goReview')}</Link></p>
-          </Notice>
+          <>
+            <ReviewStep lead={lead} evidence={evidence} people={owners.data ?? []} onDecide={onDecide} busy={deciding} />
+            {evidence && <LeadFlags lead={evidence} />}
+            {evidence && <WhyNow lead={evidence} title={t('evidence.whyNow')} showNeed={false} />}
+            {evidence && <UnknownsNotice unknowns={evidence.unknowns} />}
+            {evidence && <CompanyFacts facts={evidence.company.facts} />}
+            <Link to="/review" className="self-start text-sm font-medium text-link hover:underline">{t('leads.goReview')}</Link>
+          </>
         )}
 
         {accepted && (
@@ -304,6 +443,9 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
           </div>
         )}
 
+        {accepted && evidence && researched && <WhyNow lead={evidence} title={t('evidence.whyThisLead')} showNeed={false} />}
+        {accepted && evidence && (researched || evidence.company.facts.length > 0) && <CompanyFacts facts={evidence.company.facts} />}
+
         <Section title={t('leads.activity')}>
           <div className="flex flex-col gap-4">
             <ActivityComposer id={COMPOSER_ID} companyId={lead.company_id} leadId={lead.id} contacts={contacts.data ?? []} />
@@ -315,6 +457,14 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
         </Section>
       </RecordLayout>
       <CloseDialog lead={closing ? { id: lead.id, company_name: lead.company.name } : null} onClose={() => setClosing(false)} />
+      <StepDialog lead={correcting === 'step' ? stepLead : null} onClose={() => setCorrecting(null)} />
+      <ReplyDialog lead={correcting === 'reply' ? stepLead : null} onClose={() => setCorrecting(null)} />
+      <DecisionDialog
+        lead={asking === null ? null : { id: lead.id, company_name: lead.company.name, owner_id: lead.owner_id }}
+        decision={asking}
+        onClose={() => setAsking(null)}
+        onDecide={(choice) => { void sendDecision(choice); }}
+      />
     </>
   );
 }

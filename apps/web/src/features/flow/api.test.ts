@@ -146,7 +146,7 @@ describe('boardCardFor', () => {
     expect(card).toEqual({
       id: 1, company_id: 7, company_name: 'Arava', status: 'open', stage: 'approach', business_need: 'A distributor in Japan', deal_model: 'retainer',
       expected_value_usd: 20000, owner_id: 'u1', owner_name: 'Shir', target_country: 'Japan',
-      need_type: 'market_entry_distribution', created_at: '2026-11-01T08:00:00+00:00',
+      need_type: 'market_entry_distribution', created_at: '2026-11-01T08:00:00+00:00', replied_at: null,
       flow: { step: 'approved', since: '2026-11-02T08:00:00.000Z', next: { kind: 'find_route' }, skipped: ['message', 'waiting', 'replied', 'meeting'] },
       contact: null, last_action: null, next_task: null, next_date: null,
     });

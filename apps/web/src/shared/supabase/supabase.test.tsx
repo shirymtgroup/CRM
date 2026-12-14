@@ -94,6 +94,33 @@ describe('useRealtimeInvalidation', () => {
     expect(queryClient.getQueryState(['leads', 'detail', 1])?.isInvalidated).toBe(true);
   });
 
+  it('refreshes the review queue and the lead\'s evidence when people, facts, offerings or template versions change', () => {
+    for (const table of ['contacts', 'evidence_facts', 'offerings', 'search_template_versions']) {
+      const { queryClient, onChange, view } = subscribe();
+      queryClient.setQueryData(['leads', 'review', 'queue'], []);
+      queryClient.setQueryData(['leads', 'evidence', 12], {});
+      queryClient.setQueryData(['leads', 'flow', { owner: 'me' }], []);
+      onChange({ table });
+      expect(queryClient.getQueryState(['leads', 'review', 'queue'])?.isInvalidated).toBe(true);
+      expect(queryClient.getQueryState(['leads', 'evidence', 12])?.isInvalidated).toBe(true);
+      expect(queryClient.getQueryState(['leads', 'flow', { owner: 'me' }])?.isInvalidated).toBe(table === 'contacts');
+      view.unmount();
+    }
+  });
+
+  it('refreshes the research metrics and template pages when sessions change, and the watch lists when entries change', () => {
+    const { queryClient, onChange } = subscribe();
+    queryClient.setQueryData(['leads', 'metrics', { from: 'a', to: 'b' }], []);
+    queryClient.setQueryData(['search_templates', 'detail', 3], {});
+    queryClient.setQueryData(['watch_lists', 'list'], []);
+    onChange({ table: 'search_sessions' });
+    expect(queryClient.getQueryState(['leads', 'metrics', { from: 'a', to: 'b' }])?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(['search_templates', 'detail', 3])?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(['watch_lists', 'list'])?.isInvalidated).toBe(false);
+    onChange({ table: 'watch_list_entries' });
+    expect(queryClient.getQueryState(['watch_lists', 'list'])?.isInvalidated).toBe(true);
+  });
+
   it('closes the channel when the shell goes away', () => {
     const { channel, view } = subscribe();
     view.unmount();

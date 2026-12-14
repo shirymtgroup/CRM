@@ -7,6 +7,7 @@ import { ACTIVITY_CHANNELS, LEAD_FLOW_STEPS } from '@ymt/domain';
 import { companyTimelineQuery } from '@/features/activities/index.ts';
 import { useProfile } from '@/features/auth/index.ts';
 import { CloseDialog } from '@/features/leads/components/CloseDialog.tsx';
+import { REPLY_STATUSES, ReplyDialog, StepDialog } from '@/features/leads/components/StepDialog.tsx';
 import { dealModelLabel, leadStageLabel, reopenLead } from '@/features/leads/index.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
@@ -59,6 +60,7 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
   const toast = useToast();
   const profile = useProfile();
   const [closing, setClosing] = useState(false);
+  const [correcting, setCorrecting] = useState<'step' | 'reply' | null>(null);
   const setDate = useAction(async (date: string | null) => {
     await setNextStepDate(card, date, { description: text.actionLabel(card), assigneeId: profile.id });
     return true;
@@ -121,9 +123,12 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
       <Section title={t('flow.peek.activity')}>
         <RecentActivity companyId={card.company_id} />
       </Section>
-      {(closed || card.status === 'open') && (
-        <div className="mt-auto flex justify-end gap-2 border-t border-line pt-3">
-          {closed
+      <div className="mt-auto flex flex-wrap justify-end gap-2 border-t border-line pt-3">
+        <Button variant="ghost" onClick={() => setCorrecting('step')}>{t('leads.step.menu')}</Button>
+        {REPLY_STATUSES.includes(card.status) && (
+          <Button variant="ghost" onClick={() => setCorrecting('reply')}>{card.replied_at ? t('leads.reply.change') : t('leads.reply.menu')}</Button>
+        )}
+        {(closed || card.status === 'open') && (closed
             ? (
               <Button
                 variant="secondary"
@@ -137,10 +142,12 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
                 {t('flow.reopen')}
               </Button>
             )
-            : <Button variant="danger" onClick={() => setClosing(true)}>{t('flow.close')}</Button>}
-        </div>
-      )}
+            : <Button variant="danger" onClick={() => setClosing(true)}>{t('flow.close')}</Button>
+        )}
+      </div>
       <CloseDialog lead={closing ? card : null} onClose={() => setClosing(false)} />
+      <StepDialog lead={correcting === 'step' ? card : null} onClose={() => setCorrecting(null)} />
+      <ReplyDialog lead={correcting === 'reply' ? card : null} onClose={() => setCorrecting(null)} />
     </>
   );
 }

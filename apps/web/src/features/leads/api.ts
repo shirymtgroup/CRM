@@ -3,14 +3,15 @@
 // the timeline note and keep the excluded list.
 
 import { queryOptions } from '@tanstack/react-query';
-import type { CloseReason, DEAL_MODELS, LeadStage, NEED_TYPES } from '@ymt/domain';
+import type { CloseReason, DEAL_MODELS, LeadStage, NEED_TYPES, REJECT_REASONS } from '@ymt/domain';
 import { supabase } from '@/shared/supabase/client.ts';
-import { unwrap } from '@/shared/supabase/index.ts';
-import type { Tables } from '@/shared/supabase/index.ts';
+import { throwIfError, unwrap } from '@/shared/supabase/index.ts';
+import type { Json, Tables } from '@/shared/supabase/index.ts';
 
 export type Lead = Tables<'leads'>;
 export type DealModel = (typeof DEAL_MODELS)[number];
 export type NeedType = (typeof NEED_TYPES)[number];
+export type RejectReason = (typeof REJECT_REASONS)[number];
 
 type PersonName = Pick<Tables<'profiles'>, 'id' | 'display_name'>;
 
@@ -104,4 +105,167 @@ export async function closeLead(id: number, closing: LeadClosing): Promise<Lead>
 /** Reopens a closed lead at the stage it had; the database clears the closing and writes the timeline note (rule R-DEAL-13). */
 export async function reopenLead(id: number): Promise<Lead> {
   return unwrap(await supabase.rpc('reopen_lead', { p_lead_id: id }));
+}
+
+/** Steps a person may set by hand (rules R-FLOW-20 to R-FLOW-26); "lost" goes through closeLead. */
+export const LEAD_STEPS = ['review', 'approved', 'meeting', 'quote', 'won', 'rejected', 'deferred'] as const;
+export type LeadStep = (typeof LEAD_STEPS)[number];
+/** Steps that make the lead an accepted one, and so need an owner. */
+export const OWNED_STEPS: readonly LeadStep[] = ['approved', 'meeting', 'quote', 'won'];
+export const STEP_NOTE_MAX = 1000;
+
+/**
+ * Sets a lead's step by hand. The database does the rest: back to review clears the decision; rejected excludes the
+ * company from later searches; deferred comes back in 90 days; approved, meeting, quote and won need an owner.
+ */
+export async function setLeadStep(id: number, step: LeadStep, note?: string): Promise<Lead> {
+  const text = note?.trim() ?? '';
+  if (text.length > STEP_NOTE_MAX) throw new Error(`The note is longer than ${STEP_NOTE_MAX} characters.`);
+  return unwrap(await supabase.rpc('set_lead_step', { p_lead_id: id, p_step: step, ...(text === '' ? {} : { p_note: text }) }));
+}
+
+/** Records when the company replied (an accepted lead only, not in the future); null clears it. */
+export async function recordLeadReply(id: number, repliedAt: string | null): Promise<Lead> {
+  // The generated types say text; the database takes null for "no reply".
+  return unwrap(await supabase.rpc('record_lead_reply', { p_lead_id: id, p_replied_at: repliedAt as string }));
+}
+
+// ---------------------------------------------------------------- evidence, score inputs and the review decision
+
+type PersonRef = Pick<Tables<'profiles'>, 'id' | 'display_name'>;
+export type EvidenceSourceRef = Pick<Tables<'evidence_sources'>, 'id' | 'url' | 'title' | 'published_on' | 'kind'>;
+/** One fact about the company with the page that states it. */
+export type CompanyFact = Pick<Tables<'evidence_facts'>, 'id' | 'field' | 'value' | 'quote' | 'checked_at'> & {
+  source: Pick<Tables<'evidence_sources'>, 'url' | 'published_on'> | null;
+};
+export type EvidenceCompany = Pick<Tables<'companies'>, 'id' | 'name' | 'industry' | 'sector' | 'subsector' | 'country' | 'website'
+  | 'employees_min' | 'employees_max' | 'revenue_usd_min' | 'revenue_usd_max' | 'israel_connection' | 'export_proof' | 'markets'> & {
+  /** Every person of the company: confirmed, suggested and dismissed. */
+  contacts: Tables<'contacts'>[];
+  facts: CompanyFact[];
+};
+
+/** The lead columns the review and the evidence sections show. */
+type EvidenceLeadColumns = Pick<Lead, 'id' | 'company_id' | 'status' | 'owner_id' | 'origin' | 'target_country' | 'need_type' | 'business_need'
+  | 'reason_to_act' | 'proposed_service' | 'evidence_date' | 'evidence_quote' | 'evidence_check' | 'verdict' | 'verdict_reason' | 'trigger_kind'
+  | 'trigger_live' | 'trigger_checked_at' | 'subsector_fit' | 'service_code' | 'originator' | 'defer_until' | 'decision_reason' | 'decision_note'
+  | 'decided_at' | 'opened_at' | 'via_agent' | 'created_at'>;
+
+/** A lead with what is needed to judge it: the evidence, the company's facts and people, the template and who decided. */
+export type LeadEvidence = EvidenceLeadColumns & {
+  /** Warnings set when the lead was found (LEAD_FLAGS); read from the stored list. */
+  flags: string[];
+  /** Facts no source states. */
+  unknowns: string[];
+  owner: PersonRef | null;
+  decider: PersonRef | null;
+  source: EvidenceSourceRef | null;
+  template: Pick<Tables<'search_templates'>, 'id' | 'code' | 'name'> | null;
+  version: { id: number; version: number; service_codes: string[] } | null;
+  company: EvidenceCompany;
+};
+
+/** One line of the catalogue, as the score and the offering label need it. */
+export type Offering = Pick<Tables<'offerings'>, 'code' | 'line' | 'name_en' | 'name_he' | 'status'>;
+
+type RawEvidenceRow = EvidenceLeadColumns & {
+  flags: Json;
+  unknowns: Json;
+  owner: PersonRef | null;
+  decider: PersonRef | null;
+  source: EvidenceSourceRef | null;
+  template: Pick<Tables<'search_templates'>, 'id' | 'code' | 'name'> | null;
+  version: { id: number; version: number; service_codes: Json } | null;
+  company: EvidenceCompany;
+};
+
+export const EVIDENCE_COLUMNS = `id, company_id, status, owner_id, origin, target_country, need_type, business_need, reason_to_act, proposed_service,
+  evidence_date, evidence_quote, evidence_check, verdict, verdict_reason, trigger_kind, trigger_live, trigger_checked_at, subsector_fit, service_code,
+  originator, unknowns, flags, defer_until, decision_reason, decision_note, decided_at, opened_at, via_agent, created_at,
+  owner:profiles!leads_owner_id_fkey(id, display_name),
+  decider:profiles!leads_decided_by_fkey(id, display_name),
+  source:evidence_sources(id, url, title, published_on, kind),
+  template:search_templates(id, code, name),
+  version:search_template_versions(id, version, service_codes),
+  company:companies(id, name, industry, sector, subsector, country, website, employees_min, employees_max, revenue_usd_min, revenue_usd_max,
+    israel_connection, export_proof, markets,
+    contacts(*),
+    facts:evidence_facts(id, field, value, quote, checked_at, source:evidence_sources(url, published_on)))`;
+
+/** The texts of a stored jsonb list; anything else in it is left out. */
+export function textList(value: Json | undefined): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item.trim() !== '') : [];
+}
+
+/** The stored lists of a row read as text lists. */
+export function toLeadEvidence(row: RawEvidenceRow): LeadEvidence {
+  return {
+    ...row,
+    flags: textList(row.flags),
+    unknowns: textList(row.unknowns),
+    version: row.version ? { ...row.version, service_codes: textList(row.version.service_codes) } : null,
+  };
+}
+
+/** One lead with its evidence, company facts and people; null when there is no such lead. */
+export function leadEvidenceQuery(id: number) {
+  return queryOptions({
+    queryKey: ['leads', 'evidence', id],
+    queryFn: async (): Promise<LeadEvidence | null> => {
+      const row: RawEvidenceRow | null = unwrap(await supabase.from('leads').select(EVIDENCE_COLUMNS).eq('id', id).maybeSingle());
+      return row === null ? null : toLeadEvidence(row);
+    },
+  });
+}
+
+/** Leads in the given statuses with their evidence, at most `limit`. The review queue orders them itself (by score). */
+export async function fetchLeadsWithEvidence(statuses: readonly string[], limit: number): Promise<LeadEvidence[]> {
+  const rows: RawEvidenceRow[] = unwrap(await supabase.from('leads').select(EVIDENCE_COLUMNS).in('status', [...statuses])
+    .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(limit));
+  return rows.map(toLeadEvidence);
+}
+
+/** The catalogue of offerings, in its own order. Small and rarely changed. */
+export function offeringsQuery() {
+  return queryOptions({
+    queryKey: ['offerings', 'list'],
+    queryFn: async (): Promise<Offering[]> => unwrap(await supabase.from('offerings').select('code, line, name_en, name_he, status').order('sort')),
+    staleTime: 10 * 60_000,
+  });
+}
+
+/** The decisions as the database takes them (rules R-REV-04 to R-REV-07). */
+export type LeadDecision =
+  | { decision: 'accept'; note?: string }
+  | { decision: 'verify'; note: string }
+  | { decision: 'defer'; note: string; /** YYYY-MM-DD, after today. */ deferUntil: string }
+  | { decision: 'reject'; reason: RejectReason; note?: string };
+
+/**
+ * Decides a lead in review through the database, which opens it, makes the verify or come-back task, or excludes the
+ * company. The database also refuses a lead without an owner and a decision that breaks a rule; see `decisionProblem`.
+ */
+export async function decideLead(id: number, choice: LeadDecision): Promise<Lead> {
+  const note = choice.note?.trim() ?? '';
+  return unwrap(await supabase.rpc('decide_lead', {
+    p_lead_id: id,
+    p_decision: choice.decision,
+    ...(choice.decision === 'reject' ? { p_reason: choice.reason } : {}),
+    ...(note === '' ? {} : { p_note: note }),
+    ...(choice.decision === 'defer' ? { p_defer_until: choice.deferUntil } : {}),
+  }));
+}
+
+/** Gives the lead its owner; a lead waiting for one (manual_assignment) goes to the review queue (rule R-REV-02). */
+export async function assignLead(id: number, ownerId: string): Promise<Lead> {
+  return unwrap(await supabase.rpc('assign_lead', { p_lead_id: id, p_owner_id: ownerId }));
+}
+
+/**
+ * Notes when a lead in review was first opened, so the decision can store how long the review took (rules R-REV-09,
+ * R-VIEW-02). The database stores it once, and only when the owner opens a lead that waits for review.
+ */
+export async function markLeadOpened(id: number): Promise<void> {
+  const { error } = await supabase.rpc('open_lead_for_review', { p_lead_id: id });
+  throwIfError(error);
 }

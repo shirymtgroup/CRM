@@ -62,6 +62,8 @@ export interface LeadFlowBoardCard {
   target_country: string;
   need_type: string;
   created_at: string;
+  /** When the company replied, if it did. */
+  replied_at: string | null;
   /** Where the lead stands and the one next action that moves it on. */
   flow: LeadFlow;
   /** The person to talk to: not opted out, role-checked first, then the oldest (rule R-FLOW-15). */

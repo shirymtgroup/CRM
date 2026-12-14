@@ -157,6 +157,7 @@ export function boardCardFor(row: FlowBoardRow, settings: FollowupSettings, now:
     target_country: row.target_country,
     need_type: row.need_type,
     created_at: row.created_at,
+    replied_at: row.replied_at,
     flow,
     contact: mainContact(row.company.contacts),
     last_action: lastAction(row, now),
