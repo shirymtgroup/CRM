@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [rewrite]
+    branches: [main]
   pull_request:
 
 permissions:
@@ -73,3 +73,155 @@ jobs:
           name: e2e-results
           path: apps/web/test-results/
           retention-days: 7
+
+  # Every migration applied in order to a real Supabase Postgres (the same image the hosted project runs), which the
+  # in-process tests above cannot prove: extensions, roles, grants and the auth schema are the real ones. Then the
+  # PL/pgSQL of every function is type-checked. With the SUPABASE_DB_URL secret set, it also compares the migration
+  # files with what the live project has applied (read-only).
+  migrations:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_CLI: supabase@3.6.0
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+      - name: Apply every migration to a fresh database
+        run: npx --yes "$SUPABASE_CLI" db start
+      - name: Every migration is recorded as applied
+        run: |
+          files=$(ls supabase/migrations/*.sql | wc -l)
+          applied=$(psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -At -c "select count(*) from supabase_migrations.schema_migrations")
+          echo "Migration files: $files, applied: $applied"
+          test "$files" = "$applied"
+      - name: The tables, access rules and functions are there
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -At <<'SQL'
+          do $$
+          declare
+            tables integer; unprotected integer; functions integer;
+          begin
+            select count(*) into tables from pg_tables where schemaname = 'public';
+            select count(*) into unprotected from pg_tables t join pg_class c on c.relname = t.tablename
+              join pg_namespace n on n.oid = c.relnamespace and n.nspname = t.schemaname
+              where t.schemaname = 'public' and not c.relrowsecurity;
+            select count(*) into functions from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public';
+            raise notice 'public tables: %, without row level security: %, public functions: %', tables, unprotected, functions;
+            if tables < 20 then raise exception 'expected at least 20 public tables, found %', tables; end if;
+            if unprotected > 0 then raise exception '% public tables have no row level security', unprotected; end if;
+            if functions < 30 then raise exception 'expected the gate functions, found only %', functions; end if;
+          end $$;
+          SQL
+      - name: Type-check the database functions
+        run: npx --yes "$SUPABASE_CLI" db lint --schema public,private --fail-on error
+      - name: Compare with the live project (read-only)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::notice::SUPABASE_DB_URL is not set (or this is a pull request from a fork): the comparison with the live project was skipped."
+            exit 0
+          fi
+          # Fails if the live project has a migration that is not in this repository.
+          npx --yes "$SUPABASE_CLI" migration list --remote="$SUPABASE_DB_URL"
+          pending=$(npx --yes "$SUPABASE_CLI" db push --dry-run --remote="$SUPABASE_DB_URL" 2>&1 | grep -c "_.*\.sql" || true)
+          if [ "$pending" != "0" ]; then
+            echo "::warning::$pending migration file(s) are not applied to the live project yet. Rehearse, back up, then: npx supabase db push --remote"
+          fi
+
+  # ---- Deployment: only on a push to main (a merged pull request), and only after every check above passed ----------
+  # Order: encrypted backup of the live database, then pending migrations, then the agent server, then the web app.
+  # Secrets needed are listed in docs/OPERATIONS.md, section 5. Until they are all set, deployment is skipped with a
+  # notice and the run stays green.
+  deploy-gate:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, e2e, migrations]
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          A: ${{ secrets.SUPABASE_DB_URL }}
+          B: ${{ secrets.BACKUP_PASSPHRASE }}
+          C: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          D: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          E: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          F: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          missing=""
+          [ -n "$A" ] || missing="$missing SUPABASE_DB_URL"
+          [ -n "$B" ] || missing="$missing BACKUP_PASSPHRASE"
+          [ -n "$C" ] || missing="$missing SUPABASE_ACCESS_TOKEN"
+          [ -n "$D" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$E" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          [ -n "$F" ] || missing="$missing VITE_SUPABASE_PUBLISHABLE_KEY"
+          if [ -n "$missing" ]; then
+            echo "::notice::Not deployed: these secrets are not set:$missing"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  backup-before-deploy:
+    needs: deploy-gate
+    if: needs.deploy-gate.outputs.ready == 'true'
+    uses: ./.github/workflows/backup.yml
+    secrets:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+
+  deploy:
+    needs: backup-before-deploy
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      SUPABASE_CLI: supabase@3.6.0
+      PROJECT_REF: znjrfzrymnwkeeffapvz
+      APP_URL: https://ymt-crm.ymt-web.workers.dev
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Apply pending migrations to the live database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: npx --yes "$SUPABASE_CLI" db push --remote="$SUPABASE_DB_URL" --yes
+      - name: Deploy the agent server
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: npx --yes "$SUPABASE_CLI" functions deploy mcp --no-verify-jwt --remote="$PROJECT_REF" --yes
+      # These three values are public: they are in the app every browser downloads.
+      - name: Build the web app
+        run: npm run build -w apps/web
+        env:
+          VITE_SUPABASE_URL: https://znjrfzrymnwkeeffapvz.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_AGENT_CLIENT_ID: a34ce941-4f0f-462d-8a44-d2edb53fc0b6
+      - name: Deploy the web app to Cloudflare
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy
+      - name: The deployed app and agent server answer
+        run: |
+          for i in 1 2 3 4 5 6; do
+            app=$(curl -s -o /dev/null -m 20 -w "%{http_code}" "$APP_URL/") || true
+            [ "$app" = "200" ] && break
+            sleep 10
+          done
+          echo "Web app: $app"
+          test "$app" = "200"
+          curl -s -m 20 -I "$APP_URL/" | grep -qi "content-security-policy"
+          agent=$(curl -s -o /dev/null -m 30 -w "%{http_code}" "https://$PROJECT_REF.supabase.co/functions/v1/mcp/oauth-protected-resource")
+          echo "Agent server: $agent"
+          test "$agent" = "200"
+

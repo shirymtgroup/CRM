@@ -238,3 +238,52 @@ Logs: Dashboard → Logs → Auth (sign-in refusals show the reason), and Logs �
   which migrations are applied.
 - `curl https://znjrfzrymnwkeeffapvz.supabase.co/functions/v1/rules-check` with the publishable key as bearer – the
   shared rules answer from a function.
+
+## 10. Automatic checks, backups and deployment (GitHub Actions)
+
+Two workflow files: `.github/workflows/ci.yml` and `.github/workflows/backup.yml`.
+
+**On every pull request and every push to `main`:** the unit and database tests, the browser tests, and the job
+`migrations`: every migration file applied in order to a real Supabase Postgres, the functions type-checked, and (with
+the `SUPABASE_DB_URL` secret) a read-only comparison with what the live project has applied.
+
+**On a push to `main` only (a merged pull request), after every check passed:**
+
+1. an encrypted backup of the live database (`backup-before-deploy`);
+2. pending migrations applied to the live database;
+3. the agent server (`supabase/functions/mcp`) deployed;
+4. the web app built and deployed to Cloudflare, then checked that it answers.
+
+If the backup fails, nothing is deployed. Until all six secrets below are set, deployment is skipped with a notice.
+
+**Every night (01:17 UTC) and on demand** (Actions > Backup > Run workflow): the same encrypted backup. Each run also
+proves the backup loads: it builds an empty database from the migrations, loads the backed-up rows and compares the row
+count of every table with the live project. Backups are kept 90 days as artifacts of the run.
+
+GitHub switches scheduled workflows off after 60 days without any commit to the repository; it sends an e-mail first.
+Re-enable it under Actions > Backup.
+
+### Secrets (Settings > Secrets and variables > Actions)
+
+| Secret | What it is | Used for |
+|---|---|---|
+| `SUPABASE_DB_URL` | The project's **session pooler** connection string with the database password (the direct one is IPv6 only and GitHub cannot reach it) | backups, applying migrations, the comparison |
+| `BACKUP_PASSPHRASE` | A long random passphrase you make up. **Keep a copy in a password manager: without it no backup can be opened** | encrypting backups |
+| `SUPABASE_ACCESS_TOKEN` | A personal access token of the Supabase account | deploying the agent server |
+| `CLOUDFLARE_API_TOKEN` | A Cloudflare API token from the "Edit Cloudflare Workers" template | deploying the web app |
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account id | deploying the web app |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | The project's publishable key (public, but kept out of the repository) | building the web app |
+
+### Opening and restoring a backup
+
+1. Download the artifact from the run (Actions > Backup > the run > Artifacts) and unzip it: one `.tar.gz.gpg` file.
+2. Decrypt and unpack (asks for the passphrase):
+   `gpg --decrypt ymt-crm-backup-<date>.tar.gz.gpg | tar -xzf -`
+   This gives a folder `backup/` with `roles.sql`, `schema.sql`, `data.sql` (everything, including sign-in accounts),
+   `public_data.sql` (the CRM's tables alone), `row_counts.tsv` and `manifest.txt`.
+3. Into a **new** Supabase project (never over the live one without a fresh backup first):
+   `psql --single-transaction -v ON_ERROR_STOP=1 -f backup/roles.sql -f backup/schema.sql -c "set session_replication_role = replica" -f backup/data.sql -d "<connection string of the new project>"`
+4. To bring back rows into the existing project instead, apply the repository's migrations to it and load
+   `backup/public_data.sql` the same way the workflow's "Prove the backup loads" step does.
+
+The backup files hold contact details: delete the unpacked folder when done, and never commit it.

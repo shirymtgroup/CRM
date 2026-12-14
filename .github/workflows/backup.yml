@@ -1,0 +1,124 @@
+name: Backup
+
+# The free Supabase plan keeps no backups, so this is the backup: a full dump of the live database every night,
+# before every deployment, and on demand (Actions > Backup > Run workflow).
+#
+# The repository is public and its artifacts can be downloaded by any signed-in GitHub user, and the dump holds
+# contact details. So the dump is ENCRYPTED with the BACKUP_PASSPHRASE secret before it is uploaded; nothing readable
+# leaves the runner. Without the passphrase a backup cannot be opened: keep it in a password manager.
+# How to restore: docs/OPERATIONS.md, section 6.
+#
+# Secrets (Settings > Secrets and variables > Actions):
+#   SUPABASE_DB_URL    the session pooler connection string of the project, with the database password
+#   BACKUP_PASSPHRASE  a long random passphrase
+
+on:
+  schedule:
+    - cron: '17 1 * * *' # every night, 01:17 UTC
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      SUPABASE_DB_URL:
+        required: false
+      BACKUP_PASSPHRASE:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_CLI: supabase@3.6.0
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      LOCAL_DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - name: The two secrets are set
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Set the secrets SUPABASE_DB_URL and BACKUP_PASSPHRASE (Settings > Secrets and variables > Actions). No backup was made."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+
+      - name: Dump roles, structure and data
+        run: |
+          mkdir -p backup
+          npx --yes "$SUPABASE_CLI" db dump --remote="$SUPABASE_DB_URL" --role-only -f backup/roles.sql
+          npx --yes "$SUPABASE_CLI" db dump --remote="$SUPABASE_DB_URL" -f backup/schema.sql
+          npx --yes "$SUPABASE_CLI" db dump --remote="$SUPABASE_DB_URL" --data-only --use-copy -f backup/data.sql
+          # The CRM's own tables alone, used below to prove the backup loads.
+          npx --yes "$SUPABASE_CLI" db dump --remote="$SUPABASE_DB_URL" --data-only --use-copy --schema public -f backup/public_data.sql
+          test -s backup/schema.sql && test -s backup/data.sql && test -s backup/public_data.sql
+
+      - name: Count the rows of every table in the live project
+        run: |
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -At -F $'\t' -c "
+            select c.relname, (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from public.%I', c.relname), false, true, '')))[1]::text
+            from pg_class c join pg_namespace n on n.oid = c.relnamespace
+            where n.nspname = 'public' and c.relkind = 'r' order by 1" > backup/row_counts.tsv
+          psql "$SUPABASE_DB_URL" -At -c "select version from supabase_migrations.schema_migrations order by 1" > backup/migrations_applied.txt
+          {
+            echo "taken_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "commit=$GITHUB_SHA"
+            echo "tables=$(wc -l < backup/row_counts.tsv)"
+            echo "rows=$(awk -F '\t' '{ s += $2 } END { print s }' backup/row_counts.tsv)"
+          } > backup/manifest.txt
+          # Counts only, no contents.
+          cat backup/manifest.txt
+
+      - name: Encrypt
+        run: |
+          stamp=$(date -u +%Y-%m-%d_%H%M)
+          tar -czf "ymt-crm-backup-$stamp.tar.gz" backup
+          gpg --batch --yes --symmetric --cipher-algo AES256 --pinentry-mode loopback \
+            --passphrase "$BACKUP_PASSPHRASE" -o "ymt-crm-backup-$stamp.tar.gz.gpg" "ymt-crm-backup-$stamp.tar.gz"
+          rm "ymt-crm-backup-$stamp.tar.gz"
+          echo "BACKUP_FILE=ymt-crm-backup-$stamp.tar.gz.gpg" >> "$GITHUB_ENV"
+          ls -l "ymt-crm-backup-$stamp.tar.gz.gpg"
+
+      - name: Keep the encrypted backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_FILE }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+
+      # A backup that cannot be loaded is not a backup. The encrypted file is opened again, the repository's migrations
+      # build an empty database, the backed-up rows are loaded into it, and every table must hold as many rows as the
+      # live project had.
+      - name: Prove the backup loads
+        run: |
+          rm -rf backup
+          gpg --batch --yes --decrypt --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" "$BACKUP_FILE" | tar -xzf -
+          npx --yes "$SUPABASE_CLI" db start
+          tables=$(psql "$LOCAL_DB" -At -c "select string_agg(format('public.%I', tablename), ', ') from pg_tables where schemaname = 'public'")
+          {
+            echo "set session_replication_role = replica;"
+            echo "truncate $tables cascade;"
+            cat backup/public_data.sql
+          } | psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q --single-transaction
+          failed=0
+          while IFS=$'\t' read -r table expected; do
+            actual=$(psql "$LOCAL_DB" -At -c "select count(*) from public.\"$table\"" 2>/dev/null || echo "missing")
+            if [ "$actual" != "$expected" ]; then
+              echo "::error::$table: the live project had $expected rows, the restored backup has $actual"
+              failed=1
+            fi
+          done < backup/row_counts.tsv
+          test "$failed" = "0"
+          echo "Restored and counted $(wc -l < backup/row_counts.tsv) tables: every count matches."
+      - name: Remove the readable copy
+        if: always()
+        run: rm -rf backup
