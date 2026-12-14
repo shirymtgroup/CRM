@@ -1,6 +1,6 @@
 # YMT CRM
 
-Rewrite of the YMT CRM in progress on branch `rewrite`. The plan is `docs/REWRITE_PLAN.md`; postponed features are in
+The rewritten YMT CRM. `main` and `rewrite` hold the same code. The plan is `docs/REWRITE_PLAN.md`; postponed features are in
 `docs/COMING_SOON.md`. The old app (`client/`, `server/`, `shared/`) stays until the rewrite replaces it.
 
 ## Accounts for this project
@@ -28,3 +28,9 @@ other accounts.
 - `npm test -w tools/import-legacy` – tests of the copy from the old SQLite file.
 - `npm run dry-run -w tools/import-legacy -- ../../data/ymt.db` – rehearse the import of the real data.
 - `npm test` – the old app's tests. Four fail on Windows with a temp-folder permission error; unrelated to the rewrite.
+
+## Skills
+
+Matt Pocock's engineering skills (TDD, code review, diagnosing bugs, domain modelling and others) are enabled for this
+repository in `.claude/settings.json`, as the plugin `mattpocock-skills` from `github.com/mattpocock/skills`. Claude Code
+offers to install it the first time the folder is trusted.
