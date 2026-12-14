@@ -83,6 +83,8 @@ export function ReviewPage() {
 
   function chooseView(next: ReviewView) {
     setParams(next === 'review' ? {} : { view: next }, { replace: true });
+    // Leads hidden after a decision belong to the view they left; in another view they may be the ones to show.
+    setHidden(new Set());
     setSelectedId(null);
     setDetailOpen(false);
   }

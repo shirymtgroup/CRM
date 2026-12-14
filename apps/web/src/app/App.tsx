@@ -8,7 +8,8 @@ import { CONSENT_PATH, useReturnAfterSignIn } from '@/features/agent/returnAfter
 import { SettingsIndex, SettingsLayout } from '@/features/settings/index.ts';
 import { AppShell } from './AppShell.tsx';
 import { Splash } from './Splash.tsx';
-import { DETAIL_ROUTES, HOME_PATH, NAV_ITEMS, RENAMED_PATHS, renamedTarget } from './navigation.ts';
+import { HOME_PATH, RENAMED_PATHS, renamedTarget } from './navigation.ts';
+import { NotFoundPage } from './NotFoundPage.tsx';
 
 // Route-level code splitting: each screen downloads on first visit (fast first load on phones).
 const TodayPage = lazy(() => import('@/features/today/pages/TodayPage.tsx').then((module) => ({ default: module.TodayPage })));
@@ -27,11 +28,9 @@ const OutreachPage = lazy(() => import('@/features/outreach/pages/OutreachPage.t
 const OutreachSettingsPage = lazy(() => import('@/features/outreach/pages/OutreachSettingsPage.tsx').then((module) => ({ default: module.OutreachSettingsPage })));
 const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage.tsx').then((module) => ({ default: module.ReportsPage })));
 const AgentSettingsPage = lazy(() => import('@/features/agent/pages/AgentSettingsPage.tsx').then((module) => ({ default: module.AgentSettingsPage })));
-const ComingSoonPage = lazy(() => import('./ComingSoonPage.tsx').then((module) => ({ default: module.ComingSoonPage })));
-
-// A screen leaves these two lists when it is rebuilt and gets its own <Route> below.
-const NOT_REBUILT_YET = NAV_ITEMS.filter((item) => item.to !== HOME_PATH);
-const titleOf = (path: string) => NAV_ITEMS.find((item) => item.to === path)?.key ?? 'nav.today';
+const GeneralSettingsPage = lazy(() => import('@/features/settings/pages/GeneralSettingsPage.tsx').then((module) => ({ default: module.GeneralSettingsPage })));
+const PeopleSettingsPage = lazy(() => import('@/features/settings/pages/PeopleSettingsPage.tsx').then((module) => ({ default: module.PeopleSettingsPage })));
+const AuditSettingsPage = lazy(() => import('@/features/settings/pages/AuditSettingsPage.tsx').then((module) => ({ default: module.AuditSettingsPage })));
 
 /** An old address: goes to the new one, keeping the record it pointed at. */
 function Renamed({ to }: { to: string }) {
@@ -51,8 +50,8 @@ export function App() {
       {/* A step of an agent's sign-in, outside the app shell. */}
       <Route path={CONSENT_PATH} element={<ConsentPage />} />
       <Route element={<AppShell />}>
+        <Route path="/" element={<Navigate to={HOME_PATH} replace />} />
         <Route path={HOME_PATH} element={<TodayPage />} />
-        {/* Rebuilt screens come before the placeholders: of two routes with one path the first wins. */}
         <Route path="/review" element={<ReviewPage />} />
         <Route path="/flow" element={<FlowPage />} />
         <Route path="/companies" element={<CompaniesPage />} />
@@ -69,13 +68,15 @@ export function App() {
         {/* Settings: one section list (features/settings/sections.ts), a child route per section. */}
         <Route path="/settings" element={<SettingsLayout />}>
           <Route index element={<SettingsIndex />} />
+          <Route path="general" element={<GeneralSettingsPage />} />
           <Route path="outreach" element={<OutreachSettingsPage />} />
+          <Route path="people" element={<PeopleSettingsPage />} />
           <Route path="agent" element={<AgentSettingsPage />} />
+          <Route path="audit" element={<AuditSettingsPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
-        {NOT_REBUILT_YET.map((item) => <Route key={item.to} path={item.to} element={<ComingSoonPage titleKey={item.key} />} />)}
-        {DETAIL_ROUTES.map((route) => <Route key={route.path} path={route.path} element={<ComingSoonPage titleKey={titleOf(route.parent)} />} />)}
         {Object.entries(RENAMED_PATHS).map(([from, to]) => <Route key={from} path={from} element={<Renamed to={to} />} />)}
-        <Route path="*" element={<Navigate to={HOME_PATH} replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );

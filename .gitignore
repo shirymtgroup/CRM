@@ -11,3 +11,8 @@ agent-test-results.json
 
 # test coverage reports
 coverage/
+
+# browser tests (apps/web/e2e): the e2e build and the run's output; the reference images in e2e/visual are kept
+dist-e2e/
+test-results/
+playwright-report/

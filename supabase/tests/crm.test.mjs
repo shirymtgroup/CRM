@@ -187,7 +187,7 @@ test('a suggested person is confirmed by a status change, needs a department, an
     const dismissed = await one(
       `insert into contacts (company_id, full_name, job_title, status, source_id, source_quote, dismiss_reason)
        values ($1, 'Gone', 'CTO', 'dismissed', $2, 'q', 'wrong_or_outdated') returning id`, [company, source]);
-    await assert.rejects(db.query(`update contacts set status = 'suggested' where id = $1`, [dismissed.id]), /contacts_dismiss_reason/);
+    await assert.rejects(db.query(`update contacts set status = 'suggested' where id = $1`, [dismissed.id]), /Only a suggested contact can be confirmed or dismissed/);
     await asOwnerOfDatabase(async () => {
       const draft = await one(`insert into drafts (kind, company_id, language, content, created_by) values ('approach_followup', $1, 'en', 'x', $2) returning id`, [company, owner]);
       await assert.rejects(db.query(`update drafts set contact_id = $1 where id = $2`, [dismissed.id, draft.id]), /only to a confirmed contact/);
@@ -241,13 +241,16 @@ test('skipped companies and watch-list checks keep their allowed shapes', async 
 
 test('one exclusion list: a company once, an address once, each kind with its own fields', async () => {
   await asOwner(async () => {
-    const entry = await one(`insert into exclusions (kind, name, name_key, company_id, category, reason) values ('company', 'Acme', 'acme', $1, 'competitor', 'r') returning created_by`, [company]);
+    // Every kind is written through its gate (exclude_company, replace_shepha_list, add_do_not_contact); a person
+    // cannot write the list directly (migration 14).
+    for (const row of [`('company', 'Acme', 'acme', null)`, `('shepha', 'Shepha Client', 'shepha client', null)`, `('phone', null, null, '972500000000')`]) {
+      await assert.rejects(db.query(`insert into exclusions (kind, name, name_key, value) values ${row}`), /row-level security/);
+    }
+    const entry = await one(`select created_by from exclude_company('Acme', null, 'competitor', 'r', $1)`, [company]);
     assert.equal(entry.created_by, owner);
-    await assert.rejects(db.query(`insert into exclusions (kind, name, name_key, company_id) values ('company', 'Acme again', 'acme', $1)`, [company]), /exclusions_one_per_company/);
-    await db.query(`insert into exclusions (kind, name, name_key, registry_number) values ('shepha', 'Shepha Client', 'shepha client', '51-123')`);
-    // Addresses go through add_do_not_contact (outreach.test.mjs); a person cannot write them directly.
-    await assert.rejects(db.query(`insert into exclusions (kind, value, reason) values ('phone', '972500000000', 'asked')`), /row-level security/);
   });
+  await assert.rejects(db.query(`insert into exclusions (kind, name, name_key, company_id) values ('company', 'Acme again', 'acme', $1)`, [company]), /exclusions_one_per_company/);
+  await db.query(`insert into exclusions (kind, name, name_key, registry_number) values ('shepha', 'Shepha Client', 'shepha client', '51-123')`);
   await db.query(`insert into exclusions (kind, value, reason) values ('phone', '972500000000', 'asked')`);
   await assert.rejects(db.query(`insert into exclusions (kind, value) values ('phone', '972500000000')`), /exclusions_kind_value_key/);
   await assert.rejects(db.query(`insert into exclusions (kind, name, name_key) values ('email', 'x', 'x')`), /exclusions_shape/);
@@ -266,18 +269,24 @@ test('a task belongs to a listed person and may point at a lead', async () => {
 });
 
 test('a meeting lead must match the company; its status moves only between scheduled and cancelled', async () => {
+  let lead;
   await asOwner(async () => {
-    const lead = await manualLead();
-    await assert.rejects(db.query(`insert into meetings (company_id, lead_id, title, scheduled_at) values ($1, $2, 'M', now())`, [otherCompany, lead.id]), /must belong to the meeting's company/);
-    const meeting = await one(`insert into meetings (company_id, lead_id, title, scheduled_at) values ($1, $2, 'M', now()) returning id`, [company, lead.id]);
-    await db.query(`update meetings set title = 'Moved' where id = $1`, [meeting.id]);
-    await db.query(`update meetings set status = 'cancelled' where id = $1`, [meeting.id]);
-    await db.query(`update meetings set status = 'scheduled' where id = $1`, [meeting.id]);
-    await assert.rejects(db.query(`update meetings set status = 'done', summary = 's' where id = $1`, [meeting.id]), /completed with its summary/);
-    await db.query(`select public.complete_meeting($1, 's')`, [meeting.id]);
-    await assert.rejects(db.query(`update meetings set title = 'Again' where id = $1`, [meeting.id]), /cannot be changed/);
-    await assert.rejects(db.query(`update meetings set status = 'scheduled' where id = $1`, [meeting.id]), /cannot be changed/);
+    lead = await manualLead();
+    // A person writes meetings only through the meeting gates (migration 14); the rules below hold for every writer.
+    await assert.rejects(db.query(`insert into meetings (company_id, lead_id, title, scheduled_at) values ($1, $2, 'M', now())`, [company, lead.id]), /row-level security/);
   });
+  await assert.rejects(db.query(`insert into meetings (company_id, lead_id, title, scheduled_at) values ($1, $2, 'M', now())`, [otherCompany, lead.id]), /must belong to the meeting's company/);
+  const meeting = await one(`insert into meetings (company_id, lead_id, title, scheduled_at) values ($1, $2, 'M', now()) returning id`, [company, lead.id]);
+  await db.query(`update meetings set title = 'Moved' where id = $1`, [meeting.id]);
+  await db.query(`update meetings set status = 'cancelled' where id = $1`, [meeting.id]);
+  await db.query(`update meetings set status = 'scheduled' where id = $1`, [meeting.id]);
+  await assert.rejects(db.query(`update meetings set status = 'done', summary = 's' where id = $1`, [meeting.id]), /completed with its summary/);
+  await asOwner(async () => {
+    assert.equal((await db.query(`update meetings set title = 'Direct' where id = $1`, [meeting.id])).affectedRows, 0);
+    await db.query(`select public.complete_meeting($1, 's')`, [meeting.id]);
+  });
+  await assert.rejects(db.query(`update meetings set title = 'Again' where id = $1`, [meeting.id]), /cannot be changed/);
+  await assert.rejects(db.query(`update meetings set status = 'scheduled' where id = $1`, [meeting.id]), /cannot be changed/);
 });
 
 test('R-MEET-08/09: completing a meeting stores the summary, creates its tasks, writes the timeline and may move the stage', async () => {
@@ -285,8 +294,9 @@ test('R-MEET-08/09: completing a meeting stores the summary, creates its tasks, 
   await asOwner(async () => {
     const lead = await manualLead({ business_need: 'Meeting lead' });
     const contact = await one(`insert into contacts (company_id, full_name, department) values ($1, 'Met Person', 'sales') returning id`, [company]);
-    const meeting = await one(`insert into meetings (company_id, lead_id, contact_id, title, scheduled_at) values ($1, $2, $3, 'Intro call', now()) returning id`,
-      [company, lead.id, contact.id]);
+    // Written as the database owner (a person schedules through schedule_meeting, which also moves the stage).
+    const meeting = await asOwnerOfDatabase(() => one(`insert into meetings (company_id, lead_id, contact_id, title, scheduled_at) values ($1, $2, $3, 'Intro call', now()) returning id`,
+      [company, lead.id, contact.id]));
     const complete = (summary, extra = {}) => db.query(
       `select * from public.complete_meeting($1, $2, $3, $4, $5)`,
       [meeting.id, summary, extra.decisions ?? null, JSON.stringify(extra.tasks ?? []), extra.stage ?? null]);
@@ -326,20 +336,20 @@ test('R-MEET-08/09: completing a meeting stores the summary, creates its tasks, 
     await assert.rejects(complete('again'), /Only a scheduled meeting/);
 
     // A cancelled meeting cannot be completed; a stage needs a linked open lead.
-    const cancelled = await one(`insert into meetings (company_id, title, scheduled_at, status) values ($1, 'Off', now(), 'cancelled') returning id`, [company]);
+    const cancelled = await asOwnerOfDatabase(() => one(`insert into meetings (company_id, title, scheduled_at, status) values ($1, 'Off', now(), 'cancelled') returning id`, [company]));
     await assert.rejects(db.query(`select public.complete_meeting($1, 'ok')`, [cancelled.id]), /Only a scheduled meeting/);
-    const unlinked = await one(`insert into meetings (company_id, title, scheduled_at) values ($1, 'No lead', now()) returning id`, [company]);
+    const unlinked = await asOwnerOfDatabase(() => one(`insert into meetings (company_id, title, scheduled_at) values ($1, 'No lead', now()) returning id`, [company]));
     await assert.rejects(db.query(`select public.complete_meeting($1, 'ok', null, '[]', 'quote')`, [unlinked.id]), /needs a lead/);
     const waiting = await manualLead({ status: 'needs_review' });
-    const early = await one(`insert into meetings (company_id, lead_id, title, scheduled_at) values ($1, $2, 'Early', now()) returning id`, [company, waiting.id]);
+    const early = await asOwnerOfDatabase(() => one(`insert into meetings (company_id, lead_id, title, scheduled_at) values ($1, $2, 'Early', now()) returning id`, [company, waiting.id]));
     await assert.rejects(db.query(`select public.complete_meeting($1, 'ok', null, '[]', 'meeting')`, [early.id]), /Only an open lead/);
     // Without a stage, a lead in any status is fine; the same stage writes no note.
     await db.query(`select public.complete_meeting($1, 'ok')`, [early.id]);
-    const same = await one(`insert into meetings (company_id, lead_id, title, scheduled_at) values ($1, $2, 'Same', now()) returning id`, [company, lead.id]);
+    const same = await asOwnerOfDatabase(() => one(`insert into meetings (company_id, lead_id, title, scheduled_at) values ($1, $2, 'Same', now()) returning id`, [company, lead.id]));
     await db.query(`select public.complete_meeting($1, 'ok', null, '[]', 'quote')`, [same.id]);
     assert.equal(Number((await one(`select count(*) as n from activities where lead_id = $1 and channel = 'note'`, [lead.id])).n), 1);
     // A meeting without a company is completed without a timeline note.
-    const loose = await one(`insert into meetings (title, scheduled_at) values ('Coffee', now()) returning id`);
+    const loose = await asOwnerOfDatabase(() => one(`insert into meetings (title, scheduled_at) values ('Coffee', now()) returning id`));
     assert.equal((await one(`select status from public.complete_meeting($1, 'nice')`, [loose.id])).status, 'done');
   });
   const meeting = await one(`insert into meetings (company_id, title, scheduled_at) values ($1, 'Agent', now()) returning id`, [company]);
@@ -352,17 +362,23 @@ test('R-MEET-08/09: completing a meeting stores the summary, creates its tasks, 
 });
 
 test('R-EXC-04: an exclusion made by name or domain is linked when its company arrives or is renamed', async () => {
+  // A person writes the list only through the gates (migration 14); these entries are written as the database owner, in
+  // the person's request, so the link trigger is tested on its own.
+  const entryOf = async (sql) => {
+    await db.exec('reset role');
+    try { return (await one(sql)).id; } finally { await db.exec('set role authenticated'); }
+  };
   const linkOf = async (id) => (await one(`select company_id from exclusions where id = $1`, [id])).company_id;
   await asOwner(async () => {
-    const byName = (await one(`insert into exclusions (kind, name, name_key) values ('company', 'Zeta Ltd', 'zeta') returning id`)).id;
-    const byDomain = (await one(`insert into exclusions (kind, name, name_key, domain) values ('company', 'Eta Brand', 'eta brand', 'Eta.example') returning id`)).id;
-    const shepha = (await one(`insert into exclusions (kind, name, name_key) values ('shepha', 'Zeta', 'zeta') returning id`)).id;
+    const byName = await entryOf(`insert into exclusions (kind, name, name_key) values ('company', 'Zeta Ltd', 'zeta') returning id`);
+    const byDomain = await entryOf(`insert into exclusions (kind, name, name_key, domain) values ('company', 'Eta Brand', 'eta brand', 'Eta.example') returning id`);
+    const shepha = await entryOf(`insert into exclusions (kind, name, name_key) values ('shepha', 'Zeta', 'zeta') returning id`);
 
     const zeta = (await one(`insert into companies (name, industry) values ('Zeta Inc.', 'Food') returning id`)).id;
     assert.equal(await linkOf(byName), zeta);
     assert.equal(await linkOf(shepha), null);
     // The company already has its entry: a second entry by the same name stays unlinked.
-    const second = (await one(`insert into exclusions (kind, name, name_key) values ('company', 'Zeta again', 'zeta') returning id`)).id;
+    const second = await entryOf(`insert into exclusions (kind, name, name_key) values ('company', 'Zeta again', 'zeta') returning id`);
     await db.query(`update companies set other_names = '{"Zeta Foods"}' where id = $1`, [zeta]);
     assert.equal(await linkOf(second), null);
 
@@ -370,8 +386,8 @@ test('R-EXC-04: an exclusion made by name or domain is linked when its company a
     assert.equal(await linkOf(byDomain), eta);
 
     // By another name added later, or a rename.
-    const theta = (await one(`insert into exclusions (kind, name, name_key) values ('company', 'Theta', 'theta') returning id`)).id;
-    const iota = (await one(`insert into exclusions (kind, name, name_key) values ('company', 'Iota', 'iota') returning id`)).id;
+    const theta = await entryOf(`insert into exclusions (kind, name, name_key) values ('company', 'Theta', 'theta') returning id`);
+    const iota = await entryOf(`insert into exclusions (kind, name, name_key) values ('company', 'Iota', 'iota') returning id`);
     const one1 = (await one(`insert into companies (name, industry) values ('Kappa', 'Food') returning id`)).id;
     const one2 = (await one(`insert into companies (name, industry) values ('Lambda', 'Food') returning id`)).id;
     assert.equal(await linkOf(theta), null);

@@ -16,7 +16,12 @@ Screen labels in Hebrew and English are added to this file when the translation 
 | Agent | A person's own Claude, connected to the CRM through the MCP server. It only adds and proposes. | (new; "agent" used to mean a mandate) |
 | `via_agent` | Mark on a row that an agent wrote it. | (new) |
 | Audit log (`audit_log`) | Who changed what and when. Written by the database. | `audit_log`, written by route code |
-| Setting (`settings`) | One key and its value: outreach rules, follow-up limits, stale days. | `settings` |
+| Setting (`settings`) | One key and its value: outreach rules, follow-up limits, stale days. Changed only through `save_outreach_settings`. | `settings` |
+| Member (`private.is_member()`) | The caller is on the allow-list: a person or that person's agent. Members read every table. | (new) |
+| Signed-in person (`private.is_person()`, `private.require_person()`) | A member who is not an agent. Only a person decides, approves, sends, moves and changes settings. | (new) |
+| Access policy | A row-level security rule on a table: who may read and write it directly. The full matrix is `supabase/tests/policies.test.mjs`. | route checks (`requireAuth`, `requireAdmin`) |
+| Gate (gate function) | A database function the app and the MCP server call for a change that has rules (`decide_lead`, `submit_lead`, `approve_draft`, `schedule_meeting` …). Where a gate exists, the table has no direct write policy for that change. | route handlers |
+| SECURITY DEFINER | A gate that writes as the database owner, past the policies, after checking the caller itself. Each one is listed with its reason in `supabase/tests/policies.test.mjs`. | (new) |
 
 ## Companies and people at them
 
@@ -44,12 +49,12 @@ Screen labels in Hebrew and English are added to this file when the translation 
 | Evidence source (`evidence_sources`) | A page or file used as evidence. Stored once per address. | `sources` |
 | Evidence fact (`evidence_facts`) | One value about a company with the source that states it. | `facts` |
 | Evidence check (`evidence_check`) | Whether the quoted sentence was found on the source page: unchecked, confirmed, not_confirmed, not_checkable. | (new; replaces "source came from the AI's own search") |
-| Trigger | The dated event behind a lead: distributor_search, mou, market_office_or_hire, regulatory, trade_show, delegation, job_posting, statement, none. | `trigger_kind` |
+| Trigger | The dated event behind a lead: distributor_search, mou, market_office_or_hire, regulatory, trade_show, delegation, job_posting, statement, none. A job posting or distributor search can be marked still live or gone (`trigger_live`, `set_trigger_live`); a gone one scores 0. | `trigger_kind` |
 | Verdict | The agent's recommendation on a lead: match, weak, defer, no_match. Not a decision. | `verdict` (`JUDGE_VERDICTS`) |
 | Flag | A warning on a lead: outside_preferred_size, weak_evidence, possible_duplicate, below_floor, lower_priority, rejected_before. | `OPPORTUNITY_FLAGS` |
 | Unknowns | Facts no source states. Listed on the lead as missing. | `unknowns` |
 | Score and tier | 0–100 from five parts (subsector, trigger, decision maker, service, evidence). Tier A from 80, B from 65, else C. Computed when read. | |
-| Suggested contact (`contacts` with `status = 'suggested'`) | A decision maker an agent found, with the source and quote that name them. A person confirms it (status `confirmed`, department required) or dismisses it (status `dismissed`, with a reason). An agent may add only suggested contacts. | `contact_proposals`; first rewrite schema: table `suggested_contacts` |
+| Suggested contact (`contacts` with `status = 'suggested'`) | A decision maker an agent found, with the source and quote that name them. A person confirms it (status `confirmed`, department required; it becomes verified from its source, and is refused when the company already has a confirmed contact of that name) or dismisses it (status `dismissed`, with a reason). The status never changes again. An agent may add only suggested contacts. | `contact_proposals`; first rewrite schema: table `suggested_contacts` |
 | Skipped company (`search_sessions.skipped`) | A company a search looked at and left out, with the reason. Kept as a list on its session. | `run_drops`; first rewrite schema: table `skipped_companies` |
 | Skip reason | shepha_exclusion, excluded, no_israeli_connection, no_export, already_established, below_floor, below_minimum, not_a_match, stale, unverifiable_source, invalid_result, duplicate, other. | `DROP_REASONS` (`ymt_blocked` is now `excluded`) |
 | Watch list (`watch_lists`, `watch_list_entries`) | An imported list of companies. A session can work through it instead of the open web. | |
@@ -84,8 +89,8 @@ Screen labels in Hebrew and English are added to this file when the translation 
 |---|---|---|
 | Deal model (`leads.deal_model`) | commission, brokerage_fee, future_orders_pct, retainer. Set when a lead is accepted: the search template's default, else retainer. | the deal's model |
 | Activity (`activities`) | One entry on a company's timeline: phone, email, linkedin, whatsapp, meeting, note; outbound, inbound or internal. May point at a lead. | `interactions` |
-| Meeting (`meetings`) | A scheduled talk with its summary and decisions. Status: scheduled, done, cancelled. May point at a lead. | |
-| Task (`tasks`) | Something to do, for a listed person (`assignee_id`), with an optional due date and an optional lead. | (the assignee was a typed name, `assignee`) |
+| Meeting (`meetings`) | A scheduled talk with its summary and decisions. Status: scheduled, done, cancelled. May point at a lead. Written only through `schedule_meeting`, `change_meeting`, `cancel_meeting` and `complete_meeting`. | |
+| Task (`tasks`) | Something to do, for a listed person (`assignee_id`), with an optional due date and an optional lead. Many are marked done at once with `complete_tasks`. | (the assignee was a typed name, `assignee`) |
 | Client commitment | A task the client owes, not YMT. Left out of "my tasks". | `is_client_commitment` |
 | Stale lead | An open lead with no activity for more than `stale_days`. | stale deal |
 

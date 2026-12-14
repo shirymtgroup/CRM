@@ -4,10 +4,11 @@
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CircleHelp, TriangleAlert } from 'lucide-react';
+import { CircleHelp, CircleOff, Radio, TriangleAlert } from 'lucide-react';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
-import { Badge, Button, EvidenceFact, EvidenceList, Notice, Quote, Section, SourceLink, StatusBadge, statusTone } from '@/shared/ui/index.ts';
-import type { CompanyFact, LeadEvidence } from '../api.ts';
+import { useAction } from '@/shared/lib/useAction.ts';
+import { Badge, Button, ErrorBox, EvidenceFact, EvidenceList, Notice, Quote, Section, SourceLink, StatusBadge, statusTone } from '@/shared/ui/index.ts';
+import { LIVE_TRIGGER_KINDS, setTriggerLive, type CompanyFact, type LeadEvidence } from '../api.ts';
 import { evidenceCheckLabel, factFieldLabel, flagLabel } from '../labels.ts';
 
 /** Flags shown as their own notice above the reading, with what to do about them. */
@@ -95,8 +96,29 @@ export function WhyNow({ lead, title, showNeed = true }: { lead: LeadEvidence; t
           </div>
         )}
         <EvidenceQuote lead={lead} />
+        <TriggerLive lead={lead} />
       </div>
     </Section>
+  );
+}
+
+/** For a job posting or a distributor search: is the page still live? The last check, and a way to record a new one. */
+export function TriggerLive({ lead }: { lead: Pick<LeadEvidence, 'id' | 'trigger_kind' | 'trigger_live' | 'trigger_checked_at'> }) {
+  const { t } = useI18n();
+  const format = useFormat();
+  const save = useAction(setTriggerLive, { invalidates: [['leads']] });
+  if (!lead.trigger_kind || !LIVE_TRIGGER_KINDS.includes(lead.trigger_kind)) return null;
+  const checked = lead.trigger_checked_at ? format.date(lead.trigger_checked_at) : null;
+  const state = lead.trigger_live === null || checked === null
+    ? t('evidence.live.unchecked')
+    : t(lead.trigger_live ? 'evidence.live.yes' : 'evidence.live.gone', { date: checked });
+  return (
+    <div role="group" aria-label={t('evidence.live.label')} className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="text-muted">{state}</span>
+      <Button size="sm" variant="secondary" icon={Radio} disabled={save.busy} onClick={() => { void save.run(lead.id, true); }}>{t('evidence.live.markLive')}</Button>
+      <Button size="sm" variant="ghost" icon={CircleOff} disabled={save.busy} onClick={() => { void save.run(lead.id, false); }}>{t('evidence.live.markGone')}</Button>
+      <ErrorBox message={save.error} />
+    </div>
   );
 }
 

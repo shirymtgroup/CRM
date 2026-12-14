@@ -261,6 +261,14 @@ export async function assignLead(id: number, ownerId: string): Promise<Lead> {
   return unwrap(await supabase.rpc('assign_lead', { p_lead_id: id, p_owner_id: ownerId }));
 }
 
+/** Kinds of trigger whose page can be checked as still live (a job posting, a distributor search). */
+export const LIVE_TRIGGER_KINDS: readonly string[] = ['job_posting', 'distributor_search'];
+
+/** Records whether the trigger's page (a job posting, a distributor search) is still live, as checked now. */
+export async function setTriggerLive(id: number, live: boolean): Promise<Lead> {
+  return unwrap(await supabase.rpc('set_trigger_live', { p_lead_id: id, p_live: live }));
+}
+
 /**
  * Notes when a lead in review was first opened, so the decision can store how long the review took (rules R-REV-09,
  * R-VIEW-02). The database stores it once, and only when the owner opens a lead that waits for review.

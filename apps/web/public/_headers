@@ -5,6 +5,11 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Robots-Tag: noindex, nofollow
+  # Only this site's own files run. The browser talks to the Supabase project (REST and auth over https, live updates
+  # over wss) and to nothing else. Google sign-in is a top-level redirect through Supabase, which a policy does not
+  # restrict. No inline scripts or styles (public/theme-init.js is a file for that reason), no frames, no plugins.
+  # The browser tests serve the build with this header (e2e/serve.ts, the Supabase host swapped for the fake one).
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://znjrfzrymnwkeeffapvz.supabase.co wss://znjrfzrymnwkeeffapvz.supabase.co; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

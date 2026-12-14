@@ -169,7 +169,7 @@ describe('MeetingsPage', () => {
     fakeSupabase.rpc.mockResolvedValue({ data: { ...COMING, title: 'Intro call' }, error: null });
     await user.click(dialog.getByRole('button', { name: 'Schedule' }));
     await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('schedule_meeting', expect.objectContaining({
-      p_title: 'Intro call', p_lead_id: null, p_company_id: 7, p_location: 'Zoom', p_person_ids: ['u1'], p_contact_ids: [],
+      p_title: 'Intro call', p_company_id: 7, p_location: 'Zoom', p_person_ids: ['u1'], p_contact_ids: [],
     })));
     await waitFor(() => expect(screen.getByText('Meeting scheduled: Intro call')).toBeInTheDocument());
   });

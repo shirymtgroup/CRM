@@ -1,5 +1,5 @@
 export {
-  OutreachRefusal, QUEUE_LIMIT, WAITING_STATUSES, addDoNotContact, approveAndMarkDraftSent, approveDraft, createDraft, doNotContactQuery, firstApproachOptionsQuery,
+  OutreachRefusal, QUEUE_LIMIT, WAITING_STATUSES, addDoNotContact, approveDraft, createDraft, doNotContactQuery, firstApproachOptionsQuery,
   followupsDueQuery, isMine, leadDraftsQuery, logSentMessage, markDraftSent, messageTemplatesQuery, myWaitingQuery, outreachQueueQuery, outreachSettingsQuery,
   rejectDraft, removeDoNotContact, saveMessageTemplate, saveOutreachSettings, updateDraft,
 } from './api.ts';

@@ -25,9 +25,10 @@ export function Brand({ rail }: { rail: boolean }) {
 export function SearchButton({ onSearch }: { onSearch: () => void }) {
   const { t } = useI18n();
   return (
-    <button type="button" onClick={onSearch} aria-label={t('palette.title')} className="mb-2 flex h-8 w-full items-center gap-2 rounded-control border border-line bg-surface px-2 text-sm text-subtle shadow-e1 transition-colors transition-ui hover:border-line-strong hover:text-muted max-wide:justify-center max-wide:px-0">
+    // Named by its visible text ("Search Ctrl K"); on the narrow rail the word stays for screen readers.
+    <button type="button" onClick={onSearch} className="mb-2 flex h-8 w-full items-center gap-2 rounded-control border border-line bg-surface px-2 text-sm text-subtle shadow-e1 transition-colors transition-ui hover:border-line-strong hover:text-muted max-wide:justify-center max-wide:px-0">
       <Search aria-hidden="true" size={15} className="shrink-0" />
-      <span className="flex-1 text-start max-wide:hidden">{t('palette.short')}</span>
+      <span className="flex-1 text-start max-wide:sr-only">{t('palette.short')}</span>
       <Kbd keys="Ctrl K" className="max-wide:hidden" />
     </button>
   );

@@ -112,7 +112,7 @@ describe('FlowPage', () => {
   it('edits the date of the next step in the quick view', async () => {
     const { tasks } = answers();
     renderWithProviders(<FlowPage />, { route: '/flow?peek=1' });
-    await userEvent.click(await screen.findByRole('button', { name: 'Due date of the next step' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Due date of the next step/ }));
     const field = screen.getByLabelText('Due date of the next step');
     expect(field).toHaveValue('2026-12-07');
     await userEvent.clear(field);

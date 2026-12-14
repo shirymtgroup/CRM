@@ -118,7 +118,7 @@ export function TodayPage() {
               : (
                 <>
                   <StatTile label={t('today.tile.review')} value={tiles.review} to="/review" attention={tiles.review > 0} />
-                  <StatTile label={t('today.tile.drafts')} value={drafts.data?.count ?? 0} to="/outreach?tab=approve" attention={(drafts.data?.count ?? 0) > 0} />
+                  <StatTile label={t('today.tile.drafts')} value={drafts.data?.count ?? 0} to="/outreach?view=approve" attention={(drafts.data?.count ?? 0) > 0} />
                   <StatTile
                     label={t('today.tile.waiting')}
                     value={tiles.waiting}

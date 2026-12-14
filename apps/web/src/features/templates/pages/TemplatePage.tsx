@@ -72,8 +72,8 @@ function Versions({ versions, currentId, onOpen }: { versions: readonly Template
     <ul className="divide-y divide-line rounded-card border border-line bg-surface">
       {versions.map((version) => (
         <li key={version.id}>
-          <button type="button" className="flex w-full items-start gap-2.5 px-3 py-2.5 text-start text-sm hover:bg-sunken" onClick={() => onOpen(version)}
-            aria-label={t('templates.openVersion', { version: version.version })}>
+          <button type="button" className="flex w-full items-start gap-2.5 px-3 py-2.5 text-start text-sm hover:bg-sunken" onClick={() => onOpen(version)}>
+            <span className="sr-only">{t('templates.versionWord')}</span>
             <span className={`tabular flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] text-2xs font-bold ${version.id === currentId ? 'bg-primary text-on-primary' : 'bg-sunken text-muted'}`}>{version.version}</span>
             <span className="min-w-0 flex-1">
               <b dir="auto" className="block truncate font-semibold">{version.change_note}</b>

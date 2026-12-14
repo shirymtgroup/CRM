@@ -137,34 +137,37 @@ test('an agent reads the whole CRM, contact details included', async () => {
 });
 
 test('an agent adds and proposes, and its rows are marked', async () => {
+  // Sessions and watch-list checks are written only by the session gates (research.test.mjs, migration 14).
+  const session = (await db.query(
+    `insert into search_sessions (search_template_id, search_template_version_id, batch_size, requested_by) values ($1, $2, 10, $3) returning id`,
+    [ids.template, ids.version, owner])).rows[0];
+  await db.query(`update search_sessions set via_agent = true where id = $1`, [session.id]);
   await asRequest(db, agent(owner), async () => {
-    const session = (await db.query(
-      `insert into search_sessions (search_template_id, search_template_version_id, batch_size) values ($1, $2, 10) returning id, via_agent`,
-      [ids.template, ids.version])).rows[0];
-    assert.equal(session.via_agent, true);
+    await denied(db.query(
+      `insert into search_sessions (search_template_id, search_template_version_id, batch_size, requested_by) values ($1, $2, 10, $3)`,
+      [ids.template, ids.version, owner]));
     // Companies, sources and leads arrive only through submit_lead (research.test.mjs); people, notes and tasks through
     // their gates (migration 13, agent.test.mjs).
     const company = { id: ids.company };
     const lead = { id: ids.lead };
-    await db.query(`update search_sessions set skipped = skipped || '[{"company_name": "Old", "reason": "stale"}]' where id = $1`, [session.id]);
+    assert.equal((await db.query(`update search_sessions set skipped = skipped || '[{"company_name": "Old", "reason": "stale"}]' where id = $1`,
+      [session.id])).affectedRows, 0);
     const contact = (await db.query(
       `select via_agent from suggest_contact(jsonb_build_object('company_id', $1::bigint, 'lead_id', $2::bigint, 'full_name', 'Noa',
          'job_title', 'CEO', 'source_url', 'https://example.com/b', 'quote', 'Noa, CEO'))`, [company.id, lead.id])).rows[0];
     assert.equal(contact.via_agent, true);
-    await db.query(`update watch_list_entries set checks = jsonb_build_object($1::text, jsonb_build_object('at', now(), 'session_id', $2::bigint)) where id = $3`,
-      [ids.template, session.id, ids.entry]);
+    assert.equal((await db.query(`update watch_list_entries set checks = jsonb_build_object($1::text, jsonb_build_object('at', now(), 'session_id', $2::bigint)) where id = $3`,
+      [ids.template, session.id, ids.entry])).affectedRows, 0);
     // An agent drafts only through create_draft (outreach.test.mjs).
     await denied(db.query(`insert into drafts (kind, company_id, lead_id, language, content) values ('first_approach', $1, $2, 'en', 'Hi')`, [company.id, lead.id]));
     await db.query(`select add_note($1, 'note')`, [company.id]);
     await db.query(`select create_task('Propose: move to meeting stage', $1, null, $2)`, [owner, company.id]);
-    await db.query(`update search_sessions set status = 'finished', finished_at = now(), cards_created = 1 where id = $1`, [session.id]);
-    // A finished session is closed to the agent as well, skipped list included.
-    assert.equal((await db.query(`update search_sessions set summary = 'again' where id = $1`, [session.id])).affectedRows, 0);
-    assert.equal((await db.query(`update search_sessions set skipped = '[]' where id = $1`, [session.id])).affectedRows, 0);
+    assert.equal((await db.query(`update search_sessions set status = 'finished', finished_at = now(), cards_created = 1 where id = $1`,
+      [session.id])).affectedRows, 0);
   });
-  const skipped = (await db.query(`select skipped from search_sessions order by id desc limit 1`)).rows[0].skipped;
-  assert.deepEqual(skipped, [{ company_name: 'Old', reason: 'stale' }]);
-  assert.ok((await db.query(`select checks from watch_list_entries where id = $1`, [ids.entry])).rows[0].checks[ids.template].session_id);
+  const row = (await db.query(`select skipped, status from search_sessions where id = $1`, [session.id])).rows[0];
+  assert.deepEqual(row, { skipped: [], status: 'open' });
+  assert.deepEqual((await db.query(`select checks from watch_list_entries where id = $1`, [ids.entry])).rows[0].checks, {});
   const logged = (await db.query(`select via_agent, actor_id from audit_log where entity = 'contacts' and action = 'insert' order by id desc limit 1`)).rows[0];
   assert.equal(logged.via_agent, true);
   assert.equal(logged.actor_id, owner);
@@ -191,8 +194,9 @@ test('an agent cannot decide, approve, send, move, confirm, exclude, delete or c
     for (const table of ['companies', 'contacts', 'leads', 'drafts', 'exclusions', 'tasks', 'search_templates', 'profiles', 'watch_list_entries']) {
       await none(`delete from ${table}`);
     }
-    // Watch-list entries: checks only.
-    await assert.rejects(db.query(`update watch_list_entries set name = 'Renamed' where id = $1`, [ids.entry]), /only record checks/);
+    // Watch-list entries: not even checks directly (mark_watch_list_checked records them; migration 14).
+    await none(`update watch_list_entries set name = 'Renamed' where id = $1`, [ids.entry]);
+    await none(`update watch_list_entries set checks = '{}' where id = $1`, [ids.entry]);
     const lead = (extra, values) => db.query(
       `insert into leads (company_id, origin, relationship_role, target_country, need_type, business_need, evidence_source_id, evidence_date, evidence_quote, status${extra})
        values ($1, 'research', 'client', 'Japan', 'sourcing', 'need', $2, '2026-12-03', 'q', ${values})`, [ids.company, ids.source]);

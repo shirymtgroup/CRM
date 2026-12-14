@@ -264,11 +264,14 @@ test('nobody writes drafts or address exclusions directly; signed-out callers re
       assert.ok((await all('select id from drafts')).length > 0); // reading stays open
     });
   }
+  // A person writes no exclusion directly either, of any kind (migration 14: exclude_company, remove_exclusion).
+  const entry = await one(`insert into exclusions (kind, name, name_key) values ('company', 'Still direct', 'still direct') returning id`);
   await asOwner(async () => {
-    const entry = await one(`insert into exclusions (kind, name, name_key) values ('company', 'Still direct', 'still direct') returning id`);
+    await assert.rejects(db.query(`insert into exclusions (kind, name, name_key) values ('company', 'Direct', 'direct')`), /row-level security/);
     assert.equal((await db.query(`delete from exclusions where kind = 'email'`)).affectedRows, 0);
-    await db.query('delete from exclusions where id = $1', [entry.id]);
+    assert.equal((await db.query('delete from exclusions where id = $1', [entry.id])).affectedRows, 0);
   });
+  await db.query('delete from exclusions where id = $1', [entry.id]);
   assert.equal((await one('select status from drafts where id = $1', [draft.id])).status, 'pending');
   await signedOut(async () => {
     for (const sql of [`select create_draft('{}')`, 'select approve_draft(1)', 'select mark_draft_sent(1)', `select add_do_not_contact('email', 'a@b.example')`,
@@ -394,11 +397,11 @@ test('R-DNC-05..08: opting out lists the addresses (never the domain) and withdr
 });
 
 test('R-DNC-04: a person removes an address; a company exclusion is not removed here', async () => {
+  const company = await one(`insert into exclusions (kind, name, name_key) values ('company', 'Kept', 'kept') returning id`);
   await asOwner(async () => {
     const entry = await one(`select * from add_do_not_contact('domain', 'remove-me.example', 'test')`);
     assert.equal((await one('select (remove_do_not_contact($1)).value', [entry.id])).value, 'remove-me.example');
     await refused(db.query('select remove_do_not_contact($1)', [entry.id]), 'P0002');
-    const company = await one(`insert into exclusions (kind, name, name_key) values ('company', 'Kept', 'kept') returning id`);
     await refused(db.query('select remove_do_not_contact($1)', [company.id]), '23514', /Only a do-not-contact entry/);
     await refused(db.query(`select add_do_not_contact('email', $1)`, ['x'.repeat(301)]), '22023', /longer than 300/);
     await refused(db.query(`select add_do_not_contact('email', 'a@b.example', null, 999999)`), 'P0002');
@@ -520,9 +523,10 @@ test('R-SET-01, R-ORS-01..02, R-FUP-11: outreach settings are checked as the old
     assert.deepEqual([saved.followup_after_days, saved.company_name, saved.opt_out_he], [10, 'YMT Group', OPT_OUT_HE]);
     await one(`select save_outreach_settings('{"followup_after_days": 7}')`);
     assert.equal((await one(`select actor_id from audit_log where entity = 'settings' and entity_id = 'followup_after_days' order by id desc limit 1`)).actor_id, owner);
-    // Writing a setting directly is checked by the table too.
-    await assert.rejects(db.query(`update settings set value = '9' where key = 'max_followups'`), /settings_values/);
+    // A person does not write settings directly (migration 14); the table checks every writer too.
+    assert.equal((await db.query(`update settings set value = '9' where key = 'max_followups'`)).affectedRows, 0);
   });
+  await assert.rejects(db.query(`update settings set value = '9' where key = 'max_followups'`), /settings_values/);
   await assert.rejects(db.query(`insert into settings (key, value) values ('max_followups', '9') on conflict (key) do update set value = excluded.value`), /settings_values/);
 });
 

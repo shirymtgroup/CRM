@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { answerTables, failed, ok, runQuery } from '@/test/fakeQuery.ts';
+import { fakeSupabase } from '@/test/fakeSupabase.ts';
 import {
   companyTasksQuery, createTask, deleteTask, isOverdue, markTasksDone, openTasksQuery, peopleQuery, setTaskDone, setTaskDueDate, todayUtc,
 } from './api.ts';
@@ -90,12 +91,13 @@ describe('writing tasks', () => {
     ]);
   });
 
-  it('marks several tasks done in one request and says how many changed', async () => {
-    const { tasks } = answerTables({ tasks: ok([{ id: 4 }, { id: 5 }]) });
-    await expect(markTasksDone([4, 5, 6])).resolves.toBe(2);
-    expect(tasks[0]?.calls).toEqual([['update', { done: true }], ['in', 'id', [4, 5, 6]], ['select', 'id']]);
+  it('marks several tasks done in one call of complete_tasks and says how many it took', async () => {
+    fakeSupabase.rpc.mockResolvedValue({ data: 3, error: null });
+    await expect(markTasksDone([4, 5, 6, 5])).resolves.toBe(3);
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('complete_tasks', { p_ids: [4, 5, 6] });
+    fakeSupabase.rpc.mockClear();
     await expect(markTasksDone([])).resolves.toBe(0);
-    expect(tasks).toHaveLength(1);
+    expect(fakeSupabase.rpc).not.toHaveBeenCalled();
   });
 
   it('throws what the database refuses', async () => {
@@ -103,7 +105,8 @@ describe('writing tasks', () => {
     await expect(createTask({ company_id: 7, description: '', assignee_id: 'u1' })).rejects.toThrow('tasks_text_limits');
     await expect(setTaskDone(4, true)).rejects.toThrow('tasks_text_limits');
     await expect(setTaskDueDate(4, null)).rejects.toThrow('tasks_text_limits');
-    await expect(markTasksDone([4])).rejects.toThrow('tasks_text_limits');
     await expect(deleteTask(4)).rejects.toThrow('tasks_text_limits');
+    fakeSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'Some of the chosen tasks were not found; nothing was changed.' } });
+    await expect(markTasksDone([4])).rejects.toThrow('nothing was changed');
   });
 });

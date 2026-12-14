@@ -13,11 +13,11 @@ import { NAV_ITEMS, RENAMED_PATHS, renamedTarget } from './navigation.ts';
 
 vi.mock('@/features/auth/api.ts');
 
-type Table = 'leads' | 'settings' | 'tasks' | 'drafts' | 'companies' | 'profiles' | 'search_templates' | 'watch_lists' | 'exclusions' | 'offerings' | 'meetings';
+type Table = 'leads' | 'settings' | 'tasks' | 'drafts' | 'companies' | 'profiles' | 'search_templates' | 'watch_lists' | 'exclusions' | 'offerings' | 'meetings' | 'audit_log';
 /** What the rebuilt screens read: nothing yet, except one task of mine. */
 const answers = (changes: Partial<Record<Table, FakeAnswer>> = {}) => answerTables<Table>({
   leads: ok([]), settings: ok([]), drafts: ok([], 0), companies: ok([]), profiles: ok([]), search_templates: ok([]), watch_lists: ok([]), exclusions: ok([]),
-  offerings: ok([]), meetings: ok([], 0),
+  offerings: ok([]), meetings: ok([], 0), audit_log: ok([]),
   tasks: ok([{ id: 1, company_id: 7, description: 'Call Dana', assignee_id: 'u1', due_date: '2020-01-01', done: false, is_client_commitment: false,
     company: { id: 7, name: 'Arava' }, assignee: { id: 'u1', display_name: 'Shir' } }]),
   ...changes,
@@ -33,7 +33,8 @@ beforeAll(async () => {
     import('@/features/templates/pages/TemplatePage.tsx'), import('@/features/lists/pages/ListsPage.tsx'), import('@/features/lists/pages/WatchListPage.tsx'),
     import('@/features/reports/pages/ReportsPage.tsx'), import('@/features/meetings/pages/MeetingsPage.tsx'),
     import('@/features/outreach/pages/OutreachPage.tsx'), import('@/features/outreach/pages/OutreachSettingsPage.tsx'),
-    import('./ComingSoonPage.tsx'),
+    import('@/features/settings/pages/GeneralSettingsPage.tsx'), import('@/features/settings/pages/PeopleSettingsPage.tsx'),
+    import('@/features/settings/pages/AuditSettingsPage.tsx'),
   ]);
 });
 
@@ -115,11 +116,6 @@ describe('routes', () => {
     expect(screen.getAllByRole('link', { name: 'Lead flow' })[0]).toHaveAttribute('aria-current', 'page');
   });
 
-  it.each(NAV_ITEMS.filter((item) => !['/today', '/review', '/flow', '/companies', '/meetings', '/search', '/lists', '/reports', '/outreach', '/settings'].includes(item.to)).map((item) => [item.to, item.key] as const))('%s is a placeholder for now', async (path) => {
-    await renderSignedIn(path);
-    expect(await screen.findByText('This screen is being rebuilt.')).toBeInTheDocument();
-  });
-
   it.each([
     ['/approvals', 'Outreach'],
     ['/conversations/c7', 'Outreach'],
@@ -139,7 +135,7 @@ describe('routes', () => {
 
   it('carries the record of an old address into the new one', () => {
     expect(renamedTarget(RENAMED_PATHS['/research/cards/:id'] ?? '', { id: 'card-1' })).toBe('/leads/card-1');
-    expect(renamedTarget(RENAMED_PATHS['/conversations/:contactId'] ?? '', { contactId: 'c 7' })).toBe('/outreach?tab=waiting&person=c%207');
+    expect(renamedTarget(RENAMED_PATHS['/conversations/:contactId'] ?? '', { contactId: 'c 7' })).toBe('/outreach?view=followups&person=c%207');
     expect(renamedTarget(RENAMED_PATHS['/meetings/:id/complete'] ?? '', {})).toBe('/meetings?meeting=');
     // The id of a deal is not the id of its lead: an old deal address goes to the flow.
     expect(RENAMED_PATHS['/deals/*']).toBe('/flow');
@@ -148,7 +144,7 @@ describe('routes', () => {
   it.each([
     ['/outreach', 'Outreach'],
     ['/outreach?view=send', 'Outreach'],
-    ['/settings', 'Outreach settings'],
+    ['/settings', 'General'],
     ['/settings/outreach', 'Outreach settings'],
     ['/settings/agent', 'My agent'],
   ])('opens the rebuilt outreach screen %s', async (path, title) => {
@@ -156,9 +152,18 @@ describe('routes', () => {
     expect(await heading(title)).toBeInTheDocument();
   }, 15_000);
 
-  it('the record page /settings/people has a place', async () => {
-    await renderSignedIn('/settings/people');
-    expect(await screen.findByText('This screen is being rebuilt.')).toBeInTheDocument();
+  it.each([
+    ['/settings/general', 'General'],
+    ['/settings/people', 'People'],
+    ['/settings/audit', 'Audit log'],
+  ])('opens the settings section %s', async (path, title) => {
+    await renderSignedIn(path);
+    expect(await heading(title)).toBeInTheDocument();
+  }, 15_000);
+
+  it('an unknown settings section says the page does not exist', async () => {
+    await renderSignedIn('/settings/nothing-here');
+    expect(await heading('This page does not exist')).toBeInTheDocument();
   });
 
   it.each([
@@ -179,9 +184,10 @@ describe('routes', () => {
     expect(await heading(title)).toBeInTheDocument();
   });
 
-  it('sends an unknown address to Today', async () => {
+  it('an unknown address says the page does not exist, with the way to Today', async () => {
     await renderSignedIn('/no/such/screen');
-    expect(await heading('Today')).toBeInTheDocument();
+    expect(await heading('This page does not exist')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to Today' })).toHaveAttribute('href', '/today');
   });
 });
 
@@ -256,7 +262,7 @@ describe('navigation', () => {
     const sheet = screen.getByRole('dialog', { name: 'More' });
     await userEvent.click(within(sheet).getByRole('link', { name: 'Settings' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(await heading('Outreach settings')).toBeInTheDocument();
+    expect(await heading('General')).toBeInTheDocument();
   });
 });
 
@@ -264,7 +270,7 @@ describe('keyboard', () => {
   it('goes to a screen with a "g" sequence', async () => {
     await renderSignedIn();
     await userEvent.keyboard('g,');
-    expect(await heading('Outreach settings')).toBeInTheDocument();
+    expect(await heading('General')).toBeInTheDocument();
     await userEvent.keyboard('gc');
     expect(await heading('Companies')).toBeInTheDocument();
   });

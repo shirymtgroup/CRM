@@ -98,7 +98,8 @@ export async function setTaskDone(id: number, done: boolean): Promise<Task> {
 /** Marks several tasks done in one request; returns how many were changed (rule R-TASK-04). */
 export async function markTasksDone(ids: readonly number[]): Promise<number> {
   if (ids.length === 0) return 0;
-  return unwrap(await supabase.from('tasks').update({ done: true }).in('id', [...ids]).select('id')).length;
+  // complete_tasks marks all of them or none (an unknown id refuses the whole request) and says how many it took.
+  return unwrap(await supabase.rpc('complete_tasks', { p_ids: [...new Set(ids)] }));
 }
 
 export async function deleteTask(id: number): Promise<void> {

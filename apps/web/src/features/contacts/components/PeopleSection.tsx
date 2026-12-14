@@ -41,7 +41,8 @@ export function SuggestedPeople({ people }: { people: readonly Contact[] }) {
 
   async function confirmPerson(person: Contact) {
     const saved = await accept.run(person);
-    toast(saved ? { tone: 'success', title: t('contacts.confirmedToast', { name: person.full_name }) } : { tone: 'error', title: t('contacts.saveFailed') });
+    if (saved === 'duplicate') toast({ tone: 'error', title: t('contacts.confirmDuplicate', { name: person.full_name }) });
+    else toast(saved ? { tone: 'success', title: t('contacts.confirmedToast', { name: person.full_name }) } : { tone: 'error', title: t('contacts.saveFailed') });
   }
 
   async function dismissPerson(person: Contact, reason: DismissReason) {

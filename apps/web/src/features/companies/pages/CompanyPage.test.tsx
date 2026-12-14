@@ -110,7 +110,7 @@ describe('CompanyPage', () => {
     const suggested = within(rail.getByRole('list', { name: 'Suggested' }));
     expect(suggested.getByText('Rina Tal')).toBeInTheDocument();
     expect(rail.getAllByText('Noa Levi')).toHaveLength(1);
-    expect(rail.getByRole('button', { name: 'Edit market: India' })).toHaveTextContent('Exploring · Tender in Q1');
+    expect(rail.getByRole('button', { name: /^Edit market: India/ })).toHaveTextContent('Exploring · Tender in Q1');
 
     const openTasks = within(await screen.findByRole('list', { name: 'Open tasks' }));
     expect(openTasks.getByText('Send the partners deck')).toBeInTheDocument();
@@ -304,7 +304,7 @@ describe('CompanyPage', () => {
     renderPage();
     await ready();
     const updates = () => companies.flatMap((query) => query.argsOf('update') ?? []);
-    await user.click(screen.getByRole('button', { name: 'Edit: Employees' }));
+    await user.click(screen.getByRole('button', { name: /^Edit: Employees/ }));
     const employees = screen.getByRole('textbox', { name: 'Edit: Employees' });
     await user.clear(employees);
     await user.type(employees, '200–500{Enter}');
@@ -319,7 +319,7 @@ describe('CompanyPage', () => {
     await user.keyboard('{Enter}');
     await waitFor(() => expect(updates()).toHaveLength(2));
     expect(updates()[1]).toEqual({ revenue_usd_min: null, revenue_usd_max: null });
-    await user.click(screen.getByRole('button', { name: 'Edit: Other names' }));
+    await user.click(screen.getByRole('button', { name: /^Edit: Other names/ }));
     const names = screen.getByRole('textbox', { name: 'Edit: Other names' });
     await user.clear(names);
     await user.type(names, 'AquaPure Ltd, Aqua Pure , AquaPure Ltd,{Enter}');
@@ -332,7 +332,7 @@ describe('CompanyPage', () => {
     const { companies } = answers();
     renderPage();
     await ready();
-    await user.click(screen.getByRole('button', { name: 'Edit: Sector' }));
+    await user.click(screen.getByRole('button', { name: /^Edit: Sector/ }));
     const sector = screen.getByRole('textbox', { name: 'Edit: Sector' });
     await user.clear(sector);
     await user.type(sector, 'Water tech{Enter}');
@@ -340,7 +340,7 @@ describe('CompanyPage', () => {
     expect(companies.find((query) => query.argsOf('update'))?.calls.slice(0, 2)).toEqual([['update', { industry: 'Water tech' }], ['eq', 'id', 7]]);
 
     const updatesBefore = companies.filter((query) => query.argsOf('update')).length;
-    await user.click(screen.getByRole('button', { name: 'Edit: Name' }));
+    await user.click(screen.getByRole('button', { name: /^Edit: Name/ }));
     await user.clear(screen.getByRole('textbox', { name: 'Edit: Name' }));
     await user.keyboard('{Enter}');
     expect(await screen.findByText('Name cannot be empty.')).toBeInTheDocument();
@@ -352,7 +352,7 @@ describe('CompanyPage', () => {
     const { companies } = answers();
     renderPage();
     await ready();
-    await user.click(screen.getByRole('button', { name: 'Edit market: Japan' }));
+    await user.click(screen.getByRole('button', { name: /^Edit market: Japan/ }));
     const dialog = within(screen.getByRole('dialog', { name: 'Market: Japan' }));
     await user.selectOptions(dialog.getByRole('combobox', { name: 'Activity in the market' }), 'Has a distributor');
     await user.selectOptions(dialog.getByRole('combobox', { name: 'Fit for YMT' }), 'Possible');

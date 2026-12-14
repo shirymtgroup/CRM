@@ -170,8 +170,9 @@ not' is refused". With the function deployed and the OAuth server on:
   token hook could narrow `aud` later.
 - **Scopes.** Supabase's OAuth server issues the standard scopes only; what an agent may do is decided by the access
   policies (`private.is_agent()`), not by scopes. No 403 `insufficient_scope` is ever sent.
-- **Still direct for an agent:** opening and updating its own open search sessions (`search_sessions` policies
-  `agent_insert`, `agent_update_own`) and recording checks on watch-list entries (trigger `agent_checks_only`). The MCP
-  server uses the gates for both; the policies could be dropped too.
+- **Nothing is direct for an agent any more.** Migration 14 dropped the last agent write policies (`search_sessions`
+  `agent_insert`, `agent_update_own`; `watch_list_entries` `agent_update`): sessions and watch-list checks are written
+  only by the session gates. An agent reads every table (SHEPHA rows excepted) and writes through gate functions only;
+  `supabase/tests/policies.test.mjs` holds the matrix.
 - **check_company** matches the name given (not other names) and finds "recently checked" from sessions' skipped
   entries and watch-list checks by name key or domain; a company submitted as a lead shows up under `in_crm` instead.

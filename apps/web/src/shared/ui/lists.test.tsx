@@ -83,7 +83,7 @@ describe('DataTable', () => {
     expect(screen.getAllByRole('columnheader')).toHaveLength(4);
     act(() => setMediaQuery('(max-width: 767px)', true));
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Name', 'Score']);
-    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument();
   });
 
   it('shows row actions without opening the row, and keeps their keys to themselves', async () => {
@@ -96,7 +96,7 @@ describe('DataTable', () => {
       />,
     );
     expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeInTheDocument();
-    const edit = screen.getByRole('button', { name: 'Edit Galil' });
+    const edit = screen.getByRole('button', { name: /^Edit Galil/ });
     await userEvent.click(edit);
     expect(onEdit).toHaveBeenCalledWith('b');
     edit.focus();

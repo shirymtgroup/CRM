@@ -24,10 +24,12 @@ export function MyFlowCard({ cards }: { cards: readonly LeadFlowBoardCard[] }) {
           const label = you > 0 ? t('today.myFlow.rowYou', { step: text.stepLabel(step), count, you }) : t('today.myFlow.row', { step: text.stepLabel(step), count });
           return (
             <li key={step}>
-              <Link to={`/flow?step=${step}&needs=all`} aria-label={label} className="grid grid-cols-[112px_minmax(0,1fr)_24px] items-center gap-2.5 px-3 py-1.5 text-xs text-muted transition-colors transition-ui hover:bg-sunken hover:text-fg">
+              {/* Named by what it shows (step and count); the bar is decoration and the share waiting for the person is spoken. */}
+              <Link to={`/flow?step=${step}&needs=all`} className="grid grid-cols-[112px_minmax(0,1fr)_24px] items-center gap-2.5 px-3 py-1.5 text-xs text-muted transition-colors transition-ui hover:bg-sunken hover:text-fg">
                 <span className="truncate">{text.stepLabel(step)}</span>
-                <ProgressBar value={count} max={most} tone={you > 0 ? 'signal' : 'chart'} label={label} />
+                <span aria-hidden="true"><ProgressBar value={count} max={most} tone={you > 0 ? 'signal' : 'chart'} label={label} /></span>
                 <b className="tabular text-end text-fg">{count}</b>
+                {you > 0 && <span className="sr-only">{t('today.myFlow.youShort', { you })}</span>}
               </Link>
             </li>
           );

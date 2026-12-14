@@ -3,8 +3,10 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
+  // The browser tests' build (mode e2e) reads only e2e/.env.e2e: a fake Supabase host, never .env.local's real key.
+  ...(mode === 'e2e' ? { envDir: 'e2e' } : {}),
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   // Google sign-in returns only to http://localhost:5173, so the port must never move.
   // All local addresses: some browsers open "localhost" over IPv4 and others over IPv6.
@@ -34,4 +36,4 @@ export default defineConfig({
       thresholds: { 'src/shared/**': { lines: 75 } },
     },
   },
-});
+}));

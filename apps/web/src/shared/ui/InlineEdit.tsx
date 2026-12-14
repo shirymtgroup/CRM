@@ -1,7 +1,7 @@
 // A value that turns into a field on click or Enter. Saves on Enter or on leaving the field (Ctrl/⌘+Enter in a
 // text area), cancels on Escape. A refused save puts the old value back and reports the reason.
 
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { LoaderCircle } from 'lucide-react';
 
 export type InlineEditType = 'text' | 'number' | 'date' | 'email' | 'url' | 'select' | 'textarea';
@@ -36,6 +36,7 @@ const FIELD = `${BOX} border border-line-strong bg-surface font-medium text-fg`;
 export function InlineEdit({
   value, onSave, label, type = 'text', options = [], placeholder, readOnly = false, display, onError, className = '',
 }: InlineEditProps) {
+  const id = useId();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
@@ -104,16 +105,18 @@ export function InlineEdit({
     return <input {...common} type={type} dir={ltr ? 'ltr' : undefined} onChange={(event) => setDraft(event.target.value)} />;
   }
 
+  // The name is the label and then the value shown, so a person who says what they see ("Arava Agritech") finds it.
   return (
     <button
       type="button"
-      aria-label={label}
+      aria-labelledby={`${id}-label ${id}-value`}
       aria-busy={saving ? 'true' : undefined}
       disabled={saving}
       onClick={start}
       className={`${BOX} flex cursor-text items-center gap-1.5 font-medium text-fg transition-colors transition-ui [overflow-wrap:anywhere] hover:bg-hover hover:ring-1 hover:ring-inset hover:ring-line-strong ${className}`}
     >
-      <span className="min-w-0 flex-1">{shown()}</span>
+      <span id={`${id}-label`} className="sr-only">{label}</span>
+      <span id={`${id}-value`} className="min-w-0 flex-1">{shown()}</span>
       {saving && <LoaderCircle aria-hidden="true" size={14} className="animate-spin-ui shrink-0 text-subtle" />}
     </button>
   );

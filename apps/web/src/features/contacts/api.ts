@@ -38,11 +38,13 @@ export async function deleteContact(id: number): Promise<void> {
 
 /**
  * Confirms a person an agent suggested: a status change, nothing is copied. A confirmed contact needs a department, so
- * one without gets "other".
+ * one without gets "other". Answers 'duplicate' when the company already has a confirmed contact with that name.
  */
-export async function confirmContact(contact: Pick<Contact, 'id' | 'department'>): Promise<Contact> {
+export async function confirmContact(contact: Pick<Contact, 'id' | 'department'>): Promise<Contact | 'duplicate'> {
   const answer = await supabase.from('contacts').update({ status: 'confirmed', department: contact.department ?? 'other' })
     .eq('id', contact.id).eq('status', 'suggested').select().single();
+  // The company already has a confirmed contact with this name (the database refuses with 23505).
+  if (answer.error?.code === '23505') return 'duplicate';
   return unwrap(answer);
 }
 

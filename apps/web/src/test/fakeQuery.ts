@@ -12,7 +12,7 @@ const METHODS = ['select', 'insert', 'update', 'delete', 'upsert', 'eq', 'neq', 
 type Method = (typeof METHODS)[number];
 
 export type FakeCall = [method: Method, ...args: unknown[]];
-export type FakeAnswer = { data: unknown; error: null | { message: string }; count?: number | null };
+export type FakeAnswer = { data: unknown; error: null | { message: string; code?: string; details?: string }; count?: number | null };
 
 export type FakeQuery = Record<Method, (...args: unknown[]) => FakeQuery> & PromiseLike<FakeAnswer> & {
   /** Every call made on the builder, in order. */

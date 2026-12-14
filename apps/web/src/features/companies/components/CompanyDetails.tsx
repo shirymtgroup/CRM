@@ -3,7 +3,7 @@
 import { EXPORT_PROOFS, normalizeDomain } from '@ymt/domain';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
-import { Badge, InlineEdit, PropertyList, Section, SourceLink, useToast, type PropertyItem } from '@/shared/ui/index.ts';
+import { Badge, InlineEdit, PropertyList, Section, SourceLink, sourceHost, useToast, type PropertyItem } from '@/shared/ui/index.ts';
 import { updateCompany } from '../api.ts';
 import { exportProofLabel, originLabel, parseRange, rangeText, sizeBandLabel, sizeBandOf } from '../labels.ts';
 import type { CompanyDetail, CompanyInput } from '../types.ts';
@@ -55,13 +55,17 @@ export function CompanyDetails({ company }: { company: CompanyDetail }) {
 
   const items: PropertyItem[] = [
     { key: 'name', label: labels.name, value: <InlineEdit {...common} label={edit(labels.name)} value={company.name} onSave={required('name', labels.name)} /> },
+    // The link to the site sits beside the edit button, not inside it: a link inside a button cannot be reached.
     { key: 'website', label: labels.website, value: (
-      <InlineEdit {...common} label={edit(labels.website)} type="url" value={company.website}
-        display={(value) => <SourceLink href={withScheme(value)} />}
-        onSave={async (next) => {
-          if (next !== null && normalizeDomain(next) === null) throw new Error(t('companies.websiteInvalid'));
-          await save({ website: next });
-        }} />
+      <div className="flex min-w-0 items-center gap-2">
+        <InlineEdit {...common} label={edit(labels.website)} type="url" value={company.website}
+          display={(value) => <bdi dir="ltr">{sourceHost(withScheme(value))}</bdi>}
+          onSave={async (next) => {
+            if (next !== null && normalizeDomain(next) === null) throw new Error(t('companies.websiteInvalid'));
+            await save({ website: next });
+          }} />
+        {company.website && <SourceLink href={withScheme(company.website)} className="shrink-0">{t('companies.openWebsite')}</SourceLink>}
+      </div>
     ) },
     { key: 'industry', label: labels.industry, value: <InlineEdit {...common} label={edit(labels.industry)} value={company.industry} onSave={required('industry', labels.industry)} /> },
     { key: 'country', label: labels.country, value: <InlineEdit {...common} label={edit(labels.country)} value={company.country} onSave={required('country', labels.country)} /> },

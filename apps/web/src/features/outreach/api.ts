@@ -284,11 +284,6 @@ export async function markDraftSent(id: number, sentAt?: string): Promise<Draft>
   return settle(await supabase.rpc('mark_draft_sent', { p_draft_id: id, ...(sentAt === undefined ? {} : { p_sent_at: sentAt }) }));
 }
 
-/** Rule R-OUT-18: approves a pending draft and marks it sent, with every check of both. */
-export async function approveAndMarkDraftSent(id: number): Promise<Draft> {
-  return settle(await supabase.rpc('approve_and_mark_draft_sent', { p_draft_id: id }));
-}
-
 /** Rule R-FUP-09: a follow-up the person already sent outside the CRM is logged, so the count moves on. */
 export async function logSentMessage(contactId: number, sentAt?: string): Promise<Draft> {
   return settle(await supabase.rpc('log_sent_message', { p_contact_id: contactId, ...(sentAt === undefined ? {} : { p_sent_at: sentAt }) }));

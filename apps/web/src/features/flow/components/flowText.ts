@@ -68,7 +68,7 @@ export function daysAtStep(card: Pick<LeadFlowBoardCard, 'flow'>, now: Date = ne
 export function actionTarget(card: Pick<LeadFlowBoardCard, 'id' | 'flow'>): string {
   const { kind } = card.flow.next;
   if (kind === 'decide' || kind === 'assign') return '/review';
-  if (kind === 'send') return '/outreach?tab=approve';
+  if (kind === 'send') return '/outreach?view=approve';
   // The meeting panel opens with its summary form; scheduling opens the dialog on the lead's page.
   if (kind === 'summarize' && typeof card.flow.next.meeting_id === 'number') return `/meetings?meeting=${card.flow.next.meeting_id}`;
   if (kind === 'schedule') return `/leads/${card.id}?schedule=1`;

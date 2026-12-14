@@ -78,7 +78,7 @@ describe('flow text helpers', () => {
     expect(CARDS.map((item) => isOverdueCard(item, TODAY))).toEqual([true, false, false, false, false]);
     expect(card('Galil').next_date).toBe('2026-12-13T09:00:00.000Z');
     expect(daysAtStep(card('Galil'), FLOW_NOW)).toBe(1);
-    expect(CARDS.map(actionTarget)).toEqual(['/leads/1', '/review', '/leads/3', '/leads/4', '/outreach?tab=approve']);
+    expect(CARDS.map(actionTarget)).toEqual(['/leads/1', '/review', '/leads/3', '/leads/4', '/outreach?view=approve']);
   });
 
   it('write a day short: numeric in Hebrew, with the month name in English, with the year when it is another one', () => {

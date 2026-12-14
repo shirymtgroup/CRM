@@ -74,7 +74,7 @@ const CHIP_SET = 'border-solid border-primary-line bg-primary-soft text-link';
 export function FilterChip({ label, value, onClear, clearLabel, onClick, options, onSelect }: FilterChipProps) {
   const set = value !== undefined && value !== '';
   const content = set
-    ? <><span className="font-normal opacity-80">{label}:</span><bdi>{value}</bdi></>
+    ? <><span className="font-normal">{label}:</span><bdi>{value}</bdi></>
     : <><Plus aria-hidden="true" size={13} />{label}</>;
   const chipClass = `${CHIP} ${set ? CHIP_SET : CHIP_UNSET} ${set && onClear ? 'rounded-e-none border-e-0 pe-1.5' : ''}`;
   const chip = (props?: MenuTriggerProps) => <button type="button" onClick={onClick} {...props} className={chipClass}>{content}</button>;

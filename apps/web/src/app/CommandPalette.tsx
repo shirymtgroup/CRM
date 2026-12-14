@@ -104,7 +104,6 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
                 id={`${listId}-${item.id}`}
                 role="option"
                 aria-selected={selected}
-                aria-label={item.label}
                 onMouseMove={() => setActive(index)}
                 onClick={() => execute(item)}
                 className={`flex h-9 cursor-pointer items-center gap-2.5 px-4 text-sm text-fg ${selected ? 'bg-selected' : ''}`}

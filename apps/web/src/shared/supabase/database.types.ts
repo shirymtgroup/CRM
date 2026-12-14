@@ -1900,6 +1900,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      complete_tasks: { Args: { p_ids: number[] }; Returns: number }
       create_draft: {
         Args: { p_draft: Json }
         Returns: {
@@ -2785,6 +2786,65 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "search_templates"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_trigger_live: {
+        Args: { p_lead_id: number; p_live: boolean }
+        Returns: {
+          actual_revenue_usd: number
+          business_need: string
+          close_note: string | null
+          close_reason: string | null
+          closed_at: string | null
+          company_id: number
+          created_at: string
+          deal_model: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          decision_reason: string | null
+          defer_until: string | null
+          evidence_check: string
+          evidence_date: string | null
+          evidence_quote: string | null
+          evidence_source_id: number | null
+          expected_value_usd: number
+          flags: NonNullable<Json>
+          id: number
+          last_activity_at: string | null
+          need_type: string
+          opened_at: string | null
+          origin: string
+          originator: string | null
+          owner_id: string | null
+          proposed_service: string | null
+          reason_to_act: string | null
+          relationship_role: string
+          replied_at: string | null
+          review_seconds: number | null
+          search_session_id: number | null
+          search_template_id: number | null
+          search_template_version_id: number | null
+          service_code: string | null
+          stage: string | null
+          stage_changed_at: string | null
+          status: string
+          subsector_fit: string | null
+          target_country: string
+          trigger_checked_at: string | null
+          trigger_kind: string | null
+          trigger_live: boolean | null
+          trigger_strength: string | null
+          unknowns: NonNullable<Json>
+          verdict: string | null
+          verdict_reason: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "leads"
           isOneToOne: true
           isSetofReturn: false
         }

@@ -109,8 +109,8 @@ describe('LeadPage', () => {
     ]);
     expect(stages[1]).toHaveAttribute('aria-current', 'step');
     expect(screen.getByRole('heading', { name: 'Bring the lead to Quote' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit: Expected value (USD)' })).toHaveTextContent('US$45,000');
-    expect(screen.getByRole('button', { name: 'Edit: Model' })).toHaveTextContent('Retainer');
+    expect(screen.getByRole('button', { name: /^Edit: Expected value \(USD\)/ })).toHaveTextContent('US$45,000');
+    expect(screen.getByRole('button', { name: /^Edit: Model/ })).toHaveTextContent('Retainer');
 
     const timeline = within(await screen.findByRole('list', { name: 'Lead activity' }));
     expect(timeline.getByText('Call · Outgoing')).toBeInTheDocument();
@@ -148,7 +148,7 @@ describe('LeadPage', () => {
     expect((await screen.findAllByRole('img', { name: /^Score \d+ of 100$/ })).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Confirm Dan Bar as a contact' })).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Lead stage' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Edit: Expected value (USD)' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Edit: Expected value \(USD\)/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Close as lost' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reopen' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Accept/ }));
@@ -261,7 +261,7 @@ describe('LeadPage', () => {
     expect(screen.getByRole('heading', { name: 'Facts and sources' })).toBeInTheDocument();
     const rail = within(screen.getByRole('complementary', { name: 'Lead details and people' }));
     expect(await rail.findByText('Tier A')).toBeInTheDocument();
-    expect(rail.getByRole('button', { name: 'Edit market: India' })).toBeInTheDocument();
+    expect(rail.getByRole('button', { name: /^Edit market: India/ })).toBeInTheDocument();
     expect(rail.getByRole('button', { name: 'Confirm Dan Bar as a contact' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Approve or reject' })).not.toBeInTheDocument();
   });
@@ -401,21 +401,21 @@ describe('LeadPage', () => {
     const { leads } = answers();
     renderPage();
     await ready();
-    await user.click(screen.getByRole('button', { name: 'Edit: Expected value (USD)' }));
+    await user.click(screen.getByRole('button', { name: /^Edit: Expected value \(USD\)/ }));
     const field = screen.getByRole('spinbutton', { name: 'Edit: Expected value (USD)' });
     await user.clear(field);
     await user.type(field, '60000{Enter}');
     await waitFor(() => expect(updates(leads)).toEqual([{ expected_value_usd: 60000 }]));
-    await user.click(screen.getByRole('button', { name: 'Edit: Actual revenue (USD)' }));
+    await user.click(screen.getByRole('button', { name: /^Edit: Actual revenue \(USD\)/ }));
     await user.type(screen.getByRole('spinbutton', { name: 'Edit: Actual revenue (USD)' }), '1200{Enter}');
     await waitFor(() => expect(updates(leads)).toHaveLength(2));
     expect(updates(leads)[1]).toEqual({ actual_revenue_usd: 1200 });
-    await user.click(screen.getByRole('button', { name: 'Edit: Model' }));
+    await user.click(screen.getByRole('button', { name: /^Edit: Model/ }));
     await user.selectOptions(screen.getByRole('combobox', { name: 'Edit: Model' }), 'Commission');
     await user.click(screen.getByRole('heading', { level: 2, name: 'A distributor in India' }));
     await waitFor(() => expect(updates(leads)).toHaveLength(3));
     expect(updates(leads)[2]).toEqual({ deal_model: 'commission' });
-    await user.click(screen.getByRole('button', { name: 'Edit: Business need' }));
+    await user.click(screen.getByRole('button', { name: /^Edit: Business need/ }));
     await user.clear(screen.getByRole('textbox', { name: 'Edit: Business need' }));
     await user.keyboard('{Control>}{Enter}{/Control}');
     expect(await screen.findByText('A lead needs a business need.')).toBeInTheDocument();
@@ -499,7 +499,7 @@ describe('LeadPage', () => {
     await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('schedule_meeting', expect.objectContaining({
       p_lead_id: 12, p_title: 'First call', p_contact_ids: [5], p_person_ids: ['u1'], p_duration_minutes: 60,
     })));
-    expect(fakeSupabase.rpc.mock.calls[0]?.[1]).toMatchObject({ p_company_id: null });
+    expect(fakeSupabase.rpc.mock.calls[0]?.[1]).not.toHaveProperty('p_company_id');
   });
 
   it('shows the coming meeting as the next step, and asks for the summary once its time has passed', async () => {

@@ -86,7 +86,7 @@ describe('TodayPage', () => {
     await waitFor(() => expect(tiles.getByRole('link', { name: /Drafts to approve/ })).toHaveTextContent(/2$/));
     expect(tiles.getByRole('link', { name: /Leads to review/ })).toHaveAttribute('href', '/review');
     expect(tiles.getByRole('link', { name: /Leads to review/ })).toHaveTextContent(/1$/);
-    expect(tiles.getByRole('link', { name: /Drafts to approve/ })).toHaveAttribute('href', '/outreach?tab=approve');
+    expect(tiles.getByRole('link', { name: /Drafts to approve/ })).toHaveAttribute('href', '/outreach?view=approve');
     expect(tiles.getByRole('link', { name: /Waiting for reply/ })).toHaveAttribute('href', '/flow?step=waiting&needs=all');
     expect(tiles.getByRole('link', { name: /Meetings this week/ })).toHaveAttribute('href', '/meetings');
   });
@@ -95,9 +95,9 @@ describe('TodayPage', () => {
     answers();
     renderWithProviders(<TodayPage />);
     const flow = within(await screen.findByRole('region', { name: 'My lead flow' }));
-    expect(flow.getByRole('link', { name: 'To review: 1, waiting for you: 1' })).toHaveAttribute('href', '/flow?step=review&needs=all');
-    expect(flow.getByRole('link', { name: 'Waiting for reply: 1' })).toBeInTheDocument();
-    expect(flow.getByRole('link', { name: 'Quote: 0' })).toBeInTheDocument();
+    expect(flow.getByRole('link', { name: /^To review\s*1\s*, waiting for you: 1$/ })).toHaveAttribute('href', '/flow?step=review&needs=all');
+    expect(flow.getByRole('link', { name: /^Waiting for reply\s*1$/ })).toBeInTheDocument();
+    expect(flow.getByRole('link', { name: /^Quote\s*0$/ })).toBeInTheDocument();
   });
 
   it('ticks a task at once, saves it, and offers Undo', async () => {

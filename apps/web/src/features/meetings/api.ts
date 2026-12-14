@@ -5,7 +5,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { LeadStage } from '@ymt/domain';
 import { supabase } from '@/shared/supabase/client.ts';
-import { unwrap, unwrapCount, type SupabaseFailure } from '@/shared/supabase/index.ts';
+import { unwrap, unwrapCount } from '@/shared/supabase/index.ts';
 import type { Tables } from '@/shared/supabase/index.ts';
 
 export const MEETING_LIST_LIMIT = 300;
@@ -19,16 +19,8 @@ export const DURATION_MIN = 5;
 export const DURATION_MAX = 720;
 export const DEFAULT_DURATION = 60;
 
-/** The columns migration 12 adds to `meetings`, until types are regenerated. */
-interface MeetingGateColumns {
-  /** The company's people invited, in the order they were chosen; the first is `contact_id`. */
-  attendee_contact_ids: number[];
-  /** YMT people (profile ids) taking part. */
-  attendee_person_ids: string[];
-  cancel_reason: string | null;
-}
-
-export type Meeting = Tables<'meetings'> & MeetingGateColumns;
+/** A meeting; `attendee_contact_ids` keeps the company's people in the order chosen (the first is `contact_id`). */
+export type Meeting = Tables<'meetings'>;
 type PersonName = Pick<Tables<'profiles'>, 'id' | 'display_name'>;
 
 /** A meeting with the names a list and the panel show. */
@@ -47,15 +39,8 @@ const ITEM_COLUMNS = `*, company:companies(id, name), lead:leads(id, business_ne
   contact:contacts(id, full_name, job_title), organizer:profiles(id, display_name)`;
 const DETAIL_COLUMNS = `${ITEM_COLUMNS}, tasks(id, description, due_date, done, is_client_commitment, assignee:profiles(id, display_name))`;
 
-// The generated types know neither the new columns nor the new functions yet: the answers are read as these types.
+// The select strings are built from parts, so the client cannot infer the embedded rows: they are read as this type.
 const asItems = (rows: unknown): MeetingItem[] => rows as MeetingItem[];
-type GateFunction = 'schedule_meeting' | 'change_meeting' | 'cancel_meeting';
-type GateAnswer = { data: unknown; error: null } | { data: null; error: SupabaseFailure };
-/** Calls a function of migration 12, until types are regenerated. */
-async function callGate(name: GateFunction, args: Record<string, unknown>): Promise<Meeting> {
-  const client = supabase as unknown as { rpc: (fn: GateFunction, params: Record<string, unknown>) => PromiseLike<GateAnswer> };
-  return unwrap(await client.rpc(name, args)) as Meeting;
-}
 
 // ---------------------------------------------------------------- pure: states and days
 
@@ -243,21 +228,20 @@ export function meetingProblems(input: Pick<MeetingInput, 'title' | 'scheduled_a
 
 /** Schedules a meeting (rules R-MEET-01, R-MEET-02, R-MEET-04); from a lead at stage approach the lead moves to stage meeting. */
 export async function scheduleMeeting(input: ScheduleInput): Promise<Meeting> {
-  return callGate('schedule_meeting', {
+  return unwrap(await supabase.rpc('schedule_meeting', {
     p_title: input.title.trim(),
     p_scheduled_at: input.scheduled_at,
-    p_lead_id: input.lead_id,
-    p_company_id: input.lead_id === null ? input.company_id : null,
+    ...(input.lead_id !== null ? { p_lead_id: input.lead_id } : input.company_id !== null ? { p_company_id: input.company_id } : {}),
     p_duration_minutes: input.duration_minutes,
     p_location: input.location.trim(),
     p_contact_ids: [...input.contact_ids],
     p_person_ids: [...input.person_ids],
-  });
+  }));
 }
 
 /** Changes (reschedules) a scheduled meeting: every field is sent, the attendees replace the old ones (rule R-MEET-07). */
 export async function changeMeeting(id: number, input: MeetingInput): Promise<Meeting> {
-  return callGate('change_meeting', {
+  return unwrap(await supabase.rpc('change_meeting', {
     p_meeting_id: id,
     p_title: input.title.trim(),
     p_scheduled_at: input.scheduled_at,
@@ -265,14 +249,14 @@ export async function changeMeeting(id: number, input: MeetingInput): Promise<Me
     p_location: input.location.trim(),
     p_contact_ids: [...input.contact_ids],
     p_person_ids: [...input.person_ids],
-  });
+  }));
 }
 
 /** Cancels a scheduled meeting, with an optional reason (rule R-MEET-07). */
 export async function cancelMeeting(id: number, reason: string): Promise<Meeting> {
   const text = reason.trim();
   if (text.length > CANCEL_REASON_MAX) throw new Error(`The reason is longer than ${CANCEL_REASON_MAX} characters.`);
-  return callGate('cancel_meeting', { p_meeting_id: id, ...(text === '' ? {} : { p_reason: text }) });
+  return unwrap(await supabase.rpc('cancel_meeting', { p_meeting_id: id, ...(text === '' ? {} : { p_reason: text }) }));
 }
 
 export interface SummaryTask {

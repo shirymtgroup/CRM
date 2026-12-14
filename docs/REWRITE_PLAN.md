@@ -1,6 +1,6 @@
 # YMT rewrite plan (draft 3)
 
-Status: draft for discussion · 2026-12-09
+Status: steps 0 to 5 built and live; step 6 in progress · last updated 2026-12-14 (first draft 2026-12-09)
 
 This draft replaces drafts 1 and 2. The earlier stack (Python, SQLAlchemy, SQLite, a FastAPI or Cloudflare Workers backend, a server-side cache) is gone: the decisions of 2026-12-09 led to a simpler design with no custom backend.
 
@@ -286,6 +286,19 @@ Each step ends in something that works on real data, and its tests are written i
 | 6. Hardening | The Playwright flows, visual reference images, policy tests for every table, the rule inventory fully ticked | The proof-of-concept checklist in section 11 is complete |
 | Deployment | Static hosting on Cloudflare, the address, the MCP function for cloud routines | The deployment checklist in section 11 is complete |
 
+### Status (2026-12-14)
+
+| Step | Status | Where it stands |
+|---|---|---|
+| 0. Foundations | Done, live | Project `CRM` in London; migrations 1–5; sign-in with Google and the allow-list; real data imported (`tools/import-legacy`) |
+| 1. Shell and CRM core | Done, live | Web shell, companies, contacts, leads and stages, tasks, activities, Today, the lead-flow board; migrations 6–9 |
+| 2. Research | Done, live | Search templates, review and its gates, scoring in `packages/domain` (replayed against the old code by `tools/score-parity`), watch lists, the exclusion list; migration 10 |
+| 3. Outreach | Done, live | Drafts and the approval gates, do-not-contact, outreach rules, follow-ups; migration 11 |
+| 4. Agent access | Done, live | MCP server (`packages/mcp`), the `mcp` function deployed, agent limits in the database; migration 13 (`docs/AGENT_ACCESS.md`) |
+| 5. Meetings | Done, live | Schedule, change, cancel and complete a meeting; migration 12 |
+| 6. Hardening | In progress | **Database half done, not yet pushed:** migration 14 (no direct writes beside the gates, foreign-key indexes, the remaining database rules), the access matrix for every table (`supabase/tests/policies.test.mjs`), the rule inventory reconciled (`docs/rule-inventory.md`: 13 rules open), `docs/OPERATIONS.md`. **Open:** Playwright flows and visual reference images (being built in `apps/web/e2e`), a backup taken and one restore tried, the old app switched off |
+| Deployment | Partly | The `mcp` function answers at its address; the web app is not yet on Cloudflare |
+
 ## 9. Keeping behaviour identical
 
 The app encodes many small rules: legal outreach gates, duplicate detection, scoring, the approval states. Five guards:
@@ -370,7 +383,7 @@ No data passes through Cloudflare: it only delivers the app's files. The browser
 **What the free plan means, and what the plan does about it**
 
 - **A free project is paused after about a week with no activity.** It wakes from the dashboard. With daily use this does not happen.
-- **No automatic backups on the free plan.** So `tools/backup` exports the whole database to a dated file on your computer; run it weekly, and before every migration. This replaces the old "Download backup" button.
+- **No automatic backups on the free plan** (Supabase backs up Pro, Team and Enterprise projects daily; it recommends that free projects export their data regularly). So `tools/backup` (not built yet; until then the commands in `docs/OPERATIONS.md`) exports the whole database to a dated file on your computer; run it weekly, and before every migration. This replaces the old "Download backup" button.
 - **One project means development and real use share one database.** Migrations are therefore tried on CI's throwaway database first, and a backup is taken before each one is applied. A second project for production is on the coming-soon list.
 
 **What you need to set up for Sign in with Google** (about 15 minutes, once; the secrets are typed by you, never by an agent)
@@ -388,12 +401,12 @@ No data passes through Cloudflare: it only delivers the app's files. The browser
 
 **Proof-of-concept checklist (end of step 6)**
 
-- [ ] Every rule in the inventory has a home and a passing test.
-- [ ] Every table has policies and policy tests; a signed-out request gets nothing.
+- [ ] Every rule in the inventory has a home and a passing test. (311 of 324 have a status of done, moot or postponed; 13 are open, listed at the top of the inventory.)
+- [x] Every table has policies and policy tests; a signed-out request gets nothing. (`supabase/tests/policies.test.mjs`, migration 14.)
 - [ ] All Playwright flows pass, including visual checks.
 - [ ] You have connected your Claude and run one real search from a template.
 - [ ] A backup file exists and one restore has been tried on CI's throwaway database.
-- [ ] The old app is switched off; `server/`, `client/`, `shared/` are deleted; README and install guide rewritten.
+- [ ] The old app is switched off; `server/`, `client/`, `shared/` are deleted; README and install guide rewritten. (The README describes the new app; the old app's README is kept in `docs/OLD_APP_README.md` until cut-over.)
 
 **Deployment checklist**
 

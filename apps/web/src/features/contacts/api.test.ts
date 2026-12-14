@@ -50,6 +50,13 @@ describe('suggested people', () => {
     ]);
   });
 
+  it('answers "duplicate" when the company already has a confirmed contact with the name', async () => {
+    answerTables({ contacts: { data: null, error: { message: 'Dana Levi is already a confirmed contact of this company (contact 4).', code: '23505' } } });
+    await expect(confirmContact({ id: 5, department: null })).resolves.toBe('duplicate');
+    answerTables({ contacts: failed('Only a suggested contact can be confirmed or dismissed.') });
+    await expect(confirmContact({ id: 5, department: null })).rejects.toThrow('Only a suggested contact');
+  });
+
   it('dismisses with a reason', async () => {
     const { contacts } = answerTables({ contacts: ok(contact) });
     await dismissContact(5, 'wrong_or_outdated');

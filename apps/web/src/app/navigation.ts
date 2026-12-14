@@ -62,10 +62,10 @@ export const DETAIL_ROUTES: readonly { path: string; parent: NavItem['to'] }[] =
  * old e-mails keep working. A `:name` in the old address is carried into the new one.
  */
 export const RENAMED_PATHS: Readonly<Record<string, string>> = {
-  '/approvals': '/outreach?tab=approve',
-  '/drafts': '/outreach?tab=approve',
-  '/conversations': '/outreach?tab=waiting',
-  '/conversations/:contactId': '/outreach?tab=waiting&person=:contactId',
+  '/approvals': '/outreach?view=approve',
+  '/drafts': '/outreach?view=approve',
+  '/conversations': '/outreach?view=followups',
+  '/conversations/:contactId': '/outreach?view=followups&person=:contactId',
   '/calendar': '/meetings',
   '/meetings/:id/complete': '/meetings?meeting=:id',
   '/research': '/review',

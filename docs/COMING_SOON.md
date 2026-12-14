@@ -11,7 +11,8 @@ Features left out of the first version of the rebuilt YMT app, to be added back 
 | Google Calendar sync and day/week/month calendar views | Google calendar permission; a Supabase function that keeps each person's Google tokens |
 | Apollo and Lusha contact search | A Supabase function holding the keys; an MCP tool so the agent can use it too |
 | The team's own criteria entries on search templates | One table and a small form |
-| Roles (admin and staff) | A role per person; admin-only policies on settings, outreach rules and the allow-list |
+| Roles (admin and staff) | A role per person; admin-only policies on settings, outreach rules, the allow-list, removing a do-not-contact entry and the SHEPHA list; a member sees and acts on their own leads (rule inventory R-PERM-02 to R-PERM-06); a watch list is deleted by its importer or an admin |
+| Progress columns in a watch-list import | A file row that carries a lead's decision, deal stage and status, contacts, sent messages, meetings and a next step (rule inventory R-WL-06, R-WL-07, R-WL-14 to R-WL-25). Today `send_watch_list_entries_to_review` refuses these columns as "not built yet"; the old data came over through `tools/import-legacy` instead |
 
 ## Was hidden in the old app's Focused view
 

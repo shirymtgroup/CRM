@@ -179,20 +179,20 @@ describe('InlineEdit', () => {
   it('turns into a field on click and saves on Enter', async () => {
     const onSave = vi.fn(() => Promise.resolve());
     renderWithProviders(<InlineEdit value="Negev" label="Name" placeholder="Add" onSave={onSave} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Name/ }));
     const field = screen.getByRole('textbox', { name: 'Name' });
     expect(field).toHaveFocus();
     expect(field).toHaveValue('Negev');
     await userEvent.clear(field);
     await userEvent.type(field, ' Galil {Enter}');
     expect(onSave).toHaveBeenCalledWith('Galil');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Name' })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Name/ })).toBeEnabled());
   });
 
   it('opens from the keyboard, saves on leaving the field and stores empty text as nothing', async () => {
     const onSave = vi.fn(() => Promise.resolve());
     renderWithProviders(<><InlineEdit value="Negev" label="Name" placeholder="Add" onSave={onSave} /><button type="button">Elsewhere</button></>);
-    screen.getByRole('button', { name: 'Name' }).focus();
+    screen.getByRole('button', { name: /^Name/ }).focus();
     await userEvent.keyboard('{Enter}');
     await userEvent.clear(screen.getByRole('textbox'));
     await userEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
@@ -202,10 +202,10 @@ describe('InlineEdit', () => {
   it('cancels on Escape and does not save an unchanged value', async () => {
     const onSave = vi.fn(() => Promise.resolve());
     renderWithProviders(<InlineEdit value="Negev" label="Name" placeholder="Add" onSave={onSave} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Name/ }));
     await userEvent.type(screen.getByRole('textbox'), 'xyz{Escape}');
-    expect(screen.getByRole('button', { name: 'Name' })).toHaveTextContent('Negev');
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    expect(screen.getByRole('button', { name: /^Name/ })).toHaveTextContent('Negev');
+    await userEvent.click(screen.getByRole('button', { name: /^Name/ }));
     await userEvent.keyboard('{Enter}');
     expect(onSave).not.toHaveBeenCalled();
   });
@@ -215,19 +215,19 @@ describe('InlineEdit', () => {
     const onSave = vi.fn(() => new Promise((_resolve, reject) => { refuse = reject; }));
     const onError = vi.fn();
     renderWithProviders(<InlineEdit value="Negev" label="Name" placeholder="Add" onSave={onSave} onError={onError} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Name/ }));
     await userEvent.type(screen.getByRole('textbox'), '!{Enter}');
-    expect(screen.getByRole('button', { name: 'Name' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: /^Name/ })).toHaveAttribute('aria-busy', 'true');
     refuse(new Error('permission denied'));
     await waitFor(() => expect(onError).toHaveBeenCalledWith('permission denied'));
-    expect(screen.getByRole('button', { name: 'Name' })).toHaveTextContent('Negev');
+    expect(screen.getByRole('button', { name: /^Name/ })).toHaveTextContent('Negev');
     refuse = () => undefined;
   });
 
   it('reports a refusal that is not an Error as text', async () => {
     const onError = vi.fn();
     renderWithProviders(<InlineEdit value={null} label="Name" placeholder="Add" onSave={() => Promise.reject('refused')} onError={onError} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Name/ }));
     await userEvent.type(screen.getByRole('textbox'), 'x{Enter}');
     await waitFor(() => expect(onError).toHaveBeenCalledWith('refused'));
   });
@@ -241,19 +241,21 @@ describe('InlineEdit', () => {
         <InlineEdit value="2026-12-14" label="Due" placeholder="Add" display={(value) => `on ${value}`} onSave={() => Promise.resolve()} />
       </>,
     );
-    expect(screen.getByRole('button', { name: 'Phone' })).toHaveTextContent('Add');
+    expect(screen.getByRole('button', { name: /^Phone/ })).toHaveTextContent('Add');
     expect(screen.getByText('—')).toBeInTheDocument();
     expect(screen.getByText('Fixed')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Origin' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Due' })).toHaveTextContent('on 2026-12-14');
+    expect(screen.getByRole('button', { name: /^Due/ })).toHaveTextContent('on 2026-12-14');
+    // The name says the field and then what is shown, so the visible text is part of it (WCAG 2.5.3).
+    expect(screen.getByRole('button', { name: 'Due on 2026-12-14' })).toBeInTheDocument();
   });
 
   it('edits a choice with a select and shows the chosen label', async () => {
     const onSave = vi.fn(() => Promise.resolve());
     const options = [{ value: 'india', label: 'India' }, { value: 'japan', label: 'Japan' }];
     renderWithProviders(<><InlineEdit value="india" label="Market" type="select" options={options} placeholder="Add" onSave={onSave} /><button type="button">Elsewhere</button></>);
-    expect(screen.getByRole('button', { name: 'Market' })).toHaveTextContent('India');
-    await userEvent.click(screen.getByRole('button', { name: 'Market' }));
+    expect(screen.getByRole('button', { name: /^Market/ })).toHaveTextContent('India');
+    await userEvent.click(screen.getByRole('button', { name: /^Market/ }));
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Market' }), 'japan');
     await userEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
     expect(onSave).toHaveBeenCalledWith('japan');
@@ -268,12 +270,12 @@ describe('InlineEdit', () => {
       </>,
     );
     expect(screen.getByText('dana@example.com')).toHaveAttribute('dir', 'ltr');
-    await userEvent.click(screen.getByRole('button', { name: 'Summary' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Summary/ }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Summary' }), '{Enter}Two');
     expect(onSave).not.toHaveBeenCalled();
     await userEvent.keyboard('{Control>}{Enter}{/Control}');
     expect(onSave).toHaveBeenCalledWith('One\nTwo');
-    await userEvent.click(screen.getByRole('button', { name: 'E-mail' }));
+    await userEvent.click(screen.getByRole('button', { name: /^E-mail/ }));
     expect(screen.getByRole('textbox', { name: 'E-mail' })).toHaveAttribute('dir', 'ltr');
   });
 });
@@ -292,7 +294,7 @@ describe('PropertyList', () => {
     expect(screen.getByText('Website').nextElementSibling).toHaveTextContent('—');
     expect(screen.getByText('Employees').nextElementSibling).toHaveTextContent('120');
     expect(screen.getAllByRole('term')).toHaveLength(4);
-    expect(screen.getByRole('button', { name: 'Name' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Name/ })).toBeInTheDocument();
   });
 });
 

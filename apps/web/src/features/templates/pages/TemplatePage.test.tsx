@@ -82,7 +82,7 @@ describe('TemplatePage', () => {
     expect(what.getByText('Sourcing')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Which companies' })).getByText('Agriculture and food')).toBeInTheDocument();
     expect(await screen.findByText('Cards: 3 · skipped: 3 · v2')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open version 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Version\s*1\D/ })).toBeInTheDocument();
     expect(screen.getByText('12 companies')).toBeInTheDocument();
   });
 
@@ -109,7 +109,7 @@ describe('TemplatePage', () => {
     const user = userEvent.setup();
     answer();
     renderPage();
-    await user.click(await screen.findByRole('button', { name: 'Edit How to search' }));
+    await user.click(await screen.findByRole('button', { name: /^Edit How to search/ }));
     const terms = screen.getByLabelText(/Search terms/);
     await user.type(terms, '{Enter}water reuse');
     await user.click(screen.getByRole('button', { name: 'Save as version 3' }));

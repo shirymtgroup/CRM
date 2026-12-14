@@ -9,7 +9,7 @@ import tseslint from 'typescript-eslint';
 const restrict = (patterns) => ['error', { patterns }];
 
 export default tseslint.config(
-  { ignores: ['dist', 'storybook-static', 'coverage', 'public', 'src/shared/supabase/database.types.ts'] },
+  { ignores: ['dist', 'dist-e2e', 'test-results', 'playwright-report', 'storybook-static', 'coverage', 'public', 'src/shared/supabase/database.types.ts'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   reactHooks.configs.flat.recommended,
@@ -56,4 +56,6 @@ export default tseslint.config(
     },
   },
   { files: ['vite.config.ts', 'eslint.config.js', '.storybook/**'], languageOptions: { globals: { ...globals.node } } },
+  // The browser tests run in Node (Playwright); `use` in a fixture is Playwright's, not React's.
+  { files: ['e2e/**'], languageOptions: { globals: { ...globals.node } }, rules: { 'react-hooks/rules-of-hooks': 'off' } },
 );

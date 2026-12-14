@@ -46,3 +46,30 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
       - name: Old app (until the rewrite replaces it)
         run: npm test
+
+  # The built app in Chromium against a fake Supabase (apps/web/e2e): the flows, axe accessibility checks in both themes
+  # and languages, and the Content-Security-Policy of public/_headers. No network to Supabase and no secret: the build
+  # reads e2e/.env.e2e (a fake host). The visual reference images are made on Windows and are not compared here.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - name: Build the app for the browser tests
+        run: npm run build:e2e -w apps/web
+      - name: Browser tests and accessibility
+        run: npm run e2e -w apps/web
+      - name: Keep the traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: apps/web/test-results/
+          retention-days: 7

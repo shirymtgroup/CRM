@@ -104,11 +104,13 @@ describe('writing meetings', () => {
   it('schedules from a lead, or for a company when there is no lead', async () => {
     await scheduleMeeting({ ...INPUT, lead_id: 12, company_id: 7 });
     expect(fakeSupabase.rpc).toHaveBeenLastCalledWith('schedule_meeting', {
-      p_title: 'First call', p_scheduled_at: INPUT.scheduled_at, p_lead_id: 12, p_company_id: null, p_duration_minutes: 60,
+      p_title: 'First call', p_scheduled_at: INPUT.scheduled_at, p_lead_id: 12, p_duration_minutes: 60,
       p_location: 'https://meet.example.com/x', p_contact_ids: [5], p_person_ids: ['u1'],
     });
     await scheduleMeeting({ ...INPUT, lead_id: null, company_id: 7 });
-    expect(fakeSupabase.rpc).toHaveBeenLastCalledWith('schedule_meeting', expect.objectContaining({ p_lead_id: null, p_company_id: 7 }));
+    // Without a lead the meeting is for the company; the argument left out is null in the database.
+    expect(fakeSupabase.rpc).toHaveBeenLastCalledWith('schedule_meeting', expect.objectContaining({ p_company_id: 7 }));
+    expect(fakeSupabase.rpc.mock.lastCall?.[1]).not.toHaveProperty('p_lead_id');
   });
 
   it('changes and cancels a meeting, and passes on a refusal', async () => {
