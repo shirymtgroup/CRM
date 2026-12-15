@@ -152,6 +152,8 @@ describe('MeetingsPage', () => {
   it('schedules a meeting from anywhere: company first, then purpose and time', async () => {
     const user = userEvent.setup();
     answers({ companies: ok([{ id: 7, name: 'AquaPure Systems' }]) });
+    // The page opens the new meeting's panel after scheduling: the detail read must answer one meeting, not the list.
+    answerMeetings([COMING, LATER]);
     renderPage();
     await screen.findByText('Blue River');
     await user.keyboard('n');
