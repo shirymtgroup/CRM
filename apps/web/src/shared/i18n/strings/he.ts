@@ -45,6 +45,7 @@ export const he: Record<StringKey, string> = {
   'common.saving': 'שומר…',
   'common.cancel': 'ביטול',
   'common.close': 'סגירה',
+  'common.resize': 'גררו כדי לשנות את הרוחב. לחיצה כפולה מחזירה לרוחב הרגיל.',
   'common.retry': 'ניסיון חוזר',
 
   'form.moreDetails': 'פרטים נוספים',

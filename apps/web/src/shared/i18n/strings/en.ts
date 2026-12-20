@@ -43,6 +43,7 @@ export const en = {
   'common.saving': 'Saving…',
   'common.cancel': 'Cancel',
   'common.close': 'Close',
+  'common.resize': 'Drag to change the width. Double-click to reset.',
   'common.retry': 'Retry',
 
   'form.moreDetails': 'More details',
