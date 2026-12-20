@@ -93,3 +93,6 @@
 @media (max-width: 1180px) {
   :root { --sidebar-w: 60px; --rail-w: 300px; }
 }
+
+/* The person collapsed the sidebar to its icon rail (AppFrame). */
+[data-sidebar=collapsed] { --sidebar-w: 60px; }

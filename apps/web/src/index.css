@@ -39,6 +39,13 @@
   --ease-standard: var(--ease-standard);
 }
 
+/* The sidebar as an icon rail: below the wide width, or when the person has collapsed it (AppFrame sets the attribute).
+   Not `rail:`, which is the 960px breakpoint of the record rail. */
+@custom-variant icon-rail {
+  @media (width < 1181px) { @slot; }
+  [data-sidebar=collapsed] & { @slot; }
+}
+
 html, body, #root { min-height: 100%; }
 body { background: var(--canvas); color: var(--fg); font-size: 14px; line-height: 20px; -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { line-height: 1.3; }

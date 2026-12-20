@@ -79,6 +79,9 @@ export const he: Record<StringKey, string> = {
   'shortcuts.edit': 'עריכה',
   'shortcuts.tabs': 'מעבר בין לשוניות',
   'shortcuts.save': 'שמירה',
+  'shortcuts.sidebar': 'כיווץ או הרחבה של סרגל הצד',
+  'sidebar.collapse': 'כיווץ סרגל הצד',
+  'sidebar.expand': 'הרחבת סרגל הצד',
 
   'theme.current': 'ערכת צבעים: {theme}',
   'theme.system': 'לפי המכשיר',

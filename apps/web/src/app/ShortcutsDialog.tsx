@@ -28,6 +28,7 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
     ['Ctrl K', t('shortcuts.palette')],
     ['/', t('shortcuts.palette')],
     ['?', t('shortcuts.help')],
+    ['[', t('shortcuts.sidebar')],
     ...NAV_ITEMS.map((item): Row => [item.hotkey.toUpperCase(), t(item.key)]),
   ];
   const inList: Row[] = [

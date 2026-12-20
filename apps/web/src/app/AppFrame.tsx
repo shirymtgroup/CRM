@@ -1,6 +1,7 @@
 // AppFrame: a quiet sidebar on the canvas and one content sheet beside it.
 //
-// - Wide (above 1180px): sidebar with names. Compact (768–1180): icon rail. Phone: no sidebar, a tab bar instead.
+// - Wide (above 1180px): sidebar with names, which the person can collapse to the icon rail ("[" or the round button on
+//   its edge; remembered in this browser). Compact (768–1180): icon rail. Phone: no sidebar, a tab bar instead.
 // - The sheet's header bar belongs to the shell; a screen fills it through <PageHeader> (title slot, actions slot).
 //   On a phone the same bar is the sticky top bar, with the logo and the search button around the title.
 // - The body is a centred, padded column unless the screen asks for the whole sheet with <PageBody layout="flush">.
@@ -16,8 +17,9 @@ import { CommandPalette } from './CommandPalette.tsx';
 import { MobileBars } from './MobileBars.tsx';
 import { NavGroups } from './NavGroups.tsx';
 import { ShortcutsDialog } from './ShortcutsDialog.tsx';
-import { Brand, SearchButton, SidebarFooter, type Account } from './SidebarParts.tsx';
+import { Brand, CollapseButton, SearchButton, SidebarFooter, type Account } from './SidebarParts.tsx';
 import { NAV_ITEMS } from './navigation.ts';
+import { useSidebarCollapsed } from './useSidebarCollapsed.ts';
 
 // The body's own padding and width give way when the screen's root is a flush or wide <PageBody>.
 const BODY = 'mx-auto max-w-[1180px] px-3 py-4 md:p-6 has-[>[data-page=wide]]:max-w-none '
@@ -40,6 +42,7 @@ export function AppFrame({ account, children }: AppFrameProps) {
   const slots = useMemo<PageSlots>(() => ({ title: titleSlot, actions: actionsSlot }), [titleSlot, actionsSlot]);
   const openPalette = () => setPaletteOpen(true);
   const openShortcuts = () => setShortcutsOpen(true);
+  const [sidebarCollapsed, toggleSidebar] = useSidebarCollapsed();
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -54,17 +57,18 @@ export function AppFrame({ account, children }: AppFrameProps) {
 
   const navHotkeys: HotkeyBindings = {};
   for (const item of NAV_ITEMS) navHotkeys[item.hotkey] = () => { void navigate(item.to); };
-  useHotkeys({ '/': openPalette, '?': openShortcuts, ...navHotkeys });
+  useHotkeys({ '/': openPalette, '?': openShortcuts, '[': toggleSidebar, ...navHotkeys });
 
   return (
-    <div className="min-h-dvh md:grid md:h-dvh md:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]">
+    <div data-sidebar={sidebarCollapsed ? 'collapsed' : undefined} className="min-h-dvh md:grid md:h-dvh md:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]">
       <a href="#main" className="sr-only z-50 rounded-control bg-primary px-3 py-2 text-on-primary focus:not-sr-only focus:fixed focus:start-3 focus:top-3">{t('app.skipToContent')}</a>
 
-      <aside className="no-print hidden min-w-0 flex-col gap-1 px-2.5 pb-2.5 pt-3 md:flex">
+      <aside className="no-print relative hidden min-w-0 flex-col gap-1 px-2.5 pb-2.5 pt-3 md:flex">
         <Brand rail />
         <SearchButton onSearch={openPalette} />
         <NavGroups variant="rail" />
         <SidebarFooter variant="rail" account={account} onShortcuts={openShortcuts} />
+        <CollapseButton collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
       </aside>
 
       {/* The content sheet. `relative`: a SidePanel opens over its end edge. */}
