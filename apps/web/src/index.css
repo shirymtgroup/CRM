@@ -39,8 +39,9 @@
   --ease-standard: var(--ease-standard);
 }
 
-/* The sidebar as an icon rail: below the wide width, or when the person has collapsed it (AppFrame sets the attribute). */
-@custom-variant rail {
+/* The sidebar as an icon rail: below the wide width, or when the person has collapsed it (AppFrame sets the attribute).
+   Not `rail:`, which is the 960px breakpoint of the record rail. */
+@custom-variant icon-rail {
   @media (width < 1181px) { @slot; }
   [data-sidebar=collapsed] & { @slot; }
 }
