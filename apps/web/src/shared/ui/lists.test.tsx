@@ -201,6 +201,14 @@ describe('filters', () => {
     expect(screen.getByRole('button', { name: 'Columns' })).toBeInTheDocument();
   });
 
+  it('scrolls sideways on a phone, or wraps when asked to', () => {
+    const { container, rerender } = renderWithProviders(<FilterBar><span>One</span></FilterBar>);
+    expect(container.firstElementChild).toHaveClass('max-md:overflow-x-auto');
+    rerender(<FilterBar wrap><span>One</span></FilterBar>);
+    expect(container.firstElementChild).toHaveClass('flex-wrap');
+    expect(container.firstElementChild).not.toHaveClass('max-md:overflow-x-auto');
+  });
+
   it('a chip is dashed until set, picks a value from its menu and clears', async () => {
     function Chip() {
       const [market, setMarket] = useState<string | undefined>();

@@ -37,6 +37,9 @@ Screen labels in Hebrew and English are added to this file when the translation 
 | Contact (`contacts`) | A person at a company. Status `confirmed` (the default), `suggested` or `dismissed`. Only a confirmed contact can be written to. | |
 | Role check | A person confirmed the contact's current role against a public source. Stored as `verified`, `verified_source`, `verified_at`. Counts for 30 days. | "verified" |
 | General route | A way to reach a company when no person has one: general e-mail, switchboard, LinkedIn page, contact page. | |
+| Reapproach (`companies.reapproach`) | "Approach again?" after the company's lead was closed: `approach`, `check_first`, `do_not_approach`, or empty (not decided). | tracker sheet column |
+| Original disqualification (`companies.original_disqualification`) | Why the company was first left out, as the team wrote it. Free text, at most 500 characters. | tracker sheet column |
+| Search template codes (`companies.search_template_codes`) | The codes of the search templates (SH1, SH3 …) the company is worked under; "mandate" on screen. A code need not name a template in the CRM. | tracker sheet "mandate" |
 
 ## Research
 
@@ -93,12 +96,20 @@ Screen labels in Hebrew and English are added to this file when the translation 
 | Task (`tasks`) | Something to do, for a listed person (`assignee_id`), with an optional due date and an optional lead. Many are marked done at once with `complete_tasks`. | (the assignee was a typed name, `assignee`) |
 | Client commitment | A task the client owes, not YMT. Left out of "my tasks". | `is_client_commitment` |
 | Stale lead | An open lead with no activity for more than `stale_days`. | stale deal |
+| Current lead | The lead the companies board reads for a company: its newest open lead, else its newest lead (`currentLead`). | (new) |
+| Approach step (`leads.approach_step`) | How far the first approach got while the lead is open at stage `approach`: `not_started`, `linkedin_sent`, `email_sent`, `reminder_sent`. Empty reads as `not_started`. | tracker sheet status |
+| Board status | What the companies board shows for a company, the status of the tracker sheet. Computed, see below. Set with `set_tracker_status`. | tracker sheet status |
 
 Workflows (ordered lists of deal stages, `workflows`) are gone: the three stages below are a fixed list.
 
 ## The three status ideas
 
 They are different things. Do not mix them.
+
+The board status of a company (`boardStatus`, `packages/domain/src/tracker.ts`) is not a fourth one: it is computed
+from the status, stage, close reason and approach step of the company's current lead, never stored. The nine statuses a
+person picks are not_started, linkedin_sent, email_sent, reminder_sent, meeting, proposal, not_interested, no_answer,
+not_relevant; the board also shows no_lead, in_review, deferred, rejected, won and closed_other.
 
 ### 1. Status of a lead (`leads.status`)
 

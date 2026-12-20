@@ -181,10 +181,12 @@ export type Database = {
           name_keys: string[]
           notes: string | null
           origin: string
+          original_disqualification: string | null
           other_names: string[]
           outreach_owner_id: string | null
           ownership: string | null
           parent_company: string | null
+          reapproach: string | null
           registry_number: string | null
           revenue_basis: string | null
           revenue_fiscal_year: number | null
@@ -192,6 +194,7 @@ export type Database = {
           revenue_usd_max: number | null
           revenue_usd_min: number | null
           routes_source_url: string | null
+          search_template_codes: string[]
           sector: string | null
           subsector: string | null
           updated_at: string
@@ -226,10 +229,12 @@ export type Database = {
           name_keys?: string[]
           notes?: string | null
           origin?: string
+          original_disqualification?: string | null
           other_names?: string[]
           outreach_owner_id?: string | null
           ownership?: string | null
           parent_company?: string | null
+          reapproach?: string | null
           registry_number?: string | null
           revenue_basis?: string | null
           revenue_fiscal_year?: number | null
@@ -237,6 +242,7 @@ export type Database = {
           revenue_usd_max?: number | null
           revenue_usd_min?: number | null
           routes_source_url?: string | null
+          search_template_codes?: string[]
           sector?: string | null
           subsector?: string | null
           updated_at?: string
@@ -270,10 +276,12 @@ export type Database = {
           name_keys?: string[]
           notes?: string | null
           origin?: string
+          original_disqualification?: string | null
           other_names?: string[]
           outreach_owner_id?: string | null
           ownership?: string | null
           parent_company?: string | null
+          reapproach?: string | null
           registry_number?: string | null
           revenue_basis?: string | null
           revenue_fiscal_year?: number | null
@@ -281,6 +289,7 @@ export type Database = {
           revenue_usd_max?: number | null
           revenue_usd_min?: number | null
           routes_source_url?: string | null
+          search_template_codes?: string[]
           sector?: string | null
           subsector?: string | null
           updated_at?: string
@@ -688,6 +697,7 @@ export type Database = {
       leads: {
         Row: {
           actual_revenue_usd: number
+          approach_step: string | null
           business_need: string
           close_note: string | null
           close_reason: string | null
@@ -739,6 +749,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           actual_revenue_usd?: number
+          approach_step?: string | null
           business_need: string
           close_note?: string | null
           close_reason?: string | null
@@ -789,6 +800,7 @@ export type Database = {
         }
         Update: {
           actual_revenue_usd?: number
+          approach_step?: string | null
           business_need?: string
           close_note?: string | null
           close_reason?: string | null
@@ -1638,6 +1650,7 @@ export type Database = {
         Args: { p_lead_id: number; p_owner_id: string }
         Returns: {
           actual_revenue_usd: number
+          approach_step: string | null
           business_need: string
           close_note: string | null
           close_reason: string | null
@@ -1811,6 +1824,7 @@ export type Database = {
         }
         Returns: {
           actual_revenue_usd: number
+          approach_step: string | null
           business_need: string
           close_note: string | null
           close_reason: string | null
@@ -1972,6 +1986,7 @@ export type Database = {
         }
         Returns: {
           actual_revenue_usd: number
+          approach_step: string | null
           business_need: string
           close_note: string | null
           close_reason: string | null
@@ -2217,6 +2232,7 @@ export type Database = {
         Args: { p_lead_id: number }
         Returns: {
           actual_revenue_usd: number
+          approach_step: string | null
           business_need: string
           close_note: string | null
           close_reason: string | null
@@ -2377,6 +2393,7 @@ export type Database = {
         Args: { p_lead_id: number; p_replied_at?: string }
         Returns: {
           actual_revenue_usd: number
+          approach_step: string | null
           business_need: string
           close_note: string | null
           close_reason: string | null
@@ -2528,6 +2545,7 @@ export type Database = {
         Args: { p_lead_id: number }
         Returns: {
           actual_revenue_usd: number
+          approach_step: string | null
           business_need: string
           close_note: string | null
           close_reason: string | null
@@ -2714,6 +2732,7 @@ export type Database = {
         Args: { p_lead_id: number; p_note?: string; p_step: string }
         Returns: {
           actual_revenue_usd: number
+          approach_step: string | null
           business_need: string
           close_note: string | null
           close_reason: string | null
@@ -2790,10 +2809,71 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_tracker_status: {
+        Args: { p_company_id: number; p_note?: string; p_status: string }
+        Returns: {
+          actual_revenue_usd: number
+          approach_step: string | null
+          business_need: string
+          close_note: string | null
+          close_reason: string | null
+          closed_at: string | null
+          company_id: number
+          created_at: string
+          deal_model: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          decision_reason: string | null
+          defer_until: string | null
+          evidence_check: string
+          evidence_date: string | null
+          evidence_quote: string | null
+          evidence_source_id: number | null
+          expected_value_usd: number
+          flags: NonNullable<Json>
+          id: number
+          last_activity_at: string | null
+          need_type: string
+          opened_at: string | null
+          origin: string
+          originator: string | null
+          owner_id: string | null
+          proposed_service: string | null
+          reason_to_act: string | null
+          relationship_role: string
+          replied_at: string | null
+          review_seconds: number | null
+          search_session_id: number | null
+          search_template_id: number | null
+          search_template_version_id: number | null
+          service_code: string | null
+          stage: string | null
+          stage_changed_at: string | null
+          status: string
+          subsector_fit: string | null
+          target_country: string
+          trigger_checked_at: string | null
+          trigger_kind: string | null
+          trigger_live: boolean | null
+          trigger_strength: string | null
+          unknowns: NonNullable<Json>
+          verdict: string | null
+          verdict_reason: string | null
+          via_agent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "leads"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       set_trigger_live: {
         Args: { p_lead_id: number; p_live: boolean }
         Returns: {
           actual_revenue_usd: number
+          approach_step: string | null
           business_need: string
           close_note: string | null
           close_reason: string | null

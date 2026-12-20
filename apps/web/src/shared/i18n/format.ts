@@ -35,6 +35,23 @@ export function createFormat(locale: string) {
 
 export type Format = ReturnType<typeof createFormat>;
 
+/**
+ * A day (YYYY-MM-DD) in the short form of DESIGN.md: numeric in Hebrew ("5.12"), the short month in English ("5 Dec");
+ * with the year only when it is not this year ("20.1.27", "20 Jan 2027").
+ */
+export function shortDay(day: string, language: Language, thisYear: string = new Date().toISOString().slice(0, 4)): string {
+  const [year = '', month = '', date = ''] = day.split('-');
+  const sameYear = year === thisYear;
+  if (language === 'he') return `${Number(date)}.${Number(month)}${sameYear ? '' : `.${year.slice(2)}`}`;
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: sameYear ? undefined : 'numeric', timeZone: 'UTC' });
+}
+
+/** The day (YYYY-MM-DD) a moment falls on, where the person is. */
+export function localDay(value: string | number | Date): string {
+  const at = new Date(value);
+  return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+}
+
 export function useFormat(): Format {
   const { language } = useI18n();
   return useMemo(() => createFormat(localeOf(language)), [language]);

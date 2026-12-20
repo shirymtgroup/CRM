@@ -1,176 +1,227 @@
-// Companies: every company the team works with or may work with, as one dense list. Search and the filters work on
-// the loaded list (at most 500 companies); a row opens the company page.
+// Companies: the board the team works its outreach from, in place of its tracker sheet. Every company once, grouped
+// (by status unless the person chose otherwise) and sorted inside the groups; cells edit in place, several companies
+// can be changed at once, and a side panel shows one company in full. The list is read in one query (at most 500
+// companies); search, filters, grouping and sorting run on it in the browser.
 
-import { useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useCallback, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Download, Plus } from 'lucide-react';
-import { MARKETS, SIZE_BANDS, type SizeBand } from '@ymt/domain';
-import { useFormat, useI18n } from '@/shared/i18n/index.ts';
+import { peopleQuery, todayUtc } from '@/features/tasks/index.ts';
+import { useI18n } from '@/shared/i18n/index.ts';
 import {
-  Avatar, Badge, Button, CountBadge, DataTable, EmptyState, FilterBar, FilterChip, IconButton, Notice, PageBody, PageHeader, SearchField, SegmentedControl,
-  useHotkeys, type DataColumn, type DataSort,
+  Button, Checkbox, CountBadge, EmptyState, ErrorBox, FilterBar, IconButton, Notice, PageBody, PageHeader, SearchField, Select, SkeletonRows, useHotkeys,
 } from '@/shared/ui/index.ts';
-import { COMPANY_LIST_LIMIT, companiesListQuery } from '../api.ts';
+import { COMPANY_LIST_LIMIT, companiesListQuery, mandateOptionsQuery } from '../api.ts';
+import { BoardGroupSection } from '../board/BoardGroup.tsx';
+import { BulkBar } from '../board/BulkBar.tsx';
+import { CompanyDrawer } from '../board/CompanyDrawer.tsx';
+import { groupByLabel, groupLook } from '../board/display.ts';
+import { boardCsv, downloadCsv } from '../board/exportCsv.ts';
+import { GROUP_BYS, filterRows, groupRows, sortRows, type BoardPeople, type GroupBy, type OwnerFilter, type SortKey } from '../board/model.ts';
+import { collapsedId, useBoardPrefs } from '../board/prefs.ts';
+import { useBoardEdits } from '../board/useBoardEdits.ts';
 import { NewCompanyDialog } from '../components/NewCompanyDialog.tsx';
-import { marketLabel, rangeText, sizeBandLabel, sizeBandOf } from '../labels.ts';
-import type { CompanyListRow, Market } from '../types.ts';
 
-type Segment = 'all' | 'flow' | 'clients';
-type SortKey = 'name' | 'deal_value' | 'last_activity';
-const LISTED_BANDS: readonly SizeBand[] = SIZE_BANDS.filter((band) => band !== 'unknown' && band !== 'spans_multiple');
+const OWNER_ALL = '*';
+const OWNER_NONE = '-';
 
-/** The markets the company fits, in the fixed order of the markets. */
-function targetMarkets(row: CompanyListRow): Market[] {
-  return MARKETS.filter((market) => row.markets[market]?.fit === 'fit');
+function ownerFilterOf(value: string): OwnerFilter {
+  if (value === OWNER_ALL) return { kind: 'all' };
+  if (value === OWNER_NONE) return { kind: 'none' };
+  return { kind: 'person', id: value };
 }
 
-function csvCell(value: string | number | null): string {
-  const text = value === null ? '' : String(value);
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+/** Focuses the company's name on the board once React has drawn it. */
+function focusCompany(id: number) {
+  window.setTimeout(() => document.querySelector<HTMLElement>(`[data-focus-key="open-${id}"]`)?.focus(), 0);
 }
 
 export function CompaniesPage() {
   const { t, language } = useI18n();
-  const format = useFormat();
-  const navigate = useNavigate();
   const list = useQuery(companiesListQuery());
+  const peopleList = useQuery(peopleQuery());
+  const mandateList = useQuery(mandateOptionsQuery());
+  const { edit, editMany } = useBoardEdits();
+  const [prefs, setPrefs] = useBoardPrefs();
   const [search, setSearch] = useState('');
-  const [segment, setSegment] = useState<Segment>('all');
-  const [market, setMarket] = useState<Market | null>(null);
-  const [size, setSize] = useState<SizeBand | null>(null);
-  const [sector, setSector] = useState<string | null>(null);
-  const [sort, setSort] = useState<DataSort>({ key: 'name', direction: 'asc' });
+  const [owner, setOwner] = useState(OWNER_ALL);
+  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  const [openId, setOpenId] = useState<number | null>(null);
   // The old address of the new-company form arrives here as /companies?new=1.
   const [params] = useSearchParams();
   const [creating, setCreating] = useState(() => params.get('new') === '1');
   useHotkeys({ n: () => setCreating(true) });
+  const today = todayUtc();
+
+  const people = useMemo<BoardPeople>(() => {
+    const rows = peopleList.data ?? [];
+    const names = new Map(rows.map((person) => [person.id, person.display_name]));
+    return { order: rows.map((person) => person.id), name: (id) => names.get(id) ?? '—' };
+  }, [peopleList.data]);
+  const mandates = mandateList.data ?? [];
 
   const all = useMemo(() => list.data ?? [], [list.data]);
-  const sectors = useMemo(() => [...new Set(all.map((row) => row.industry))].sort((a, b) => a.localeCompare(b, language)), [all, language]);
+  const groups = useMemo(() => {
+    const shown = filterRows(all, { search, owner: ownerFilterOf(owner), hideClosed: prefs.hideClosed });
+    return groupRows(sortRows(shown, prefs.sort, people, language), prefs.groupBy, people, language);
+  }, [all, search, owner, prefs.hideClosed, prefs.sort, prefs.groupBy, people, language]);
+  const shownRows = useMemo(() => groups.flatMap((group) => group.rows), [groups]);
+  // The companies the filters show, collapsed groups included: only these can be selected and changed together.
+  const shownIds = useMemo(() => new Set(shownRows.map((row) => row.id)), [shownRows]);
+  if (list.data !== undefined && [...selected].some((id) => !shownIds.has(id))) {
+    // A company the search or a filter hides leaves the selection, so a bulk change never reaches a row out of sight.
+    setSelected(new Set([...selected].filter((id) => shownIds.has(id))));
+  }
+  const isCollapsed = useCallback((key: string) => prefs.collapsed.includes(collapsedId(prefs.groupBy, key)), [prefs.collapsed, prefs.groupBy]);
+  /** The companies the side panel steps through: those in the open groups, in the board's order. */
+  const stepRows = useMemo(() => groups.filter((group) => !isCollapsed(group.key)).flatMap((group) => group.rows), [groups, isCollapsed]);
 
-  const rows = useMemo(() => {
-    const wanted = search.trim().toLocaleLowerCase();
-    const matching = all.filter((row) => {
-      if (segment === 'clients' && !row.is_client) return false;
-      if (segment === 'flow' && (!row.in_flow || row.is_client)) return false;
-      if (market !== null && !targetMarkets(row).includes(market)) return false;
-      if (size !== null && sizeBandOf(row.employees_min, row.employees_max) !== size) return false;
-      if (sector !== null && row.industry !== sector) return false;
-      if (wanted === '') return true;
-      return [row.name, row.industry, row.main_contact?.full_name ?? ''].some((text) => text.toLocaleLowerCase().includes(wanted));
+  const openRow = openId === null ? null : (all.find((row) => row.id === openId) ?? null);
+  const openIndex = openRow === null ? -1 : stepRows.findIndex((row) => row.id === openRow.id);
+
+  function onSort(key: SortKey) {
+    setPrefs((previous) => ({
+      sort: previous.sort.key === key ? { key, direction: previous.sort.direction === 'asc' ? 'desc' : 'asc' } : { key, direction: 'asc' },
+    }));
+  }
+
+  function toggleGroup(key: string) {
+    setPrefs((previous) => {
+      const id = collapsedId(previous.groupBy, key);
+      return { collapsed: previous.collapsed.includes(id) ? previous.collapsed.filter((item) => item !== id) : [...previous.collapsed, id] };
     });
-    const direction = sort.direction === 'asc' ? 1 : -1;
-    const compare: Record<SortKey, (a: CompanyListRow, b: CompanyListRow) => number> = {
-      name: (a, b) => a.name.localeCompare(b.name, language),
-      deal_value: (a, b) => a.open_lead_value - b.open_lead_value,
-      last_activity: (a, b) => a.last_activity_at.localeCompare(b.last_activity_at),
-    };
-    const by = compare[sort.key as SortKey] ?? compare.name;
-    return [...matching].sort((a, b) => direction * by(a, b));
-  }, [all, search, segment, market, size, sector, sort, language]);
-
-  function onSort(key: string) {
-    // A first click on a number or a date shows the largest or the latest first.
-    setSort((previous) => (previous.key === key
-      ? { key, direction: previous.direction === 'asc' ? 'desc' : 'asc' }
-      : { key, direction: key === 'name' ? 'asc' : 'desc' }));
   }
 
-  function exportCsv() {
-    const header = [t('companies.column.company'), t('companies.field.industry'), t('companies.field.country'), t('companies.column.status'),
-      t('companies.field.employees'), t('companies.column.market'), t('companies.column.contact'), t('companies.column.dealValue'), t('companies.column.lastActivity')];
-    const lines = rows.map((row) => [
-      row.name, row.industry, row.country, statusText(row), rangeText(row.employees_min, row.employees_max, String), targetMarkets(row).map((item) => marketLabel(t, item)).join(' / '),
-      row.main_contact?.full_name ?? null, row.open_leads > 0 ? row.open_lead_value : null, row.last_activity_at.slice(0, 10),
-    ].map(csvCell).join(','));
-    // The byte-order mark makes spreadsheet programs read Hebrew correctly.
-    const url = URL.createObjectURL(new Blob([String.fromCharCode(0xfeff) + [header.map(csvCell).join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'companies.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+  function onSelect(ids: readonly number[], on: boolean) {
+    setSelected((previous) => {
+      const next = new Set(previous);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
   }
 
-  const statusText = (row: CompanyListRow) => (row.is_client ? t('companies.client') : row.in_flow ? t('companies.inFlow') : t('companies.prospect'));
+  function closeDrawer() {
+    if (openId !== null) focusCompany(openId);
+    setOpenId(null);
+  }
 
-  const columns: DataColumn<CompanyListRow>[] = [
-    { key: 'name', label: t('companies.column.company'), sortable: true, render: (row) => (
-      <span className="flex items-center gap-2.5">
-        <Avatar name={row.name} shape="company" size={32} />
-        <span className="min-w-0">
-          <span className="block truncate font-semibold text-fg"><bdi>{row.name}</bdi></span>
-          <span className="block truncate text-xs text-subtle"><bdi>{row.industry}</bdi></span>
-        </span>
-      </span>
-    ) },
-    { key: 'status', label: t('companies.column.status'), width: '110px', render: (row) => (
-      <Badge tone={row.is_client ? 'success' : row.in_flow ? 'info' : 'neutral'} dot>{statusText(row)}</Badge>
-    ) },
-    { key: 'size', label: t('companies.column.size'), width: '110px', priority: 3, render: (row) => {
-      const band = sizeBandOf(row.employees_min, row.employees_max);
-      return band ? sizeBandLabel(t, band) : null;
-    } },
-    { key: 'market', label: t('companies.column.market'), width: '140px', priority: 2, render: (row) => {
-      const fits = targetMarkets(row);
-      return fits.length === 0 ? null : fits.map((item) => marketLabel(t, item)).join(' · ');
-    } },
-    { key: 'contact', label: t('companies.column.contact'), width: '18%', priority: 2, render: (row) => (row.main_contact ? (
-      <span className="flex items-center gap-1.5"><Avatar name={row.main_contact.full_name} /><span className="truncate"><bdi>{row.main_contact.full_name}</bdi></span></span>
-    ) : null) },
-    { key: 'deal_value', label: t('companies.column.dealValue'), width: '120px', priority: 2, numeric: true, sortable: true,
-      render: (row) => (row.open_leads > 0 ? <bdi>{format.usd(row.open_lead_value)}</bdi> : null) },
-    { key: 'last_activity', label: t('companies.column.lastActivity'), width: '120px', priority: 3, sortable: true,
-      render: (row) => <time dateTime={row.last_activity_at} className="text-subtle">{format.date(row.last_activity_at)}</time> },
-  ];
+  function step(direction: -1 | 1) {
+    const next = openIndex === -1 ? stepRows[0] : stepRows[openIndex + direction];
+    if (next) setOpenId(next.id);
+  }
 
   const total = all.length;
-  const clients = all.filter((row) => row.is_client).length;
-  const inFlow = all.filter((row) => row.in_flow && !row.is_client).length;
   const newButton = <Button icon={Plus} kbd="N" onClick={() => setCreating(true)}>{t('companies.new')}</Button>;
-  const clear = t('companies.filter.clear');
+
+  let body;
+  if (list.data === undefined && list.error) body = <div className="p-3 md:p-5"><ErrorBox message={list.error.message} onRetry={() => { void list.refetch(); }} /></div>;
+  else if (list.data === undefined) body = <div className="p-3 md:p-5"><SkeletonRows rows={6} /></div>;
+  else if (total === 0) body = <EmptyState icon={Building2} title={t('companies.empty')} action={newButton}>{t('companies.emptyHint')}</EmptyState>;
+  else if (groups.length === 0) body = <EmptyState icon={Building2} title={t('companies.noMatch')} />;
+  else {
+    body = groups.map((group) => {
+      const look = groupLook(t, prefs.groupBy, group.key, people.name, people.order);
+      return (
+        <BoardGroupSection
+          key={`${prefs.groupBy}:${group.key}`}
+          groupBy={prefs.groupBy}
+          group={group}
+          label={look.label}
+          color={look.color}
+          collapsed={isCollapsed(group.key)}
+          onToggle={() => toggleGroup(group.key)}
+          sort={prefs.sort}
+          onSort={onSort}
+          selected={selected}
+          onSelect={onSelect}
+          openId={openId}
+          onOpen={setOpenId}
+          onAdd={() => setCreating(true)}
+          people={people}
+          mandates={mandates}
+          onEdit={edit}
+          today={today}
+        />
+      );
+    });
+  }
 
   return (
-    <PageBody layout="flush">
+    <PageBody layout="flush" className="flex flex-col">
       <PageHeader
         title={<span className="flex items-center gap-2">{t('nav.companies')}<CountBadge tone="quiet" count={total} label={t('companies.total', { count: total })} /></span>}
         documentTitle={t('nav.companies')}
-        actions={<><IconButton icon={Download} label={t('companies.export')} disabled={rows.length === 0} onClick={exportCsv} />{newButton}</>}
+        actions={(
+          <>
+            <IconButton icon={Download} label={t('companies.export')} disabled={shownRows.length === 0}
+              onClick={() => downloadCsv(boardCsv(shownRows, t, people), 'companies.csv')} />
+            {newButton}
+          </>
+        )}
       />
-      <FilterBar end={list.data && <span className="text-xs text-subtle max-md:hidden">{t('companies.shown', { shown: rows.length, total })}</span>}>
-        <SearchField label={t('companies.search')} value={search} onChange={setSearch} />
-        <SegmentedControl
-          label={t('companies.filter.kind')}
-          value={segment}
-          onChange={setSegment}
-          options={[
-            { key: 'all', label: t('companies.filter.all'), count: total },
-            { key: 'flow', label: t('companies.inFlow'), count: inFlow },
-            { key: 'clients', label: t('companies.filter.clients'), count: clients },
-          ]}
-        />
-        <FilterChip label={t('companies.column.market')} value={market ? marketLabel(t, market) : undefined} clearLabel={clear} onClear={() => setMarket(null)}
-          options={MARKETS.map((key) => ({ key, label: marketLabel(t, key) }))} onSelect={(key) => setMarket(MARKETS.find((item) => item === key) ?? null)} />
-        <FilterChip label={t('companies.column.size')} value={size ? sizeBandLabel(t, size) : undefined} clearLabel={clear} onClear={() => setSize(null)}
-          options={LISTED_BANDS.map((key) => ({ key, label: sizeBandLabel(t, key) }))} onSelect={(key) => setSize(LISTED_BANDS.find((item) => item === key) ?? null)} />
-        <FilterChip label={t('companies.field.industry')} value={sector ?? undefined} clearLabel={clear} onClear={() => setSector(null)}
-          options={sectors.map((key) => ({ key, label: key }))} onSelect={setSector} />
+      <FilterBar
+        wrap
+        className="sticky top-0 z-10 bg-surface"
+        end={list.data && <span className="text-xs text-subtle">{t('companies.shown', { shown: shownRows.length, total })}</span>}
+      >
+        <label className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm text-muted">
+          {t('companies.board.groupBy')}
+          <Select
+            className="w-auto"
+            value={prefs.groupBy}
+            onChange={(event) => {
+              const groupBy = GROUP_BYS.find((item) => item === event.target.value);
+              if (groupBy) setPrefs(() => ({ groupBy: groupBy satisfies GroupBy }));
+            }}
+          >
+            {GROUP_BYS.map((by) => <option key={by} value={by}>{groupByLabel(t, by)}</option>)}
+          </Select>
+        </label>
+        <SearchField label={t('companies.board.search')} placeholder={t('companies.board.searchPlaceholder')} value={search} onChange={setSearch} />
+        <label className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm text-muted">
+          {t('companies.board.ownerFilter')}
+          <Select className="w-auto" value={owner} onChange={(event) => setOwner(event.target.value)}>
+            <option value={OWNER_ALL}>{t('companies.board.ownerAll')}</option>
+            {people.order.map((id) => <option key={id} value={id}>{people.name(id)}</option>)}
+            <option value={OWNER_NONE}>{t('companies.board.unassigned')}</option>
+          </Select>
+        </label>
+        <label className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm text-muted">
+          <Checkbox checked={prefs.hideClosed} onChange={(event) => { const hideClosed = event.target.checked; setPrefs(() => ({ hideClosed })); }} />
+          {t('companies.board.hideClosed')}
+        </label>
       </FilterBar>
       {total >= COMPANY_LIST_LIMIT && <div className="px-3 pt-3 md:px-5"><Notice tone="signal" className="mb-0">{t('companies.limitReached', { limit: COMPANY_LIST_LIMIT })}</Notice></div>}
-      <DataTable
-        caption={t('nav.companies')}
-        columns={columns}
-        rows={rows}
-        sort={sort}
-        onSort={onSort}
-        onRowClick={(row) => { void navigate(`/companies/${row.id}`); }}
-        loading={list.data === undefined && !list.error}
-        error={list.data === undefined ? list.error?.message : null}
-        onRetry={() => { void list.refetch(); }}
-        empty={total === 0
-          ? <EmptyState icon={Building2} title={t('companies.empty')} action={newButton}>{t('companies.emptyHint')}</EmptyState>
-          : <EmptyState icon={Building2} title={t('companies.noMatch')} />}
+      <div className="flex min-h-0 flex-1">
+        <div role="region" aria-label={t('companies.board.label')} className="min-h-0 min-w-0 flex-1 overflow-auto px-3 pb-28 pt-4 md:px-5">
+          {body}
+        </div>
+        {openRow && (
+          <CompanyDrawer
+            row={openRow}
+            people={people}
+            mandates={mandates}
+            onEdit={edit}
+            onClose={closeDrawer}
+            onStep={step}
+            canStep={{ previous: openIndex > 0, next: openIndex === -1 ? stepRows.length > 0 : openIndex < stepRows.length - 1 }}
+            today={today}
+          />
+        )}
+      </div>
+      <BulkBar
+        count={selected.size}
+        people={people}
+        onClear={() => setSelected(new Set())}
+        onApply={(change) => {
+          const ids = [...selected].filter((id) => shownIds.has(id));
+          setSelected(new Set());
+          void editMany(ids, change);
+        }}
       />
       <NewCompanyDialog open={creating} onClose={() => setCreating(false)} />
     </PageBody>

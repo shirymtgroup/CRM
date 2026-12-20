@@ -1,5 +1,6 @@
 // The row under a page's header bar: a search field, filter chips, and view controls at the end.
-// It scrolls sideways on a phone instead of wrapping.
+// It scrolls sideways on a phone instead of wrapping, unless `wrap` asks it to wrap there too (when its controls must
+// all stay in reach).
 
 import type { ReactNode } from 'react';
 import { Plus, Search, X } from 'lucide-react';
@@ -9,12 +10,14 @@ interface FilterBarProps {
   children: ReactNode;
   /** View controls, pushed to the end edge. */
   end?: ReactNode;
+  /** Wrap on a phone too, instead of scrolling sideways. */
+  wrap?: boolean;
   className?: string;
 }
 
-export function FilterBar({ children, end, className = '' }: FilterBarProps) {
+export function FilterBar({ children, end, wrap = false, className = '' }: FilterBarProps) {
   return (
-    <div className={`no-print no-scrollbar flex items-center gap-2 border-b border-line px-3 py-2 relative max-md:overflow-x-auto md:flex-wrap md:px-5 md:py-2.5 ${className}`}>
+    <div className={`no-print no-scrollbar flex items-center gap-2 border-b border-line px-3 py-2 relative ${wrap ? 'flex-wrap' : 'max-md:overflow-x-auto md:flex-wrap'} md:px-5 md:py-2.5 ${className}`}>
       {children}
       {end && <div className="ms-auto flex shrink-0 items-center gap-2">{end}</div>}
     </div>

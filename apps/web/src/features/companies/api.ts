@@ -1,26 +1,34 @@
 // Every read and write of companies.
 
 import { queryOptions } from '@tanstack/react-query';
-import { MARKETS, MARKET_FITS, MARKET_STATUSES, normalizeDomain } from '@ymt/domain';
+import { MARKETS, MARKET_FITS, MARKET_STATUSES, REAPPROACH, boardStatus, currentLead, normalizeDomain, type TrackerStatus } from '@ymt/domain';
+import { assignLead, type Lead } from '@/features/leads/index.ts';
+import { createTask, markTasksDone, setTaskDueDate, type Task } from '@/features/tasks/index.ts';
 import { supabase } from '@/shared/supabase/client.ts';
 import { throwIfError, unwrap } from '@/shared/supabase/index.ts';
 import type { Json } from '@/shared/supabase/index.ts';
+import { lastTouch, pickNextStep } from './board/model.ts';
 import type {
-  Company, CompanyDetail, CompanyDuplicate, CompanyFilters, CompanyInput, CompanyListRow, CompanyMarketInput, CompanyMarkets, MarketEntry,
+  Company, CompanyBoardChanges, CompanyDetail, CompanyDuplicate, CompanyFilters, CompanyInput, CompanyListRow, CompanyMarketInput, CompanyMarkets,
+  MandateOption, MarketEntry,
 } from './types.ts';
 
 export const COMPANY_LIST_LIMIT = 500;
 
 const LIST_COLUMNS = `id, name, industry, country, website, employees_min, employees_max, revenue_usd_min, revenue_usd_max, is_client, origin,
-  updated_at, markets`;
+  updated_at, markets, description, notes, reapproach, original_disqualification, search_template_codes, outreach_owner_id`;
 // Rule R-CO-05: a company found by research is listed only once one of its leads is accepted. The accepted leads are
 // embedded (see the filter on `accepted_leads.status`), and a research company without one is filtered out by the
 // database. Companies added by hand always show.
 const ACCEPTED_LEADS = 'accepted_leads:leads(id)';
 const ACCEPTED = ['open', 'won', 'lost'];
 const VISIBLE = 'origin.eq.manual,accepted_leads.not.is.null';
-// What the list shows beside the company itself: its confirmed people (role-checked first) and its open leads.
-const LIST_EXTRAS = 'people:contacts(id, full_name), open_leads:leads(expected_value_usd, last_activity_at)';
+// What the list shows beside the company itself: its confirmed people (role-checked first), its open leads, every lead
+// (the board's status and owner come from the current one), its open tasks (the next step) and its outbound activities
+// (the touches).
+const LIST_EXTRAS = `people:contacts(id, full_name, job_title, email, phone, linkedin_url), open_leads:leads(expected_value_usd, last_activity_at),
+  board_leads:leads(id, status, stage, close_reason, approach_step, owner_id, close_note, created_at),
+  open_tasks:tasks(id, description, due_date, assignee_id), outbound:activities(occurred_at)`;
 
 const isObject = (value: Json | undefined): value is { [key: string]: Json | undefined } => (
   typeof value === 'object' && value !== null && !Array.isArray(value));
@@ -64,6 +72,9 @@ export function companiesListQuery(filters: CompanyFilters = {}) {
         .in('accepted_leads.status', ACCEPTED)
         .eq('people.status', 'confirmed')
         .eq('open_leads.status', 'open')
+        .eq('open_tasks.done', false)
+        .eq('open_tasks.is_client_commitment', false)
+        .eq('outbound.direction', 'outbound')
         .order('verified', { referencedTable: 'people', ascending: false })
         .order('full_name', { referencedTable: 'people' })
         .or(VISIBLE);
@@ -71,29 +82,54 @@ export function companiesListQuery(filters: CompanyFilters = {}) {
       if (industry !== '') query = query.eq('industry', industry);
       if (clientsOnly) query = query.eq('is_client', true);
       const rows = unwrap(await query.order('name').limit(COMPANY_LIST_LIMIT));
-      return rows.map((row) => ({
-        id: row.id,
-        name: row.name,
-        industry: row.industry,
-        country: row.country,
-        website: row.website,
-        employees_min: row.employees_min,
-        employees_max: row.employees_max,
-        revenue_usd_min: row.revenue_usd_min,
-        revenue_usd_max: row.revenue_usd_max,
-        is_client: row.is_client,
-        origin: row.origin,
-        updated_at: row.updated_at,
-        verified_contacts: row.verified_contacts[0]?.count ?? 0,
-        in_flow: row.accepted_leads.length > 0,
-        main_contact: row.people[0] ?? null,
-        open_leads: row.open_leads.length,
-        open_lead_value: row.open_leads.reduce((sum, lead) => sum + lead.expected_value_usd, 0),
-        last_activity_at: row.open_leads.reduce(
-          (latest, lead) => (lead.last_activity_at !== null && lead.last_activity_at > latest ? lead.last_activity_at : latest), row.updated_at),
-        markets: readMarkets(row.markets),
-      }));
+      return rows.map((row) => {
+        const lead = currentLead(row.board_leads);
+        const touch = lastTouch(row.outbound);
+        return {
+          id: row.id,
+          name: row.name,
+          industry: row.industry,
+          country: row.country,
+          website: row.website,
+          employees_min: row.employees_min,
+          employees_max: row.employees_max,
+          revenue_usd_min: row.revenue_usd_min,
+          revenue_usd_max: row.revenue_usd_max,
+          is_client: row.is_client,
+          origin: row.origin,
+          updated_at: row.updated_at,
+          description: row.description,
+          notes: row.notes,
+          reapproach: REAPPROACH.find((value) => value === row.reapproach) ?? null,
+          original_disqualification: row.original_disqualification,
+          search_template_codes: row.search_template_codes,
+          outreach_owner_id: row.outreach_owner_id,
+          verified_contacts: row.verified_contacts[0]?.count ?? 0,
+          in_flow: row.accepted_leads.length > 0,
+          main_contact: row.people[0] ?? null,
+          contacts: row.people,
+          open_leads: row.open_leads.length,
+          open_lead_value: row.open_leads.reduce((sum, item) => sum + item.expected_value_usd, 0),
+          last_activity_at: row.open_leads.reduce(
+            (latest, item) => (item.last_activity_at !== null && item.last_activity_at > latest ? item.last_activity_at : latest), row.updated_at),
+          markets: readMarkets(row.markets),
+          current_lead: lead,
+          board_status: boardStatus(lead),
+          owner_id: lead?.owner_id ?? row.outreach_owner_id,
+          next_step: pickNextStep(row.open_tasks),
+          touches: touch.count,
+          last_touch_at: touch.at,
+        };
+      });
     },
+  });
+}
+
+/** The codes of the search templates, for the mandate picker; by code. */
+export function mandateOptionsQuery() {
+  return queryOptions({
+    queryKey: ['search_templates', 'codes'],
+    queryFn: async (): Promise<MandateOption[]> => unwrap(await supabase.from('search_templates').select('code, name').order('code')),
   });
 }
 
@@ -157,7 +193,7 @@ export async function createCompany(input: CompanyInput): Promise<Company> {
   return unwrap(answer);
 }
 
-export async function updateCompany(id: number, changes: Partial<CompanyInput>): Promise<Company> {
+export async function updateCompany(id: number, changes: Partial<CompanyInput> & CompanyBoardChanges): Promise<Company> {
   const answer = await supabase.from('companies').update(changes).eq('id', id).select().single();
   return unwrap(answer);
 }
@@ -181,4 +217,48 @@ export async function saveCompanyMarket(companyId: number, current: CompanyMarke
   const markets: CompanyMarkets = { ...current, [input.market]: entry };
   const answer = await supabase.from('companies').update({ markets }).eq('id', companyId).select().single();
   return unwrap(answer);
+}
+
+// ---------------------------------------------------------------- the board's writes
+
+/**
+ * Sets the board status of a company through the database gate, which moves the current lead (or creates a manual
+ * lead when the company has none) and writes the timeline entry itself. Returns the lead.
+ */
+export async function setTrackerStatus(companyId: number, status: TrackerStatus, note?: string): Promise<Lead> {
+  const text = note?.trim() ?? '';
+  return unwrap(await supabase.rpc('set_tracker_status', { p_company_id: companyId, p_status: status, ...(text === '' ? {} : { p_note: text }) }));
+}
+
+/**
+ * Makes a person responsible for the company. With a current lead its owner is set through `assign_lead` (which needs
+ * a listed person, so the lead keeps its owner when `ownerId` is null); the company's own outreach owner is set either way.
+ */
+export async function setCompanyOwner(row: Pick<CompanyListRow, 'id' | 'current_lead'>, ownerId: string | null): Promise<Company> {
+  if (row.current_lead !== null && ownerId !== null) await assignLead(row.current_lead.id, ownerId);
+  return updateCompany(row.id, { outreach_owner_id: ownerId });
+}
+
+/**
+ * Writes the company's next step: updates the text of its next-step task, or creates the task (for the shown owner,
+ * else for `me`, on the current lead) when it has none. Empty text changes nothing: a task is never deleted from here.
+ * Returns the task, or null when nothing was written.
+ */
+export async function saveNextStep(row: Pick<CompanyListRow, 'id' | 'next_step' | 'owner_id' | 'current_lead'>, text: string, me: string): Promise<Task | null> {
+  const description = text.trim();
+  if (description === '') return null;
+  if (row.next_step !== null) {
+    return unwrap(await supabase.from('tasks').update({ description }).eq('id', row.next_step.id).select().single());
+  }
+  return createTask({ company_id: row.id, lead_id: row.current_lead?.id ?? null, description, assignee_id: row.owner_id ?? me });
+}
+
+/** Sets (or, with null, clears) the due date of the company's next step. Nothing to do without one. */
+export async function setNextStepDate(row: Pick<CompanyListRow, 'next_step'>, dueDate: string | null): Promise<Task | null> {
+  return row.next_step === null ? null : setTaskDueDate(row.next_step.id, dueDate);
+}
+
+/** Marks the company's next step done (through `complete_tasks`); the next open task becomes the next step. */
+export async function completeNextStep(row: Pick<CompanyListRow, 'next_step'>): Promise<number> {
+  return row.next_step === null ? 0 : markTasksDone([row.next_step.id]);
 }

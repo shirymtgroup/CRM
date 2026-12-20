@@ -3,6 +3,7 @@
 // 23514 with the codes in DETAIL), the same side effects the screens show afterwards (timeline notes, tasks, stages).
 // It is not a second implementation of the rules: the database tests (npm test -w supabase) cover those.
 
+import { boardStatus } from '@ymt/domain';
 import type { FakeDb } from './db.ts';
 import type { Row, Value } from './schema.ts';
 
@@ -36,6 +37,7 @@ const refuse = (message: string): never => {
 };
 
 const DAY = 86_400_000;
+const TRACKER_STATUSES = ['not_started', 'linkedin_sent', 'email_sent', 'reminder_sent', 'meeting', 'proposal', 'not_interested', 'no_answer', 'not_relevant'];
 const text = (value: Value): string => (typeof value === 'string' ? value : '');
 const lower = (value: Value): string => text(value).trim().toLowerCase();
 
@@ -268,6 +270,64 @@ export const RPC: Record<string, Handler> = {
   },
   assign_lead: ({ db }, { p_lead_id, p_owner_id }) => db.update('leads', leadFor(db, p_lead_id), { owner_id: p_owner_id,
     status: leadFor(db, p_lead_id).status === 'manual_assignment' ? 'needs_review' : leadFor(db, p_lead_id).status }),
+
+  // ----- the companies board
+  // As public.set_tracker_status (migration 20261220000001): the current lead (newest open, else newest, then the higher
+  // id), or a lead made by hand; trackerFields of the status; a lead not accepted yet is accepted by the caller; one
+  // timeline entry; nothing at all when the status is already the one asked and there is no note.
+  set_tracker_status: ({ db, me, now }, { p_company_id, p_status, p_note }) => {
+    const status = text(p_status);
+    if (!TRACKER_STATUSES.includes(status)) refuse('The status must be one of the board statuses.');
+    const note = text(p_note).trim() || null;
+    const company = db.find('companies', p_company_id) ?? refuse(`Company ${String(p_company_id)} was not found.`);
+    const lost = ['not_interested', 'no_answer', 'not_relevant'].includes(status);
+    const stage = status === 'meeting' ? 'meeting' : status === 'proposal' ? 'quote' : lost ? null : 'approach';
+    const step = ['not_started', 'linkedin_sent', 'email_sent', 'reminder_sent'].includes(status) ? status : null;
+    const current = [...db.rows('leads').filter((row) => row.company_id === company.id)].sort((a, b) =>
+      ((a.status === 'open') !== (b.status === 'open') ? (a.status === 'open' ? -1 : 1)
+        : text(b.created_at).localeCompare(text(a.created_at)) || Number(b.id) - Number(a.id)))[0];
+    let previous = 'no_lead';
+    let lead: Row;
+    if (current === undefined) {
+      lead = db.insert('leads', { company_id: company.id, origin: 'manual', status: 'open', stage: stage ?? 'approach', owner_id: company.outreach_owner_id ?? me,
+        relationship_role: 'unknown', target_country: 'Unknown', need_type: 'other', business_need: text(company.name), deal_model: 'retainer',
+        created_at: now, stage_changed_at: now, last_activity_at: now });
+    } else {
+      lead = current;
+      previous = boardStatus({ status: text(lead.status), stage: (lead.stage as string | null) ?? null,
+        close_reason: (lead.close_reason as string | null) ?? null, approach_step: (lead.approach_step as string | null) ?? null });
+      if (previous === status && note === null) return lead;
+    }
+    const accepted = ['open', 'won', 'lost'].includes(text(lead.status));
+    const wasLost = lead.status === 'lost';
+    const template = lead.search_template_id === null ? undefined : db.find('search_templates', lead.search_template_id);
+    lead = db.update('leads', lead, {
+      status: lost ? 'lost' : 'open',
+      stage: stage ?? lead.stage ?? 'approach',
+      approach_step: step ?? lead.approach_step ?? null,
+      deal_model: lead.deal_model ?? template?.default_deal_model ?? 'retainer',
+      owner_id: lead.owner_id ?? me,
+      decision_reason: accepted ? lead.decision_reason : null,
+      decided_by: accepted ? lead.decided_by : me,
+      decided_at: accepted ? lead.decided_at : now,
+      defer_until: accepted ? lead.defer_until : null,
+      close_reason: lost ? status : null,
+      close_note: lost ? (note ?? lead.close_note ?? null) : null,
+      closed_at: !lost ? null : wasLost ? lead.closed_at : now,
+    });
+    if (step !== null && step !== 'not_started' && previous !== status) {
+      const lastOutbound = db.rows('activities').filter((row) => row.lead_id === lead.id && row.direction === 'outbound')
+        .sort((a, b) => text(b.occurred_at).localeCompare(text(a.occurred_at)) || Number(b.id) - Number(a.id))[0];
+      const channel = step === 'linkedin_sent' ? 'linkedin' : step === 'email_sent' ? 'email' : text(lastOutbound?.channel) || 'email';
+      const what = step === 'linkedin_sent' ? 'LinkedIn message sent' : step === 'email_sent' ? 'Email sent' : 'Reminder sent';
+      db.insert('activities', { company_id: company.id, lead_id: lead.id, channel, direction: 'outbound',
+        summary: `${what} (set on the board)${note ? ` – ${note}` : ''}`, occurred_at: now, user_id: me });
+      lead = db.update('leads', lead, { last_activity_at: now });
+    } else {
+      timeline(db, me, now, { company_id: company.id, lead_id: lead.id, summary: `Status set on the board: ${status}${note ? ` – ${note}` : ''}` });
+    }
+    return db.get('leads', lead.id);
+  },
 
   // ----- the lead flow
   set_lead_step: ({ db, me, now }, { p_lead_id, p_step, p_note }) => {

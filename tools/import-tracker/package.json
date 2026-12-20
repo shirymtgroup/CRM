@@ -1,0 +1,20 @@
+{
+  "name": "@ymt/import-tracker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "One-time copy of the team's outreach tracker sheet into the CRM. Writes a SQL file and a report; connects to nothing.",
+  "scripts": {
+    "build-sql": "node --disable-warning=ExperimentalWarning src/cli.ts",
+    "dry-run": "node --disable-warning=ExperimentalWarning src/dryRun.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test \"tests/*.test.mjs\""
+  },
+  "dependencies": {
+    "@ymt/domain": "*",
+    "read-excel-file": "9.3.14"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "fflate": "^0.8.3"
+  }
+}

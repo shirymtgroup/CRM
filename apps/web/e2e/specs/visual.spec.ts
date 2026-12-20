@@ -14,6 +14,7 @@ const SCREENS: readonly (readonly [name: string, path: string])[] = [
   ['flow-board', '/flow?view=board'],
   ['outreach', '/outreach'],
   ['meetings', '/meetings?view=summarize'],
+  ['companies', '/companies'],
   ['company', `/companies/${IDS.companies.arava}`],
   ['lead', `/leads/${IDS.leads.arava}`],
   ['templates', '/search'],
@@ -26,6 +27,7 @@ const NARROW: readonly (readonly [name: string, path: string])[] = [
   ['today', '/today'],
   ['review', '/review'],
   ['flow', '/flow'],
+  ['companies', '/companies'],
 ];
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });

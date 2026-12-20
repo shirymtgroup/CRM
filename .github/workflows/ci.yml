@@ -28,6 +28,8 @@ jobs:
         run: npm run typecheck -w packages/mcp && npm test -w packages/mcp
       - name: Legacy import
         run: npm test -w tools/import-legacy
+      - name: Tracker sheet import
+        run: npm test -w tools/import-tracker
       # The old server's score and the new computeScore on a synthetic old database: every part at every level.
       - name: Score parity (old app vs new rules)
         run: npm test -w tools/score-parity

@@ -2,7 +2,7 @@ import { act, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { I18nProvider, useI18n } from './I18nProvider.tsx';
-import { createFormat, localeOf, useFormat } from './format.ts';
+import { createFormat, localDay, localeOf, shortDay, useFormat } from './format.ts';
 import { en } from './strings/en.ts';
 import { he } from './strings/he.ts';
 import { translate, type StringKey } from './translate.ts';
@@ -95,6 +95,18 @@ describe('format', () => {
     expect(format.dateTime('2026-12-09T07:05:00')).toContain('9 Dec 2026');
     expect(format.usd(1234567.8)).toBe('US$1,234,568');
     expect(format.number(1234567)).toBe('1,234,567');
+  });
+
+  it('gives the short day of DESIGN.md, with the year only when it is not this year', () => {
+    expect(shortDay('2026-12-06', 'he', '2026')).toBe('6.12');
+    expect(shortDay('2026-12-06', 'en', '2026')).toBe('6 Dec');
+    expect(shortDay('2020-01-05', 'he', '2026')).toBe('5.1.20');
+    expect(shortDay('2020-01-05', 'en', '2026')).toBe('5 Jan 2020');
+  });
+
+  it('gives the local day of a moment', () => {
+    expect(localDay(new Date(2026, 11, 6, 23, 30))).toBe('2026-12-06');
+    expect(localDay(new Date(2027, 0, 1, 0, 5))).toBe('2027-01-01');
   });
 
   it('describes a time relative to now in minutes, hours or days', () => {

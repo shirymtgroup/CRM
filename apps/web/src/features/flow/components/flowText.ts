@@ -6,8 +6,8 @@ import {
   UserPlus, type LucideIcon,
 } from 'lucide-react';
 import { CLOSE_REASONS, LEAD_FLOW_STEPS } from '@ymt/domain';
-import type { Language, LeadFlowAction, LeadFlowStep } from '@ymt/domain';
-import { useI18n, type Translate } from '@/shared/i18n/index.ts';
+import type { LeadFlowAction, LeadFlowStep } from '@ymt/domain';
+import { shortDay, useI18n, type Translate } from '@/shared/i18n/index.ts';
 import { needsYou } from '../api.ts';
 import type { LeadFlowBoardCard } from '../types.ts';
 
@@ -75,13 +75,8 @@ export function actionTarget(card: Pick<LeadFlowBoardCard, 'id' | 'flow'>): stri
   return `/leads/${card.id}`;
 }
 
-/** Short numeric in Hebrew ("5.12"), short month in English ("5 Dec"); with the year when it is not this year. */
-export function shortDay(day: string, language: Language, thisYear: string = new Date().toISOString().slice(0, 4)): string {
-  const [year = '', month = '', date = ''] = day.split('-');
-  const sameYear = year === thisYear;
-  if (language === 'he') return `${Number(date)}.${Number(month)}${sameYear ? '' : `.${year.slice(2)}`}`;
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: sameYear ? undefined : 'numeric', timeZone: 'UTC' });
-}
+/** The board's short day ("5.12" / "5 Dec"), shared with other screens. */
+export { shortDay };
 
 function actionLabel(t: Translate, day: (value: string) => string, card: Pick<LeadFlowBoardCard, 'flow' | 'status'>): string {
   const { next, step } = card.flow;
