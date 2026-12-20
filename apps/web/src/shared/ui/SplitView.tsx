@@ -12,13 +12,19 @@ interface SplitViewProps {
   /** On a phone: a back link above the detail. */
   onBack?: () => void;
   backLabel?: string;
+  /** `rail`: a narrow list of names at the end side, so the open item takes the screen. */
+  layout?: 'list' | 'rail';
   className?: string;
 }
 
-export function SplitView({ master, detail, detailOpen, onBack, backLabel, className = '' }: SplitViewProps) {
+export function SplitView({ master, detail, detailOpen, onBack, backLabel, layout = 'list', className = '' }: SplitViewProps) {
+  const rail = layout === 'rail';
+  const columns = rail
+    ? 'md:grid-cols-[minmax(0,1fr)_200px] wide:grid-cols-[minmax(0,1fr)_232px]'
+    : 'md:grid-cols-[320px_minmax(0,1fr)] wide:grid-cols-[380px_minmax(0,1fr)]';
   return (
-    <div className={`md:grid md:h-full md:min-h-0 md:grid-cols-[320px_minmax(0,1fr)] wide:grid-cols-[380px_minmax(0,1fr)] ${className}`}>
-      <div data-pane="master" className={`min-h-0 border-line relative md:overflow-auto md:border-e ${detailOpen ? 'max-md:hidden' : ''}`}>{master}</div>
+    <div className={`md:grid md:h-full md:min-h-0 ${columns} ${className}`}>
+      <div data-pane="master" className={`min-h-0 border-line relative md:overflow-auto ${rail ? 'md:order-2 md:border-s md:bg-sunken/40' : 'md:border-e'} ${detailOpen ? 'max-md:hidden' : ''}`}>{master}</div>
       <div data-pane="detail" className={`relative min-h-0 flex-col md:flex md:overflow-auto ${detailOpen ? 'flex' : 'max-md:hidden'}`}>
         {onBack && backLabel && (
           <button type="button" onClick={onBack} className="mx-3 mt-2 inline-flex h-10 items-center gap-1 self-start text-sm font-medium text-link md:hidden">
@@ -99,9 +105,11 @@ interface QueueItemProps {
   end?: ReactNode;
   /** Not looked at yet: a bold title. */
   unread?: boolean;
+  /** One short line: the title and its `end`, for a narrow list. */
+  dense?: boolean;
 }
 
-export function QueueItem({ itemKey, title, summary, meta, end, unread = false }: QueueItemProps) {
+export function QueueItem({ itemKey, title, summary, meta, end, unread = false, dense = false }: QueueItemProps) {
   const queue = useContext(QueueContext);
   if (!queue) throw new Error('QueueItem must be used inside QueueList');
   const selected = queue.selectedKey === itemKey;
@@ -122,11 +130,11 @@ export function QueueItem({ itemKey, title, summary, meta, end, unread = false }
       tabIndex={-1}
       data-key={itemKey}
       onClick={() => queue.onSelect(itemKey)}
-      className={`relative cursor-pointer border-b border-line px-4 py-3 transition-colors transition-ui ${selected ? 'bg-selected' : 'hover:bg-sunken'}`}
+      className={`relative cursor-pointer border-line transition-colors transition-ui ${dense ? 'px-3 py-2' : 'border-b px-4 py-3'} ${selected ? 'bg-selected' : 'hover:bg-sunken'}`}
     >
       {selected && <span aria-hidden="true" className="absolute inset-y-0 start-0 w-0.5 bg-primary" />}
       <div className="flex items-center gap-2">
-        <span className={`min-w-0 flex-1 truncate text-base text-fg ${unread ? 'font-bold' : 'font-semibold'}`}>{title}</span>
+        <span dir={dense ? 'auto' : undefined} className={`min-w-0 flex-1 truncate text-fg ${dense ? 'align-parent ' : ''}${dense ? 'text-sm' : 'text-base'} ${unread ? 'font-bold' : dense ? 'font-medium' : 'font-semibold'}`}>{title}</span>
         {end && <span className="flex shrink-0 items-center gap-1.5 text-xs text-subtle">{end}</span>}
       </div>
       {summary && <p dir="auto" className="align-parent mt-[3px] line-clamp-2 text-sm text-muted">{summary}</p>}

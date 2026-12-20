@@ -47,7 +47,8 @@ describe('ReviewPage', () => {
     await detail();
     expect(leads[0]?.calls).toContainEqual(['in', 'status', ['needs_review', 'manual_assignment']]);
     expect(options().map((option) => option.textContent)).toEqual([expect.stringContaining('AquaPure Systems'), expect.stringContaining('Galil Foods')]);
-    expect(options()[1]).toHaveTextContent('Weak evidence');
+    // The list shows the company, the day the lead was added and a small dot for a flag.
+    expect(within(options()[1] as HTMLElement).getByRole('img', { name: 'Weak evidence' })).toBeInTheDocument();
     expect(screen.getByText('1 / 2')).toBeInTheDocument();
     expect(screen.getByText('We are looking for a distribution partner.')).toBeInTheDocument();
     expect(screen.getByText('Opened a Mumbai office.')).toBeInTheDocument();

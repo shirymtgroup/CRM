@@ -31,9 +31,9 @@ const STATUS_AFTER: Record<DecisionKind, string> = { accept: 'open', verify: 've
 
 function QueueSkeleton() {
   return (
-    <div className="md:grid md:h-full md:grid-cols-[320px_minmax(0,1fr)] wide:grid-cols-[380px_minmax(0,1fr)]">
-      <div className="flex flex-col gap-4 border-line p-4 md:border-e">
-        {Array.from({ length: 5 }, (_, index) => <div key={index} className="flex flex-col gap-2"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-full" /></div>)}
+    <div className="md:grid md:h-full md:grid-cols-[minmax(0,1fr)_200px] wide:grid-cols-[minmax(0,1fr)_232px]">
+      <div className="flex flex-col gap-3 border-line p-3 md:order-2 md:border-s">
+        {Array.from({ length: 8 }, (_, index) => <Skeleton key={index} className="h-4 w-3/4" />)}
       </div>
       <div className="hidden flex-col gap-4 p-6 md:flex"><Skeleton className="h-7 w-72" /><SkeletonRows rows={6} /></div>
     </div>
@@ -168,19 +168,20 @@ export function ReviewPage() {
     }
     return (
       <SplitView
+        layout="rail"
         className="min-h-0 flex-1"
         detailOpen={detailOpen}
         onBack={() => setDetailOpen(false)}
         backLabel={t('review.back', { index: position, total: visible.length })}
         master={(
           <>
-            <div className="sticky top-0 z-[2] border-b border-line bg-surface/95 px-4 py-2 text-xs text-subtle backdrop-blur-md">
+            <div className="sticky top-0 z-[2] border-b border-line bg-surface/95 px-3 py-2 text-xs text-subtle backdrop-blur-md">
               {view === 'review' || view === 'verify' ? t('review.sortedByScore') : t('review.sortedByDecision')}
             </div>
             <QueueList label={t('review.queue')} selectedKey={String(lead.id)} onSelect={(key) => select(Number(key))}>
               {visible.map((entry) => <ReviewItem key={entry.lead.id} entry={entry} />)}
             </QueueList>
-            <p className="px-4 py-4 text-xs text-subtle">{t('review.endOfQueue')}</p>
+            <p className="px-3 py-3 text-xs text-subtle">{t('review.endOfQueue')}</p>
           </>
         )}
         detail={(
