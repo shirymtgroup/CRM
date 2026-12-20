@@ -76,6 +76,9 @@ export const en = {
   'shortcuts.edit': 'Edit',
   'shortcuts.tabs': 'Switch tab',
   'shortcuts.save': 'Save',
+  'shortcuts.sidebar': 'Collapse or expand the sidebar',
+  'sidebar.collapse': 'Collapse sidebar',
+  'sidebar.expand': 'Expand sidebar',
 
   'theme.current': 'Theme: {theme}',
   'theme.system': 'System',

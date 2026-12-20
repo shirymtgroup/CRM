@@ -280,7 +280,21 @@ describe('keyboard', () => {
     await userEvent.keyboard('?');
     const dialog = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
     expect(within(dialog).getByText('Lead flow').previousElementSibling).toHaveTextContent('GF');
-    expect(within(dialog).getAllByRole('term')).toHaveLength(3 + NAV_ITEMS.length + 6 + 4);
+    expect(within(dialog).getAllByRole('term')).toHaveLength(4 + NAV_ITEMS.length + 6 + 4);
+  });
+
+  it('collapses the sidebar to its icon rail with the button or "[", and remembers it', async () => {
+    const { unmount } = await renderSignedIn();
+    const collapsed = () => document.querySelector('[data-sidebar=collapsed]');
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(collapsed()).toContainElement(screen.getByRole('main'));
+    expect(window.localStorage.getItem('ymt.sidebar')).toBe('collapsed');
+    unmount();
+    await renderSignedIn();
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.keyboard('[[');
+    expect(collapsed()).toBeNull();
+    expect(window.localStorage.getItem('ymt.sidebar')).toBeNull();
   });
 
   it('opens the palette on Ctrl+K, filters as you type and runs the chosen screen on Enter', async () => {
