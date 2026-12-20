@@ -94,9 +94,13 @@ export function CellPicker({ label, options, selected, multiple = false, onPick,
       const target = event.target instanceof Node ? event.target : null;
       if (target && !list.current?.contains(target) && !button?.contains(target)) setOpen(false);
     }
-    // The list is placed once; scrolling the board under it would leave it behind.
+    // The list is placed once; when the trigger moves away from under it (the board scrolled, the window changed
+    // size) it closes. A scroll event that arrives late, for a scroll that ended before the list opened, moved nothing.
+    const openedAt = button?.getBoundingClientRect();
     function onScroll(event: Event) {
-      if (!(event.target instanceof Node && list.current?.contains(event.target))) setOpen(false);
+      if (event.target instanceof Node && list.current?.contains(event.target)) return;
+      const now = button?.getBoundingClientRect();
+      if (!openedAt || !now || Math.abs(now.top - openedAt.top) > 1 || Math.abs(now.left - openedAt.left) > 1) setOpen(false);
     }
     document.addEventListener('mousedown', onPointerDown);
     window.addEventListener('scroll', onScroll, true);

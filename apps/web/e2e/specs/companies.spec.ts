@@ -96,3 +96,20 @@ test('on a phone the toolbar wraps, so the owner filter and "hide closed" stay i
   await page.getByRole('checkbox', { name: 'Hide closed' }).check();
   await expect(page.getByRole('button', { name: 'Yarden Irrigation', exact: true })).toBeHidden();
 });
+
+test('a status list opened right after the board scrolled stays open', async ({ page }) => {
+  // A scroll event is delivered a frame after the scroll itself. A click in between (a fast hand, or a test runner
+  // that scrolls the row into view and clicks) must not have its list closed by that late event.
+  const opened = await page.evaluate(async () => {
+    const button = document.querySelector<HTMLElement>('tr[data-company] button[aria-label="Status: No lead"]');
+    let box: HTMLElement | null = button;
+    while (box && box.scrollHeight <= box.clientHeight) box = box.parentElement;
+    if (!button || !box) return 'no scrolling board';
+    box.scrollTop += 40;
+    button.click();
+    await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+    return button.getAttribute('aria-expanded');
+  });
+  expect(opened).toBe('true');
+  await expect(page.getByRole('listbox')).toBeVisible();
+});

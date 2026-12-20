@@ -266,6 +266,23 @@ describe('CompaniesPage: the board', () => {
     expect(screen.queryByRole('button', { name: 'Call / meeting', expanded: true })).not.toBeInTheDocument();
   });
 
+  it('keeps the picker open on a late scroll event that moved nothing, and closes it once its cell has moved', async () => {
+    const user = userEvent.setup();
+    answerTables(TABLES());
+    renderPage();
+    const cell = within(await screen.findByRole('row', { name: /Tavor Dairy/ })).getByRole('button', { name: 'Status: No lead' });
+    let top = 200;
+    cell.getBoundingClientRect = () => new DOMRect(100, top, 130, 36);
+    await user.click(cell);
+    expect(screen.getByRole('listbox', { name: 'Status of Tavor Dairy' })).toBeInTheDocument();
+    // The scroll that brought the row into view ended before the click; its event arrives after the list opened.
+    fireEvent.scroll(document);
+    expect(screen.getByRole('listbox', { name: 'Status of Tavor Dairy' })).toBeInTheDocument();
+    top = 160;
+    fireEvent.scroll(document);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
   it('works the picker from the keyboard', async () => {
     const user = userEvent.setup();
     answerTables(TABLES());
