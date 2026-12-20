@@ -59,7 +59,8 @@ function defaultFor(column: string, type: string): Value {
 }
 
 function parse(): Map<string, TableShape> {
-  const source = readFileSync(TYPES_FILE, 'utf8');
+  // Git on Windows may check the file out with CRLF line ends; the patterns below expect LF.
+  const source = readFileSync(TYPES_FILE, 'utf8').replace(/\r\n/g, '\n');
   const publicPart = source.slice(source.indexOf('  public: {'));
   const tablesPart = publicPart.slice(0, publicPart.indexOf('    Views: {'));
   const tables = new Map<string, TableShape>();
