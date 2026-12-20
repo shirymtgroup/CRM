@@ -85,7 +85,7 @@ export function calendarDate(value: unknown): string | null {
   throw new Error(`"${text}" is not a date`);
 }
 
-const cellText = (value: unknown): string | null => {
+export const cellText = (value: unknown): string | null => {
   if (value === null || value === undefined) return null;
   const text = (value instanceof Date ? value.toISOString().slice(0, 10) : String(value)).replace(/\u0000/g, '').trim();
   return text === '' ? null : text;
@@ -143,4 +143,14 @@ export async function readTrackerFile(file: string): Promise<TrackerRow[]> {
   const sheet = sheets.find((s) => s.sheet === SHEET_NAME);
   if (!sheet) throw new Error(`${file} has no sheet named "${SHEET_NAME}" (it has: ${sheets.map((s) => s.sheet).join(', ')}).`);
   return parseTrackerTable(sheet.data);
+}
+
+/** The cells of one sheet of an .xlsx file, as read-excel-file gives them. Throws when the file has no such sheet. */
+export async function readSheetTable(file: string, sheetName: string): Promise<unknown[][]> {
+  const require = createRequire(import.meta.url);
+  const readXlsx = require('read-excel-file/node') as { default: (input: string) => Promise<{ sheet: string; data: unknown[][] }[]> };
+  const sheets = await readXlsx.default(file);
+  const sheet = sheets.find((s) => s.sheet === sheetName);
+  if (!sheet) throw new Error(`${file} has no sheet named "${sheetName}" (it has: ${sheets.map((s) => s.sheet).join(', ')}).`);
+  return sheet.data;
 }

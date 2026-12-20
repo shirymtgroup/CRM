@@ -168,7 +168,7 @@ export function cleanPhone(text: string | null): string | null {
 }
 
 const NOTES_SEPARATOR = '\n\n— לפני הייבוא מהגיליון —\n';
-const NOTES_LIMIT = 5000;
+export const NOTES_LIMIT = 5000;
 
 /** The notes the sheet gives a company: הערות, then the other contacts as a last paragraph. */
 export function sheetNotes(row: Pick<TrackerRow, 'notes' | 'otherContacts'>): string | null {
@@ -189,14 +189,14 @@ export function mergedNotes(sheet: string | null, crm: string | null): string | 
 export const noonUtc = (day: string | null): string | null => (day === null ? null : `${day}T12:00:00Z`);
 
 const israelDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' });
-const dayInIsrael = (moment: unknown): string | null => (moment ? israelDay.format(new Date(String(moment))) : null);
+export const dayInIsrael = (moment: unknown): string | null => (moment ? israelDay.format(new Date(String(moment))) : null);
 const sameMoment = (a: unknown, b: unknown) =>
   (a === null || a === undefined) ? (b === null || b === undefined) : (b !== null && b !== undefined && new Date(String(a)).getTime() === new Date(String(b)).getTime());
 
-const GENERIC_DOMAINS = new Set(['linkedin.com', 'facebook.com', 'google.com', 'wix.com', 'wixsite.com', 'instagram.com', 'youtube.com', 'x.com', 'twitter.com']);
-const lower = (text: unknown) => String(text ?? '').trim().toLowerCase();
-const str = (value: unknown): string | null => (value === null || value === undefined ? null : String(value));
-const num = (value: unknown): number => Number(value);
+export const GENERIC_DOMAINS = new Set(['linkedin.com', 'facebook.com', 'google.com', 'wix.com', 'wixsite.com', 'instagram.com', 'youtube.com', 'x.com', 'twitter.com']);
+export const lower = (text: unknown) => String(text ?? '').trim().toLowerCase();
+export const str = (value: unknown): string | null => (value === null || value === undefined ? null : String(value));
+export const num = (value: unknown): number => Number(value);
 
 // ---------------------------------------------------------------- the import
 
