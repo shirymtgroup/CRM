@@ -8,12 +8,13 @@
 // The body is centred and padded by default. A screen that needs the whole sheet (a table, a split view, a record
 // with a rail) wraps its content in <PageBody layout="flush">.
 
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useI18n } from '@/shared/i18n/index.ts';
 import { usePageTitle } from './hooks.ts';
+import { ResizeHandle, paneWidthStyle, usePaneWidth } from './Resizer.tsx';
 
 export interface PageSlots {
   title: HTMLElement | null;
@@ -129,12 +130,20 @@ interface RecordLayoutProps {
   railLabel: string;
 }
 
-/** The two columns of a record page (lead card, company, deal, search template). Use inside `<PageBody layout="flush">`. */
+/**
+ * The two columns of a record page (lead card, company, deal, search template). Use inside `<PageBody layout="flush">`.
+ * Beside the main column, the rail's start edge can be dragged; the width is shared by every record page.
+ */
 export function RecordLayout({ children, rail, railLabel }: RecordLayoutProps) {
+  const pane = usePaneWidth({ key: 'record-rail', min: 260, max: 640 });
+  const railRef = useRef<HTMLElement>(null);
   return (
-    <div className="grid min-h-full grid-cols-1 rail:grid-cols-[minmax(0,1fr)_var(--rail-w)]">
+    <div style={paneWidthStyle('--rail-user-w', pane.width)} className="grid min-h-full grid-cols-1 rail:grid-cols-[minmax(0,1fr)_min(var(--rail-user-w,var(--rail-w)),50%)]">
       <div className="flex min-w-0 flex-col gap-5 px-3 pb-6 pt-4 md:px-6 md:pb-10 md:pt-5">{children}</div>
-      <aside aria-label={railLabel} className="flex min-w-0 flex-col gap-5 border-t border-line bg-sunken px-3 py-4 md:p-5 rail:border-s rail:border-t-0">{rail}</aside>
+      <aside ref={railRef} aria-label={railLabel} className="relative flex min-w-0 flex-col gap-5 border-t border-line bg-sunken px-3 py-4 md:p-5 rail:border-s rail:border-t-0">
+        {rail}
+        <ResizeHandle pane={pane} paneRef={railRef} edge="start" className="max-rail:hidden" />
+      </aside>
     </div>
   );
 }
