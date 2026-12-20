@@ -42,6 +42,8 @@ Postgres: access policies + the gate functions (start_search_session, submit_lea
   and the agent read one thing.
 - The server's `instructions` (sent at `initialize`) explain the rules of work: what the agent may and may not do, that
   nothing is ever sent by the CRM, the search workflow and the evidence rules (`packages/mcp/src/instructions.ts`).
+- **How to search** is the `lead-search` skill of the team's plugin (`plugins/ymt-crm`): the steps of a run and one
+  file per search method. A template names its methods with a line `Methods: …` in its instructions.
 
 ### Where the code is
 
@@ -73,7 +75,7 @@ and `offset`, and say `total` and `next_offset`.
 | `finish_search_session` | write | Closes the session as finished (with a summary) or failed (with the error). |
 | `search_companies`, `get_company` | read | Companies by name/website/country/sector/client; one company with people, leads, tasks, timeline. |
 | `list_leads`, `get_lead` | read | Leads by status, stage, owner, template, company or session; one lead with drafts, people, tasks, timeline. |
-| `list_drafts`, `list_tasks`, `list_search_sessions` | read | Drafts and their status; tasks (the person's open ones by default); past sessions with skip reasons counted. |
+| `list_drafts`, `list_tasks`, `list_search_sessions` | read | Drafts and their status; tasks (the person's open ones by default); past sessions with skip reasons counted and their whole summary. |
 | `suggest_contact` | write | A decision maker with job title, the page and the quote that name them (gate `suggest_contact`), stored as *suggested*; refused for a person the company already has (answered as `already_known`) or an address on the do-not-contact list. |
 | `create_draft_message` | write | A first approach or follow-up to a confirmed contact (gate `create_draft`): pending in the approval queue. |
 | `add_note` | write | An internal note on a company's timeline, as the person (gate `add_note`). |

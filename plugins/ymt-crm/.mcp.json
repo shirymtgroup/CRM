@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "ymt-crm": {
+      "type": "http",
+      "url": "https://znjrfzrymnwkeeffapvz.supabase.co/functions/v1/mcp",
+      "oauth": { "clientId": "a34ce941-4f0f-462d-8a44-d2edb53fc0b6" }
+    }
+  }
+}

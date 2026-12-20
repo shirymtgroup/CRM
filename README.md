@@ -74,6 +74,14 @@ Step by step in `docs/OPERATIONS.md`:
 Accounts: everything is under the `shirymtgroup` GitHub account and reached from the command line only (`CLAUDE.md`).
 Secrets (database password, Google client secret) are typed by a person, never written into tracked files.
 
+## Install the team's Claude plugin
+
+The `ymt-crm` plugin (`plugins/ymt-crm`) brings the CRM connector and the team's skills into Claude.
+
+- **Claude Code:** `/plugin install ymt-crm --marketplace shirymtgroup/CRM`
+- **Claude apps (claude.ai, desktop, Cowork):** on the plugins page add the marketplace `shirymtgroup/CRM`, then add
+  `ymt-crm`.
+
 ## Where to read next
 
 - `docs/REWRITE_PLAN.md` – goals, architecture, the steps and their status
