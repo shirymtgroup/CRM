@@ -1,0 +1,8 @@
+{
+  "name": "ymt-crm",
+  "version": "0.1.0",
+  "description": "Work in the YMT CRM from Claude: the CRM connector and the lead-search method.",
+  "author": { "name": "YMT Group" },
+  "homepage": "https://github.com/shirymtgroup/CRM/tree/main/plugins/ymt-crm",
+  "repository": "https://github.com/shirymtgroup/CRM"
+}

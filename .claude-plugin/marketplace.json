@@ -1,0 +1,12 @@
+{
+  "name": "ymt",
+  "owner": { "name": "YMT Group" },
+  "metadata": { "description": "YMT's shared Claude plugins." },
+  "plugins": [
+    {
+      "name": "ymt-crm",
+      "source": "./plugins/ymt-crm",
+      "description": "Work in the YMT CRM from Claude: the CRM connector and the lead-search method."
+    }
+  ]
+}
