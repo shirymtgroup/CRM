@@ -1,6 +1,6 @@
 // Master–detail for the queues (Review, Outreach): a list of items beside the selected one, each scrolling on its
 // own, with the decision bar pinned under the detail. On a phone the list is the page and the detail replaces it.
-// On wider screens the user can drag the list's edge to widen it; each queue remembers its own width.
+// On wider screens the user can drag the list's inner edge to change its width; each queue remembers its own.
 
 import { createContext, useContext, useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
@@ -14,22 +14,30 @@ interface SplitViewProps {
   /** On a phone: a back link above the detail. */
   onBack?: () => void;
   backLabel?: string;
+  /** `rail`: a narrow list of names at the end side, so the open item takes the screen. */
+  layout?: 'list' | 'rail';
   /** Names the list's width in storage, so each queue keeps its own: "review". */
   resizeKey?: string;
   className?: string;
 }
 
-export function SplitView({ master, detail, detailOpen, onBack, backLabel, resizeKey = 'queue', className = '' }: SplitViewProps) {
-  const pane = usePaneWidth({ key: `split.${resizeKey}`, min: 240, max: 720 });
+export function SplitView({ master, detail, detailOpen, onBack, backLabel, layout = 'list', resizeKey = 'queue', className = '' }: SplitViewProps) {
+  const rail = layout === 'rail';
+  const pane = usePaneWidth({ key: `split.${resizeKey}`, min: rail ? 160 : 240, max: 720 });
   const masterRef = useRef<HTMLDivElement>(null);
+  const columns = rail
+    ? 'md:grid-cols-[minmax(0,1fr)_min(var(--master-w,200px),60%)] wide:grid-cols-[minmax(0,1fr)_min(var(--master-w,232px),60%)]'
+    : 'md:grid-cols-[min(var(--master-w,320px),60%)_minmax(0,1fr)] wide:grid-cols-[min(var(--master-w,380px),60%)_minmax(0,1fr)]';
   return (
-    <div
-      style={paneWidthStyle('--master-w', pane.width)}
-      className={`md:grid md:h-full md:min-h-0 md:grid-cols-[min(var(--master-w,320px),60%)_minmax(0,1fr)] wide:grid-cols-[min(var(--master-w,380px),60%)_minmax(0,1fr)] ${className}`}
-    >
-      <div ref={masterRef} data-pane="master" className={`relative min-h-0 border-line md:flex md:flex-col md:border-e ${detailOpen ? 'max-md:hidden' : ''}`}>
+    <div style={paneWidthStyle('--master-w', pane.width)} className={`md:grid md:h-full md:min-h-0 ${columns} ${className}`}>
+      <div
+        ref={masterRef}
+        data-pane="master"
+        className={`relative min-h-0 border-line md:flex md:flex-col ${rail ? 'md:order-2 md:border-s md:bg-sunken/40' : 'md:border-e'} ${detailOpen ? 'max-md:hidden' : ''}`}
+      >
         <div className="relative min-h-0 md:flex-1 md:overflow-auto">{master}</div>
-        <ResizeHandle pane={pane} paneRef={masterRef} edge="end" className="max-md:hidden" />
+        {/* The list's inner edge: its end beside the detail, or its start as a rail at the end side. */}
+        <ResizeHandle pane={pane} paneRef={masterRef} edge={rail ? 'start' : 'end'} className="max-md:hidden" />
       </div>
       <div data-pane="detail" className={`relative min-h-0 flex-col md:flex md:overflow-auto ${detailOpen ? 'flex' : 'max-md:hidden'}`}>
         {onBack && backLabel && (
@@ -111,9 +119,11 @@ interface QueueItemProps {
   end?: ReactNode;
   /** Not looked at yet: a bold title. */
   unread?: boolean;
+  /** One short line: the title and its `end`, for a narrow list. */
+  dense?: boolean;
 }
 
-export function QueueItem({ itemKey, title, summary, meta, end, unread = false }: QueueItemProps) {
+export function QueueItem({ itemKey, title, summary, meta, end, unread = false, dense = false }: QueueItemProps) {
   const queue = useContext(QueueContext);
   if (!queue) throw new Error('QueueItem must be used inside QueueList');
   const selected = queue.selectedKey === itemKey;
@@ -134,11 +144,11 @@ export function QueueItem({ itemKey, title, summary, meta, end, unread = false }
       tabIndex={-1}
       data-key={itemKey}
       onClick={() => queue.onSelect(itemKey)}
-      className={`relative cursor-pointer border-b border-line px-4 py-3 transition-colors transition-ui ${selected ? 'bg-selected' : 'hover:bg-sunken'}`}
+      className={`relative cursor-pointer border-line transition-colors transition-ui ${dense ? 'px-3 py-2' : 'border-b px-4 py-3'} ${selected ? 'bg-selected' : 'hover:bg-sunken'}`}
     >
       {selected && <span aria-hidden="true" className="absolute inset-y-0 start-0 w-0.5 bg-primary" />}
       <div className="flex items-center gap-2">
-        <span className={`min-w-0 flex-1 truncate text-base text-fg ${unread ? 'font-bold' : 'font-semibold'}`}>{title}</span>
+        <span dir={dense ? 'auto' : undefined} className={`min-w-0 flex-1 truncate text-fg ${dense ? 'align-parent ' : ''}${dense ? 'text-sm' : 'text-base'} ${unread ? 'font-bold' : dense ? 'font-medium' : 'font-semibold'}`}>{title}</span>
         {end && <span className="flex shrink-0 items-center gap-1.5 text-xs text-subtle">{end}</span>}
       </div>
       {summary && <p dir="auto" className="align-parent mt-[3px] line-clamp-2 text-sm text-muted">{summary}</p>}

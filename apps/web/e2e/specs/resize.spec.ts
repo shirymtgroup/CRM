@@ -1,5 +1,5 @@
-// Resizable panes: drag the edge between the review queue and the open lead, in Hebrew (right to left) and English,
-// and the width stays after a reload; the record rail of a company page resizes from its start edge.
+// Resizable panes: drag the edge between the review queue (a rail at the end side) and the open lead, in Hebrew
+// (right to left) and English, and the width stays after a reload; the record rail of a company page resizes from its start edge.
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures.ts';
 import { IDS } from '../fake/seed.ts';
@@ -27,8 +27,8 @@ test.describe('in Hebrew', () => {
     await page.goto('/review');
     await expect(page.getByRole('listbox')).toBeVisible();
     const before = await width(master(page));
-    // The queue is on the right: its edge moves left to widen it.
-    await drag(page, master(page).getByRole('separator'), -120);
+    // The queue is on the left: its edge moves right to widen it.
+    await drag(page, master(page).getByRole('separator'), 120);
     expect(await width(master(page))).toBeCloseTo(before + 120, -1);
     await page.reload();
     await expect(page.getByRole('listbox')).toBeVisible();
@@ -38,15 +38,15 @@ test.describe('in Hebrew', () => {
   });
 });
 
-test('in English the queue edge moves right to widen it, and the arrow keys move it', async ({ page }) => {
+test('in English the queue edge moves left to widen it, and the arrow keys move it', async ({ page }) => {
   await page.goto('/review');
   await expect(page.getByRole('listbox')).toBeVisible();
   const before = await width(master(page));
   const handle = master(page).getByRole('separator');
-  await drag(page, handle, 100);
+  await drag(page, handle, -100);
   expect(await width(master(page))).toBeCloseTo(before + 100, -1);
   await handle.focus();
-  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowRight');
   expect(await width(master(page))).toBeCloseTo(before + 84, -1);
 });
 
