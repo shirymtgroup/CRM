@@ -1,0 +1,222 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (20.12.2026). Five options for the sign-in brand panel, replacing the green field with dew drops.
+     Aim: professional, global, an advisory firm. Switch with ?v=1..5 or the bar at the bottom. -->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YMT · מסך כניסה · חמש אפשרויות (אב-טיפוס)</title>
+<style>
+@font-face{font-family:"Heebo Variable";src:url(assets/fonts/heebo-hebrew-wght-normal.woff2) format("woff2");font-weight:100 900;unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Heebo Variable";src:url(assets/fonts/heebo-latin-wght-normal.woff2) format("woff2");font-weight:100 900;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--canvas:#F3F5F8;--surface:#fff;--line:#E4E8EE;--line-strong:#CDD4DE;--fg:#0F1B2D;--muted:#45556B;--subtle:#5F6E84;--primary:#0B5CAD;
+--navy:#0F1B2D;--navy2:#0A2E5C;--blue:#0E8FE0;--teal:#17988C;--teal2:#2FC0AF;
+--e2:0 4px 12px -2px rgb(15 27 45/.10),0 0 0 1px rgb(15 27 45/.04);--e3:0 20px 48px -12px rgb(15 27 45/.25),0 0 0 1px rgb(15 27 45/.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--fg);font:14px/20px "Heebo Variable",Heebo,system-ui,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{display:grid;min-height:100dvh;grid-template-columns:1.1fr 1fr}
+@media (max-width:1023px){main{grid-template-columns:1fr}.hero{min-height:220px}.card-flow{display:none}}
+
+/* Brand panel */
+.hero{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:48px;isolation:isolate}
+.hero .bg{position:absolute;inset:0;z-index:-1;width:100%;height:100%}
+.logo{height:46px;width:auto;max-width:100%;display:block}
+.logo.white{display:none}
+.hero h2{font-size:30px;line-height:38px;font-weight:700;margin:0 0 18px;letter-spacing:-.01em}
+.kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;margin-bottom:12px;direction:ltr;text-align:right}
+.card-flow{max-width:440px;border-radius:16px;padding:26px}
+.card-flow ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.card-flow li{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:500}
+.card-flow .ic{width:34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;flex:none}
+.card-flow svg{width:17px;height:17px}
+.foot{font-size:12px;letter-spacing:.04em;direction:ltr;text-align:right}
+
+/* Form side (same for all) */
+.side{position:relative;display:flex;align-items:center;justify-content:center;padding:32px;overflow:hidden}
+.form{position:relative;width:100%;max-width:380px;background:var(--surface);border-radius:16px;box-shadow:var(--e3);padding:32px}
+.form .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:32px}
+.form h1{font-size:24px;line-height:30px;margin:0}
+.form p{margin:4px 0 0;font-size:13px;color:var(--subtle)}
+.lang{min-height:40px;border-radius:6px;border:1px solid var(--line-strong);background:none;padding:0 12px;font:600 12px/1 inherit;color:var(--muted)}
+.google{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;border:0;border-radius:8px;background:var(--primary);color:#fff;font:600 15px/1 inherit;cursor:pointer}
+.note{font-size:13px;color:var(--subtle);margin-top:16px}
+.lock{display:flex;gap:8px;font-size:13px;color:var(--subtle);margin-top:16px}
+
+/* ===== 1 · Deep navy + wireframe globe ===== */
+[data-v="1"] .hero{background:radial-gradient(120% 90% at 85% 0%,#14396B 0%,#0B2347 45%,#081830 100%);color:#fff}
+[data-v="1"] .logo.navy{display:none}[data-v="1"] .logo.white{display:block}
+[data-v="1"] .kicker{color:#7FD3F7}
+[data-v="1"] .card-flow{background:rgb(255 255 255/.06);border:1px solid rgb(255 255 255/.12);backdrop-filter:blur(8px)}
+[data-v="1"] .card-flow li{color:#DCE7F5}
+[data-v="1"] .card-flow .ic{background:rgb(47 192 175/.16);color:var(--teal2)}
+[data-v="1"] .foot{color:#8EA3C0}
+
+/* ===== 2 · Light, meridian arcs ===== */
+[data-v="2"] .hero{background:linear-gradient(160deg,#FFFFFF 0%,#F2F6FB 55%,#E6EEF7 100%);color:var(--navy);border-inline-end:1px solid var(--line)}
+[data-v="2"] .kicker{color:var(--teal)}
+[data-v="2"] .card-flow{background:#fff;box-shadow:var(--e2)}
+[data-v="2"] .card-flow li{color:#1C3557}
+[data-v="2"] .card-flow .ic{background:#E7F3F8;color:var(--blue)}
+[data-v="2"] .foot{color:var(--subtle)}
+
+/* ===== 3 · Global network ===== */
+[data-v="3"] .hero{background:linear-gradient(150deg,#0A2E5C 0%,#0B3F7A 55%,#0D5C99 100%);color:#fff}
+[data-v="3"] .logo.navy{display:none}[data-v="3"] .logo.white{display:block}
+[data-v="3"] .kicker{color:#9BE3F9}
+[data-v="3"] .card-flow{background:rgb(8 24 48/.45);border:1px solid rgb(255 255 255/.14);backdrop-filter:blur(10px)}
+[data-v="3"] .card-flow li{color:#E4EEF9}
+[data-v="3"] .card-flow .ic{background:rgb(255 255 255/.1);color:#fff}
+[data-v="3"] .foot{color:#A9C1DE}
+
+/* ===== 4 · The brand arc ===== */
+[data-v="4"] .hero{background:#0E1726;color:#fff}
+[data-v="4"] .logo.navy{display:none}[data-v="4"] .logo.white{display:block}
+[data-v="4"] .kicker{color:var(--teal2)}
+[data-v="4"] .card-flow{background:transparent;padding:0}
+[data-v="4"] .card-flow li{color:#C9D5E6}
+[data-v="4"] .card-flow .ic{background:transparent;border:1px solid rgb(255 255 255/.22);color:#fff}
+[data-v="4"] .foot{color:#7E8CA3}
+
+/* ===== 5 · Editorial ===== */
+[data-v="5"] .hero{background:#FBFAF7;color:var(--navy);border-inline-end:1px solid #E7E3DA}
+[data-v="5"] .hero h2{font-size:38px;line-height:46px;font-weight:800;max-width:460px}
+[data-v="5"] .kicker{color:var(--navy);border-top:2px solid var(--navy);padding-top:12px;display:inline-block}
+[data-v="5"] .card-flow{background:transparent;padding:0;border-radius:0}
+[data-v="5"] .card-flow ol{gap:0}
+[data-v="5"] .card-flow li{border-top:1px solid #E1DCD1;padding:12px 0;color:#25334A}
+[data-v="5"] .card-flow li:last-child{border-bottom:1px solid #E1DCD1}
+[data-v="5"] .card-flow .ic{background:var(--navy);color:#fff;width:28px;height:28px}
+[data-v="5"] .card-flow svg{width:14px;height:14px}
+[data-v="5"] .foot{color:#6B6458}
+
+.bg-v{display:none}
+[data-v="1"] .bg-1,[data-v="2"] .bg-2,[data-v="3"] .bg-3,[data-v="4"] .bg-4,[data-v="5"] .bg-5{display:block}
+
+/* Switch bar */
+.switch{position:fixed;opacity:.97;inset-inline:0;bottom:0;z-index:50;background:rgb(15 27 45/.94);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;backdrop-filter:blur(8px)}
+.switch b{margin-inline-end:6px}
+.switch button{border:1px solid rgb(255 255 255/.25);background:transparent;color:#fff;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer}
+.switch button[aria-pressed="true"]{background:#fff;color:var(--navy);border-color:#fff;font-weight:600}
+.switch .desc{flex-basis:100%;color:#B9C6D8;font-size:12px}
+</style>
+</head>
+<body data-v="1">
+<main>
+  <section class="hero" aria-label="YMT">
+    <!-- 1 · wireframe globe on deep navy -->
+    <svg class="bg bg-v bg-1" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><radialGradient id="g1" cx=".5" cy=".5" r=".5"><stop offset=".6" stop-color="#2FC0AF" stop-opacity="0"/><stop offset="1" stop-color="#22B4F0" stop-opacity=".18"/></radialGradient></defs>
+      <g transform="translate(560 640)" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1.2">
+        <circle r="420" fill="url(#g1)"/>
+        <ellipse rx="420" ry="140"/><ellipse rx="420" ry="280"/><ellipse rx="140" ry="420"/><ellipse rx="280" ry="420"/><line x1="0" y1="-420" x2="0" y2="420"/><line x1="-420" y1="0" x2="420" y2="0"/>
+        <ellipse rx="395" ry="60" transform="translate(0 -210)"/><ellipse rx="395" ry="60" transform="translate(0 210)" />
+      </g>
+      <g fill="#2FC0AF"><circle cx="452" cy="455" r="5"/><circle cx="700" cy="560" r="4"/><circle cx="600" cy="365" r="3.5" fill-opacity=".8"/></g>
+      <path d="M452 455 Q 560 330 700 560" fill="none" stroke="#2FC0AF" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="3 6"/>
+    </svg>
+    <!-- 2 · meridian arcs on light -->
+    <svg class="bg bg-v bg-2" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#16223A"/><stop offset=".25" stop-color="#0E8FE0"/><stop offset="1" stop-color="#17988C"/></linearGradient></defs>
+      <g fill="none" stroke="#0A2E5C" stroke-opacity=".11" stroke-width="1.5">
+        <path d="M-50 900 A 520 520 0 0 1 990 900"/><path d="M30 900 A 440 440 0 0 1 910 900"/><path d="M110 900 A 360 360 0 0 1 830 900"/><path d="M190 900 A 280 280 0 0 1 750 900"/>
+      </g>
+      <path d="M-130 900 A 600 600 0 0 1 1070 900" fill="none" stroke="url(#g2)" stroke-width="3" stroke-opacity=".85"/>
+      <circle cx="1070" cy="900" r="10" fill="#17988C"/>
+      <g fill="#0A2E5C" fill-opacity=".09">
+        <!-- a soft dot field -->
+        <pattern id="p2" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4"/></pattern>
+      </g>
+      <rect x="420" y="0" width="380" height="380" fill="url(#p2)" fill-opacity=".09" style="mask:linear-gradient(#000,transparent)"/>
+    </svg>
+    <!-- 3 · network of great-circle routes -->
+    <svg class="bg bg-v bg-3" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <pattern id="p3" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#fff" fill-opacity=".09"/></pattern>
+        <linearGradient id="g3" x1="0" x2="1"><stop offset="0" stop-color="#5DD3FA" stop-opacity=".2"/><stop offset="1" stop-color="#2FC0AF" stop-opacity=".9"/></linearGradient>
+      </defs>
+      <rect width="800" height="900" fill="url(#p3)"/>
+      <g fill="none" stroke="url(#g3)" stroke-width="1.6">
+        <path d="M120 560 Q 300 330 520 470"/><path d="M520 470 Q 610 300 700 380"/><path d="M120 560 Q 380 700 640 640"/><path d="M520 470 Q 560 560 640 640"/><path d="M300 380 Q 420 300 520 470"/><path d="M300 380 Q 180 420 120 560"/>
+      </g>
+      <g fill="#2FC0AF"><circle cx="120" cy="560" r="5"/><circle cx="520" cy="470" r="7"/><circle cx="700" cy="380" r="4.5"/><circle cx="640" cy="640" r="5"/><circle cx="300" cy="380" r="4"/></g>
+      <g fill="none" stroke="#2FC0AF" stroke-opacity=".35"><circle cx="520" cy="470" r="16"/><circle cx="520" cy="470" r="28" stroke-opacity=".15"/></g>
+    </svg>
+    <!-- 4 · the brand arc, large and cropped -->
+    <svg class="bg bg-v bg-4" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="740" y2="0"><stop offset="0" stop-color="#1E3A66"/><stop offset=".25" stop-color="#0E8FE0"/><stop offset="1" stop-color="#2FC0AF"/></linearGradient>
+        <radialGradient id="glow4" cx=".8" cy=".75" r=".55"><stop offset="0" stop-color="#17988C" stop-opacity=".28"/><stop offset="1" stop-color="#17988C" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="800" height="900" fill="url(#glow4)"/>
+      <path d="M-20 880 A 110 85 0 0 1 200 880 A 270 245 0 0 1 740 880" fill="none" stroke="url(#g4)" stroke-width="30" stroke-linecap="round"/>
+      <circle cx="740" cy="880" r="40" fill="#2FC0AF"/>
+    </svg>
+    <!-- 5 · editorial: fine meridian globe, ruled lines -->
+    <svg class="bg bg-v bg-5" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g transform="translate(150 720)" fill="none" stroke="#0F1B2D" stroke-opacity=".16" stroke-width="1">
+        <circle r="190"/><ellipse rx="190" ry="64"/><ellipse rx="190" ry="128"/><ellipse rx="64" ry="190"/><ellipse rx="128" ry="190"/><line x1="0" y1="-190" x2="0" y2="190"/><line x1="-190" y1="0" x2="190" y2="0"/>
+      </g>
+      <circle cx="90" cy="680" r="5" fill="#17988C"/>
+    </svg>
+
+    <div>
+      <img class="logo navy" src="assets/ymt-logo.png" alt="YMT Group">
+      <img class="logo white" src="assets/ymt-logo-white.png" alt="YMT Group">
+    </div>
+
+    <div>
+      <div class="kicker">Markets · Suppliers · Advisory</div>
+      <h2>מהליד הראשון ועד העסקה – במקום אחד</h2>
+      <div class="card-flow">
+        <ol>
+          <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>סוכנים מוצאים חברות עם יוזמה עכשיו</li>
+          <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>אתם מאשרים, ה-AI כותב את ההודעה</li>
+          <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg></span>פגישה, מעקב וסגירת עסקה</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="foot">YMT Group · Internal system</div>
+  </section>
+
+  <div class="side">
+    <div class="form">
+      <div class="top">
+        <div><h1>ברוכים הבאים</h1><p>כניסה לשווקים · ספקים · ייעוץ</p></div>
+        <button class="lang" type="button">English</button>
+      </div>
+      <button class="google" type="button">כניסה עם Google</button>
+      <div class="note">רק כתובות דוא"ל שברשימת YMT יכולות להיכנס.</div>
+      <div class="lock">🔒 <span>מערכת פנימית ומסווגת של YMT Group. הגישה מתועדת.</span></div>
+    </div>
+  </div>
+</main>
+
+<nav class="switch" aria-label="אפשרויות">
+  <b>אב-טיפוס · מסך כניסה</b>
+  <button data-set="1">1 · כחול לילה וגלובוס</button>
+  <button data-set="2">2 · בהיר וקשתות</button>
+  <button data-set="3">3 · רשת עולמית</button>
+  <button data-set="4">4 · קשת המותג</button>
+  <button data-set="5">5 · עריכתי</button>
+  <div class="desc" id="desc"></div>
+</nav>
+
+<script>
+const DESC = {
+  1: 'כחול לילה עמוק עם רשת גלובוס דקה וקו נתיב טורקיז. הכי "משרד ייעוץ בינלאומי", קלאסי ובטוח.',
+  2: 'בהיר ונקי: לבן-אפור כחלחל עם קשתות דקות שממשיכות את הקשת שבלוגו. אוורירי ושקט, הלוגו הכהה בולט.',
+  3: 'כחול המותג עם מרקם נקודות ונתיבים בין נקודות על הגלובוס. משדר קשרים ושווקים בכמה מדינות.',
+  4: 'כמעט שחור, וקשת המותג ענקית וחתוכה בצבעי הלוגו. מינימלי, נועז, הכי מזוהה עם הלוגו החדש.',
+  5: 'סגנון עריכתי: רקע נייר, כותרת גדולה, קווים דקים וגלובוס עדין. מרגיש כמו דוח של משרד ייעוץ.'
+};
+function set(v){
+  document.body.dataset.v = v;
+  document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === String(v))));
+  document.getElementById('desc').textContent = DESC[v];
+  try { history.replaceState(null, '', '?v=' + v); } catch (error) { /* opened as a local file */ }
+}
+document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => set(b.dataset.set)));
+set(new URLSearchParams(location.search).get('v') || '1');
+</script>
+</body>
+</html>

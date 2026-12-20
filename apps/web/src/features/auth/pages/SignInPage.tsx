@@ -18,17 +18,17 @@ export function SignInPage() {
   return (
     <main className="grid min-h-dvh bg-canvas lg:grid-cols-[1.1fr_1fr]">
       <section aria-label={t('auth.brandPanel')} className="brand-hero relative flex flex-col justify-between overflow-hidden p-6 pt-[max(1.5rem,env(safe-area-inset-top))] lg:p-12">
-        <img src="/brand/ymt-mark.svg" alt="" aria-hidden="true" className="login-mark pointer-events-none absolute start-1/2 top-[42%] w-[85%] max-w-[760px] -translate-x-1/2 -translate-y-1/2 rtl:translate-x-1/2 opacity-30 lg:opacity-40" />
-        <div className="relative flex items-center gap-3">
-          <img src="/brand/ymt-mark.svg" alt="" className="h-12 w-auto drop-shadow-sm lg:h-14" />
-          <span className="text-3xl font-black tracking-tight text-[#0B1B33] lg:text-4xl">YMT</span>
+        {/* The full YMT Group logo, white version for the blue panel (Drive: YMT GROUP / לוגו, YMT_Group_Logo_Dark_transparent.png). */}
+        <div className="relative flex items-center">
+          <img src="/brand/ymt-logo-white.png" alt="YMT Group" className="h-7 w-auto max-w-full sm:h-9 lg:h-12" />
         </div>
-        <div className="relative mt-8 hidden max-w-md rounded-[16px] bg-white/75 p-6 shadow-e2 backdrop-blur-md lg:block">
-          <p className="text-2xl font-bold leading-snug text-[#0B1B33]">{t('auth.heroTitle')}</p>
-          <ol className="mt-5 space-y-3">
+        <div className="relative mt-8 hidden max-w-md lg:block">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#9BE3F9]">{t('auth.kicker')}</p>
+          <p className="mb-5 text-[30px] font-bold leading-[38px] text-white">{t('auth.heroTitle')}</p>
+          <ol className="space-y-3 rounded-[16px] border border-white/15 bg-[#081830]/45 p-6 backdrop-blur-md">
             {FLOW.map(([key, Icon], index) => (
-              <li key={key} className="animate-rise flex items-center gap-3 text-[15px] font-medium text-[#1C3557]" style={{ animationDelay: `${120 * (index + 1)}ms` }}>
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-blue text-white"><Icon aria-hidden="true" size={18} /></span>
+              <li key={key} className="animate-rise flex items-center gap-3 text-[15px] font-medium text-[#E4EEF9]" style={{ animationDelay: `${120 * (index + 1)}ms` }}>
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white"><Icon aria-hidden="true" size={18} /></span>
                 {t(`auth.hero.${key}`)}
               </li>
             ))}

@@ -25,6 +25,7 @@ export const en = {
 
   'auth.welcome': 'Welcome',
   'auth.brandPanel': 'YMT',
+  'auth.kicker': 'Markets · Suppliers · Advisory',
   'auth.heroTitle': 'From the first lead to the closed deal – in one place',
   'auth.hero.find': 'Agents find companies with a live initiative',
   'auth.hero.approve': 'You approve, the AI writes the message',

@@ -70,7 +70,8 @@ export function AppFrame({ account, children }: AppFrameProps) {
       {/* The content sheet. `relative`: a SidePanel opens over its end edge. */}
       <div className="relative flex min-h-dvh min-w-0 flex-col bg-surface pb-[calc(58px+env(safe-area-inset-bottom))] md:m-2 md:ms-0 md:min-h-0 md:overflow-hidden md:rounded-panel md:border md:border-line md:pb-0 md:shadow-e1">
         <header className="no-print sticky top-0 z-30 flex min-h-[52px] shrink-0 flex-wrap items-center gap-x-2 border-b border-line bg-surface/90 px-3 backdrop-blur md:static md:min-h-[var(--head-h)] md:gap-x-3 md:bg-transparent md:px-5 md:backdrop-blur-none">
-          <img src="/brand/ymt-mark.svg" alt="" className="h-[21px] w-[30px] shrink-0 md:hidden" />
+          <img src="/brand/ymt-mark.svg" alt="" className="brand-mark-light h-[13px] w-[34px] shrink-0 md:hidden" />
+          <img src="/brand/ymt-mark-dark.svg" alt="" className="brand-mark-dark h-[13px] w-[34px] shrink-0 md:hidden" />
           <div ref={setTitleSlot} className="min-w-0 flex-1" />
           <button type="button" onClick={openPalette} aria-label={t('palette.title')} className="-me-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted md:hidden">
             <Search aria-hidden="true" size={19} />

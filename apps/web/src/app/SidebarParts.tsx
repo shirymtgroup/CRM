@@ -13,7 +13,8 @@ export function Brand({ rail }: { rail: boolean }) {
   const { t } = useI18n();
   return (
     <div className={`flex items-center gap-2.5 px-2 pb-3 pt-1 ${rail ? 'max-wide:justify-center max-wide:px-0' : ''}`}>
-      <img src="/brand/ymt-mark.svg" alt="" className="h-6 w-[34px] shrink-0" />
+      <img src="/brand/ymt-mark.svg" alt="" className="brand-mark-light h-[14px] w-9 shrink-0" />
+      <img src="/brand/ymt-mark-dark.svg" alt="" className="brand-mark-dark h-[14px] w-9 shrink-0" />
       <div className={rail ? 'max-wide:hidden' : ''}>
         <div className="tight text-md font-bold leading-5 text-fg">YMT Group</div>
         <div className="text-2xs leading-[14px] text-subtle">{t('app.tagline')}</div>

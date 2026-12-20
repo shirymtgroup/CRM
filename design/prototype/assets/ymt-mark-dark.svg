@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="48 85 1108 432" role="img" aria-label="YMT Group">
+  <!-- YMT Group symbol (20.12.2026): a small arc and a large arc ending in a dot. Vector redraw of the white version (YMT_Group_Logo_Dark_transparent.png); for dark backgrounds. -->
+  <defs>
+    <linearGradient id="ymt-arc" gradientUnits="userSpaceOnUse" x1="295" y1="0" x2="1074" y2="0">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="0.173" stop-color="#2A9EED"/><stop offset="1" stop-color="#2FC0AF"/>
+    </linearGradient>
+  </defs>
+  <path d="M84 437 A137.5 103 0 0 1 359 437 A357 316.5 0 0 1 1073 437" fill="none" stroke="url(#ymt-arc)" stroke-width="54" stroke-linecap="round"/>
+  <circle cx="1074" cy="437" r="72" fill="#2FC0AF"/>
+</svg>

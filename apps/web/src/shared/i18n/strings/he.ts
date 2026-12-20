@@ -27,6 +27,7 @@ export const he: Record<StringKey, string> = {
 
   'auth.welcome': 'ברוכים הבאים',
   'auth.brandPanel': 'YMT',
+  'auth.kicker': 'Markets · Suppliers · Advisory',
   'auth.heroTitle': 'מהליד הראשון ועד העסקה – במקום אחד',
   'auth.hero.find': 'סוכנים מוצאים חברות עם יוזמה עכשיו',
   'auth.hero.approve': 'אתם מאשרים, ה-AI כותב את ההודעה',
