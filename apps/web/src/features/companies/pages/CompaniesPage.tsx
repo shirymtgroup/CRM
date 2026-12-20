@@ -197,7 +197,7 @@ export function CompaniesPage() {
       </FilterBar>
       {total >= COMPANY_LIST_LIMIT && <div className="px-3 pt-3 md:px-5"><Notice tone="signal" className="mb-0">{t('companies.limitReached', { limit: COMPANY_LIST_LIMIT })}</Notice></div>}
       <div className="flex min-h-0 flex-1">
-        <div role="region" aria-label={t('companies.board.label')} className="min-h-0 min-w-0 flex-1 overflow-auto px-3 pb-28 pt-4 md:px-5">
+        <div role="region" aria-label={t('companies.board.label')} className="relative min-h-0 min-w-0 flex-1 overflow-auto px-3 pb-28 pt-4 md:px-5">
           {body}
         </div>
         {openRow && (

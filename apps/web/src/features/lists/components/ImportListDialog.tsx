@@ -108,7 +108,7 @@ function DialogBody({ list, onClose, onDone }: Omit<ImportListDialogProps, 'open
         </Notice>
       )}
       {good.length > 0 && (
-        <div className="overflow-x-auto rounded-card border border-line">
+        <div className="relative overflow-x-auto rounded-card border border-line">
           <table className="w-full text-start text-sm">
             <caption className="sr-only">{t('lists.import.preview')}</caption>
             <thead className="bg-sunken text-xs text-muted">

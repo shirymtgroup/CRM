@@ -72,7 +72,7 @@ function CompanyPicker({ id, value, onChange }: { id: string; value: CompanyChoi
       {term.length >= 2 && found.data !== undefined && (found.data.length === 0
         ? <p className="text-xs text-subtle">{t('meetings.form.noCompany')}</p>
         : (
-          <ul aria-label={t('meetings.form.companyResults')} className="max-h-40 divide-y divide-line overflow-auto rounded-control border border-line">
+          <ul aria-label={t('meetings.form.companyResults')} className="relative max-h-40 divide-y divide-line overflow-auto rounded-control border border-line">
             {found.data.map((company) => (
               <li key={company.id}>
                 <button type="button" className="w-full px-2.5 py-1.5 text-start text-sm hover:bg-sunken" onClick={() => onChange(company)}><bdi>{company.name}</bdi></button>
@@ -97,7 +97,7 @@ function Attendees({ formId, companyId, contactIds, personIds, onContacts, onPeo
   const { t } = useI18n();
   const contacts = useQuery({ ...companyContactsQuery(companyId ?? 0), enabled: companyId !== null });
   const people = useQuery(peopleQuery());
-  const box = 'flex max-h-44 flex-col gap-1 overflow-auto rounded-control border border-line p-2';
+  const box = 'relative flex max-h-44 flex-col gap-1 overflow-auto rounded-control border border-line p-2';
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <fieldset className="min-w-0">

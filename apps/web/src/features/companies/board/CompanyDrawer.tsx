@@ -83,7 +83,7 @@ export function CompanyDrawer({ row, people, mandates, onEdit, onClose, onStep, 
         <IconButton icon={X} label={t('common.close')} onClick={onClose} />
       </header>
 
-      <div className="min-h-0 flex-1 overflow-auto px-4 pb-24 pt-1">
+      <div className="relative min-h-0 flex-1 overflow-auto px-4 pb-24 pt-1">
         <DrawerSection title={t('companies.drawer.section.status')}>
           <div className="grid grid-cols-2 gap-x-2.5 gap-y-2">
             <Slot label={t('companies.board.column.status')} fill={statusSwatch(row.board_status).fill}><StatusCell row={row} onEdit={onEdit} /></Slot>
