@@ -12,7 +12,8 @@ the regulator's search pages once a company is found.
 **The signal:** a registration, licence or application dated after `published_after` that names the company or its
 local entity.
 
-**Traps:** a registration held by a local importer (the importer is the client's distributor, not the client: check
+**Traps:** a holder or announcer that is the company's own local investor or exclusive distributor (the market route
+is taken: skip as `not_a_match` unless the company itself states a further need there); a registration held by a local importer (the importer is the client's distributor, not the client: check
 who the holder is); an old registration renewed with no new move; registries that cannot be quoted from a stable
 page (use `unverifiable_source` when no citable page exists).
 

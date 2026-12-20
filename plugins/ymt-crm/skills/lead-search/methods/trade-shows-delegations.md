@@ -13,6 +13,9 @@ target market's embassy or economic mission news.
 `published_after`. An exhibitor list alone is unconfirmed: use it to find the company, then look for the
 confirmation.
 
+**Unconfirmed:** an exhibitor with no confirmation found is **unfinished**, not skipped: list it in the summary for
+the next run.
+
 **Traps:** a past edition of the show; a list naming a distributor or agent rather than the Israeli company; an
 industry-level delegation that does not name the company.
 
