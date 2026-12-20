@@ -42,6 +42,8 @@ Postgres: access policies + the gate functions (start_search_session, submit_lea
   and the agent read one thing.
 - The server's `instructions` (sent at `initialize`) explain the rules of work: what the agent may and may not do, that
   nothing is ever sent by the CRM, the search workflow and the evidence rules (`packages/mcp/src/instructions.ts`).
+- **How to search** is the `lead-search` skill of the team's plugin (`plugins/ymt-crm`): the steps of a run and one
+  file per search method. A template names its methods with a line `Methods: …` in its instructions.
 
 ### Where the code is
 
