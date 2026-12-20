@@ -61,4 +61,11 @@ describe('reading the CRM', () => {
     const { value } = await call(db, 'list_search_sessions', { search_template_id: 4, status: 'finished', mine: true });
     expect(value.rows[0]).toEqual({ id: 31, status: 'finished', template: 'JP1', leads_created: 9, summary: 'ok', skip_reasons: { stale: 2, excluded: 1 } });
   });
+
+  it('gives a session\'s whole summary, which the next run learns from', async () => {
+    const summary = 'Worked: … '.repeat(450);
+    const db = new FakeDb().table('search_sessions', ok([{ id: 32, status: 'finished', cards_created: 0, summary, template: null, skipped: [] }], 1));
+    const { value } = await call(db, 'list_search_sessions');
+    expect(value.rows[0].summary).toBe(summary);
+  });
 });

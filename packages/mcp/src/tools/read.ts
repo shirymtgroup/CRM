@@ -190,7 +190,7 @@ interface SessionListRow {
 export const listSearchSessions = defineTool<Paging & { search_template_id?: number; status?: string; mine?: boolean }>({
   name: 'list_search_sessions',
   title: 'List search sessions',
-  description: 'Past and open search sessions with their counts and skip reasons, newest first.',
+  description: 'Past and open search sessions with their counts, skip reasons and whole summary (what worked, dead ends, unfinished companies), newest first.',
   readOnly: true,
   inputSchema: object({
     search_template_id: id('Only sessions of this template.'),
@@ -206,7 +206,7 @@ export const listSearchSessions = defineTool<Paging & { search_template_id?: num
     if (args.mine) query = query.eq('requested_by', caller.userId);
     const result = await page<SessionListRow>(query.order('created_at', { ascending: false }).range(...bounds(args)));
     return paged(result.rows.map(({ skipped, template, cards_created, summary, ...session }) => ({
-      ...session, template: template?.code ?? null, leads_created: cards_created, summary: cut(summary, 400),
+      ...session, template: template?.code ?? null, leads_created: cards_created, summary,
       skip_reasons: skipped.reduce<Record<string, number>>((counts, entry) => ({ ...counts, [entry.reason]: (counts[entry.reason] ?? 0) + 1 }), {}),
     })), result.total, args);
   },
