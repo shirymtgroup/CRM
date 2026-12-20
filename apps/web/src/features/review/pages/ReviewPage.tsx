@@ -169,6 +169,7 @@ export function ReviewPage() {
     return (
       <SplitView
         className="min-h-0 flex-1"
+        resizeKey="review"
         detailOpen={detailOpen}
         onBack={() => setDetailOpen(false)}
         backLabel={t('review.back', { index: position, total: visible.length })}

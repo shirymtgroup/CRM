@@ -213,6 +213,7 @@ export function OutreachPage() {
     return (
       <SplitView
         className="min-h-0 flex-1"
+        resizeKey="outreach"
         detailOpen={detailOpen}
         onBack={() => setDetailOpen(false)}
         backLabel={t('outreach.back', { index: position, total: keys.length })}

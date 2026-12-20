@@ -1,8 +1,10 @@
 // Master–detail for the queues (Review, Outreach): a list of items beside the selected one, each scrolling on its
 // own, with the decision bar pinned under the detail. On a phone the list is the page and the detail replaces it.
+// On wider screens the user can drag the list's edge to widen it; each queue remembers its own width.
 
 import { createContext, useContext, useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
+import { ResizeHandle, paneWidthStyle, usePaneWidth } from './Resizer.tsx';
 
 interface SplitViewProps {
   master: ReactNode;
@@ -12,13 +14,23 @@ interface SplitViewProps {
   /** On a phone: a back link above the detail. */
   onBack?: () => void;
   backLabel?: string;
+  /** Names the list's width in storage, so each queue keeps its own: "review". */
+  resizeKey?: string;
   className?: string;
 }
 
-export function SplitView({ master, detail, detailOpen, onBack, backLabel, className = '' }: SplitViewProps) {
+export function SplitView({ master, detail, detailOpen, onBack, backLabel, resizeKey = 'queue', className = '' }: SplitViewProps) {
+  const pane = usePaneWidth({ key: `split.${resizeKey}`, min: 240, max: 720 });
+  const masterRef = useRef<HTMLDivElement>(null);
   return (
-    <div className={`md:grid md:h-full md:min-h-0 md:grid-cols-[320px_minmax(0,1fr)] wide:grid-cols-[380px_minmax(0,1fr)] ${className}`}>
-      <div data-pane="master" className={`min-h-0 border-line relative md:overflow-auto md:border-e ${detailOpen ? 'max-md:hidden' : ''}`}>{master}</div>
+    <div
+      style={paneWidthStyle('--master-w', pane.width)}
+      className={`md:grid md:h-full md:min-h-0 md:grid-cols-[min(var(--master-w,320px),60%)_minmax(0,1fr)] wide:grid-cols-[min(var(--master-w,380px),60%)_minmax(0,1fr)] ${className}`}
+    >
+      <div ref={masterRef} data-pane="master" className={`relative min-h-0 border-line md:flex md:flex-col md:border-e ${detailOpen ? 'max-md:hidden' : ''}`}>
+        <div className="relative min-h-0 md:flex-1 md:overflow-auto">{master}</div>
+        <ResizeHandle pane={pane} paneRef={masterRef} edge="end" className="max-md:hidden" />
+      </div>
       <div data-pane="detail" className={`relative min-h-0 flex-col md:flex md:overflow-auto ${detailOpen ? 'flex' : 'max-md:hidden'}`}>
         {onBack && backLabel && (
           <button type="button" onClick={onBack} className="mx-3 mt-2 inline-flex h-10 items-center gap-1 self-start text-sm font-medium text-link md:hidden">

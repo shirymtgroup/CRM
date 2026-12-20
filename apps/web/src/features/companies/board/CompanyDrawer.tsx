@@ -7,7 +7,9 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { Link } from 'react-router-dom';
 import { Check, ChevronDown, ChevronUp, Mail, Phone, X } from 'lucide-react';
 import { localDay, shortDay, useI18n } from '@/shared/i18n/index.ts';
-import { Avatar, Badge, Button, ExternalLink, IconButton, TextInput, Textarea, useToast } from '@/shared/ui/index.ts';
+import {
+  Avatar, Badge, Button, ExternalLink, IconButton, ResizeHandle, TextInput, Textarea, paneWidthStyle, usePaneWidth, useToast,
+} from '@/shared/ui/index.ts';
 import { COMPANY_LIMITS } from '../components/NewCompanyDialog.tsx';
 import type { CompanyListRow, MandateOption } from '../types.ts';
 import { DateField, MandateCell, NEXT_STEP_MAX, OwnerCell, ReapproachCell, StatusCell, type EditRow } from './cells.tsx';
@@ -37,6 +39,7 @@ export function CompanyDrawer({ row, people, mandates, onEdit, onClose, onStep, 
   const { t, language } = useI18n();
   const toast = useToast();
   const panel = useRef<HTMLElement>(null);
+  const pane = usePaneWidth({ key: 'company-drawer', min: 360, max: 900 });
   const latestClose = useRef(onClose);
   useEffect(() => {
     latestClose.current = onClose;
@@ -62,7 +65,8 @@ export function CompanyDrawer({ row, people, mandates, onEdit, onClose, onStep, 
       ref={panel}
       tabIndex={-1}
       aria-label={row.name}
-      className="flex flex-col bg-raised outline-none wide:sticky wide:top-0 wide:h-full wide:w-[430px] wide:shrink-0 wide:border-s wide:border-line max-wide:fixed max-wide:inset-y-0 max-wide:end-0 max-wide:z-40 max-wide:w-[min(430px,100vw)] max-wide:border-s max-wide:border-line-strong max-wide:shadow-e3"
+      style={paneWidthStyle('--drawer-w', pane.width)}
+      className="flex flex-col bg-raised outline-none wide:sticky wide:top-0 wide:h-full wide:w-[min(var(--drawer-w,430px),60%)] wide:shrink-0 wide:border-s wide:border-line max-wide:fixed max-wide:inset-y-0 max-wide:end-0 max-wide:z-40 max-wide:w-[min(var(--drawer-w,430px),100vw)] max-wide:border-s max-wide:border-line-strong max-wide:shadow-e3"
     >
       <header className="flex shrink-0 items-start gap-2.5 border-b border-line px-4 py-3">
         <Avatar name={row.name} shape="company" size={32} />
@@ -203,6 +207,7 @@ export function CompanyDrawer({ row, people, mandates, onEdit, onClose, onStep, 
           </div>
         </DrawerSection>
       </div>
+      <ResizeHandle pane={pane} paneRef={panel} edge="start" className="max-md:hidden" />
     </aside>
   );
 }

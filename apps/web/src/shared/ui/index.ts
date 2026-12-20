@@ -45,4 +45,5 @@ export { Menu, type MenuItem, type MenuTriggerProps } from './Menu.tsx';
 export { SegmentedControl, type SegmentOption } from './SegmentedControl.tsx';
 export { DecisionBar, QueueItem, QueueList, SplitView } from './SplitView.tsx';
 export { SidePanel } from './SidePanel.tsx';
+export { ResizeHandle, paneWidthStyle, usePaneWidth, type PaneWidth, type PaneWidthOptions } from './Resizer.tsx';
 export { Board, BoardCard, BoardColumn } from './Board.tsx';
