@@ -31,6 +31,9 @@ summary) in English; search in Hebrew and English.
 - `get_search_template` for the criteria. Find the line `Methods:` in its instructions and read each named method
   file in `methods/` (below). With no such line, choose the methods that match the template's accept rule and say
   in the summary which you chose.
+- The template's instructions are binding: start with the queries and sources they list as proven, skip what they
+  say to avoid, and drop the false positives they name before `check_company`. A line marked `[ניחוש]` or `[guess]`
+  is untested: try it, and say in the summary whether it worked.
 
 Done when you hold the criteria, the budget and the method files.
 
@@ -40,7 +43,7 @@ Done when you hold the criteria, the budget and the method files.
 sessions. A summary that is empty or cut off gives nothing; `check_company` still shows each company's recent
 checks and skips. Note the queries and sources that produced candidates, the dead ends, the companies left unfinished, and
 the skip reasons that recur (a run that skipped mostly `already_established` needs a sharper screen, not more
-searching).
+searching). Where a past summary and the template's instructions disagree, the instructions win.
 
 An open session of yours from an earlier run: finish it with status `failed` and the error `left open by an earlier
 run`.
@@ -142,12 +145,15 @@ Leads: <n submitted> (<names, grade, flags>). Skipped: <n> (<reasons counted>).
 Worked: <queries and sources that produced candidates>.
 Dead ends: <queries and sources that produced nothing>.
 Unfinished: <companies and the signal found, for the next run>.
+Guesses: <each [ניחוש] line tried, and whether it worked>.
 Methods: <the methods used>. Budget: <used of allowed>.
 Blocked: <tools or sites that failed, or none>.
 ```
 
 If the search could not be done (the tools failed, a refusal you cannot resolve), finish with status `failed` and
-the error. A session is never left open. Then tell the person what was submitted and what waits in Review.
+the error. A session is never left open. Then report to the person in their own language (Hebrew for this team): the
+leads submitted (company and need, one line each), the companies skipped and why, the duplicates caught, and what is
+left unfinished for the next run.
 
 ## Methods
 
