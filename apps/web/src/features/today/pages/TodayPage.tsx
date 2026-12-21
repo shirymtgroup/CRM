@@ -47,7 +47,7 @@ export function TodayPage() {
   const today = todayUtc();
   // My meetings up to the end of the coming week, those waiting for a summary included.
   const meetings = useQuery(myMeetingsUntilQuery({ userId: profile.id, until: `${addDays(today, WEEK_DAYS + 1)}T00:00:00.000Z` }));
-  const { isDone, setDone, error: doneError } = useTaskDone();
+  const { isDone, setDone, error: doneError } = useTaskDone(tasks.dataUpdatedAt);
 
   const cards = board.data ?? NO_CARDS;
   const myMeetings = meetings.data ?? NO_MEETINGS;

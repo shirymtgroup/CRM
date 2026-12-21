@@ -1,21 +1,16 @@
-// Today's own read: the drafts the signed-in person wrote (or their agent wrote for them) that wait for approval.
-// The rest of Today comes from the lead-flow board and the person's open tasks, read by those features.
+// Today's drafts: those that wait for this person's approval, by the same rule and from the same read as the badge and
+// the "Mine" list of Outreach, so that the row, the badge and the list it opens always agree. The rest of Today comes
+// from the lead-flow board, the meetings and the person's open tasks, read by those features.
 
 import { queryOptions } from '@tanstack/react-query';
-import { supabase } from '@/shared/supabase/client.ts';
-import { unwrap } from '@/shared/supabase/index.ts';
-import type { Tables } from '@/shared/supabase/index.ts';
+import { WAITING_STATUSES, isMine, outreachQueueQuery, type QueueDraft } from '@/features/outreach/index.ts';
 
-/** More than one person can have waiting; the list only needs to know which leads they are about. */
-const DRAFTS_LIMIT = 200;
+export type PendingDraft = Pick<QueueDraft, 'id' | 'lead_id'>;
 
-export type PendingDraft = Pick<Tables<'drafts'>, 'id' | 'lead_id'>;
-
-/** The drafts this person wrote (or their agent wrote for them) that wait for approval, oldest first. */
+/** The drafts that wait for this person to approve: on a lead they own, or written by them for a lead nobody owns. */
 export function myPendingDraftsQuery({ userId }: { userId: string }) {
   return queryOptions({
-    queryKey: ['drafts', 'pending', userId],
-    queryFn: async (): Promise<PendingDraft[]> => unwrap(await supabase.from('drafts')
-      .select('id, lead_id').eq('status', 'pending').eq('created_by', userId).order('created_at').limit(DRAFTS_LIMIT)),
+    ...outreachQueueQuery(WAITING_STATUSES),
+    select: (drafts: QueueDraft[]): PendingDraft[] => drafts.filter((draft) => draft.status === 'pending' && isMine(draft, userId)),
   });
 }

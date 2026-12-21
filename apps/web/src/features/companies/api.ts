@@ -49,12 +49,20 @@ export function readMarkets(value: Json): CompanyMarkets {
   return markets;
 }
 
+/** What a person typed, without the characters that have a meaning in an `ilike`: `_` stands for any one character. */
+const literal = (text: string): string => text.trim().replace(/["\\%*]/g, '_');
+
 /**
  * A `*text*` pattern for an `ilike` inside `.or()`. The characters that have a meaning there (quote, backslash and the
  * wildcards % and *) are replaced by `_`, which matches any one character, so what a person types cannot break the filter.
  */
 export function containsPattern(text: string): string {
-  return `"*${text.trim().replace(/["\\%*]/g, '_')}*"`;
+  return `"*${literal(text)}*"`;
+}
+
+/** A `text*` pattern for `.ilike()`: names that begin with what was typed. */
+export function startsWithPattern(text: string): string {
+  return `${literal(text)}%`;
 }
 
 /** Companies sorted by name, at most 500. Filtered by the database, rule R-CO-05 included. */
@@ -132,9 +140,9 @@ export const COMPANY_CHOICES = 20;
 
 /** Companies whose name contains the text, at most 20, by name. */
 export async function searchCompanies(text: string): Promise<CompanyChoice[]> {
-  const term = text.trim().replace(/[%_,()]/g, ' ');
+  const term = text.trim();
   if (term === '') return [];
-  return unwrap(await supabase.from('companies').select('id, name').ilike('name', `%${term}%`).order('name').limit(COMPANY_CHOICES));
+  return unwrap(await supabase.from('companies').select('id, name').ilike('name', `%${literal(term)}%`).order('name').limit(COMPANY_CHOICES));
 }
 
 /** The codes of the search templates, for the mandate picker; by code. */
@@ -218,17 +226,21 @@ export async function deleteCompany(id: number): Promise<void> {
 
 /**
  * Sets what is known about the company in one Asian market. The markets are one jsonb value on the company: the entry
- * of this market is replaced (its source is kept), the others stay as `current` has them.
+ * of this market is replaced (its source is kept). The others are read again first, so that a screen that was opened
+ * before someone else's change does not write the old values back.
  */
-export async function saveCompanyMarket(companyId: number, current: CompanyMarkets, input: CompanyMarketInput): Promise<Company> {
+export async function saveCompanyMarket(companyId: number, input: CompanyMarketInput): Promise<Company> {
+  const answer = await supabase.from('companies').select('markets').eq('id', companyId).single();
+  throwIfError(answer.error);
+  const stored = answer.data?.markets;
   const note = input.note?.trim() ?? '';
   const entry: MarketEntry = {
-    status: input.status, fit: input.fit, note: note === '' ? null : note, source_url: current[input.market]?.source_url ?? null,
+    status: input.status, fit: input.fit, note: note === '' ? null : note, source_url: readMarkets(stored ?? null)[input.market]?.source_url ?? null,
     checked_at: new Date().toISOString(),
   };
-  const markets: CompanyMarkets = { ...current, [input.market]: entry };
-  const answer = await supabase.from('companies').update({ markets }).eq('id', companyId).select().single();
-  return unwrap(answer);
+  const markets = { ...(isObject(stored) ? stored : {}), [input.market]: { ...entry } };
+  const saved = await supabase.from('companies').update({ markets }).eq('id', companyId).select().single();
+  return unwrap(saved);
 }
 
 // ---------------------------------------------------------------- the board's writes

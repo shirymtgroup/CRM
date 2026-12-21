@@ -117,9 +117,10 @@ export function InlineEdit({
       return <textarea {...common} dir="auto" rows={3} onChange={(event) => setDraft(event.target.value)} />;
     }
     if (type === 'title') {
+      // A title is one line, unless it was stored with several: then its lines stay.
       return (
         <textarea {...common} dir="auto" rows={1} className={`${common.className} resize-none [field-sizing:content]`}
-          onChange={(event) => setDraft(event.target.value.replace(/\s*\n\s*/g, ' '))} />
+          onChange={(event) => setDraft(value?.includes('\n') ? event.target.value : event.target.value.replace(/\s*\n\s*/g, ' '))} />
       );
     }
     return <input {...common} type={type} dir={ltr ? 'ltr' : undefined} onChange={(event) => setDraft(event.target.value)} />;

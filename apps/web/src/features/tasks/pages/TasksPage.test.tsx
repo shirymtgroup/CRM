@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTables, failed, ok, type FakeAnswer } from '@/test/fakeQuery.ts';
+import { createTestQueryClient } from '@/test/TestProviders.tsx';
 import { renderWithProviders } from '@/test/render.tsx';
 import type { TaskWithCompany } from '../api.ts';
 import { TasksPage } from './TasksPage.tsx';
@@ -51,6 +52,21 @@ describe('TasksPage', () => {
     expect(await screen.findByText('Send the deck')).toBeInTheDocument();
     const updates = tasks.filter((query) => query.argsOf('update')).map((query) => query.argsOf('update')?.[0]);
     expect(updates).toEqual([{ done: true }, { done: false }]);
+  });
+
+  it('shows a ticked task again when someone else opened it since', async () => {
+    const queryClient = createTestQueryClient();
+    answers();
+    renderWithProviders(<TasksPage />, { route: '/tasks', queryClient });
+    const box = await screen.findByRole('checkbox', { name: 'Mark as done: Send the deck' });
+    answers({ tasks: ok(TASKS.slice(1)) });
+    await userEvent.click(box);
+    await screen.findByText('The task is done');
+    expect(screen.queryByText('Send the deck')).not.toBeInTheDocument();
+    answers();
+    vi.setSystemTime(new Date('2026-12-10T09:05:00Z'));
+    await act(() => queryClient.invalidateQueries({ queryKey: ['tasks'] }));
+    expect(await screen.findByText('Send the deck')).toBeInTheDocument();
   });
 
   it('puts a task back when the change is refused', async () => {

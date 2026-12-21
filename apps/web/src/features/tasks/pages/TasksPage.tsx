@@ -125,7 +125,7 @@ export function TasksPage() {
 
   const list = useQuery(viewQuery(view, profile.id));
   const people = useQuery({ ...peopleQuery(), enabled: view !== 'mine' });
-  const { isDone, setDone } = useTaskDone();
+  const { isDone, setDone } = useTaskDone(list.dataUpdatedAt);
   const move = useAction(setTaskDueDate, { invalidates: [['tasks'], ['leads']] });
   const today = todayUtc();
   const byPerson = view !== 'mine' && person !== null;

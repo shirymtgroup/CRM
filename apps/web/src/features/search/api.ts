@@ -4,7 +4,7 @@
 
 import { queryOptions } from '@tanstack/react-query';
 import { ACCEPTED_STATUSES } from '@ymt/domain';
-import { containsPattern } from '@/features/companies/index.ts';
+import { containsPattern, startsWithPattern } from '@/features/companies/index.ts';
 import { supabase } from '@/shared/supabase/client.ts';
 import { unwrap } from '@/shared/supabase/index.ts';
 
@@ -12,6 +12,7 @@ export const SEARCH_MIN_LENGTH = 2;
 export const SEARCH_LIMIT = 8;
 /** People are filtered here by whether their company shows, so more are read than are kept. */
 const PEOPLE_READ = SEARCH_LIMIT * 4;
+const COMPANIES_READ = SEARCH_LIMIT * 2;
 
 export type RecordKind = 'company' | 'person' | 'lead';
 
@@ -44,30 +45,44 @@ function bestFirst(records: FoundRecord[], text: string): FoundRecord[] {
   return [...records].sort((a, b) => rank(a) - rank(b));
 }
 
+// The open leads of a company that matches are results too: people look for a lead by its company's name.
+const companiesFound = () => supabase.from('companies').select('id, name, industry, country, accepted_leads:leads(id, status, business_need, target_country)')
+  .in('accepted_leads.status', [...ACCEPTED_STATUSES])
+  .or('origin.eq.manual,accepted_leads.not.is.null')
+  .order('name').limit(COMPANIES_READ);
+
+const peopleFound = () => supabase.from('contacts').select('id, full_name, job_title, email, company:companies(id, name, origin, accepted_leads:leads(id))')
+  .in('company.accepted_leads.status', [...ACCEPTED_STATUSES])
+  .eq('status', 'confirmed')
+  .order('full_name').limit(PEOPLE_READ);
+
+/** The rows of both reads, each once. */
+function together<Row extends { id: number }>(first: readonly Row[], second: readonly Row[]): Row[] {
+  return [...new Map([...first, ...second].map((row) => [row.id, row])).values()];
+}
+
+/**
+ * Names that begin with the text are read on their own: "com" is in every web address that ends in .com, and those
+ * would otherwise fill the answer before "Comax" is reached.
+ */
 export async function searchRecords(input: string): Promise<FoundRecord[]> {
   const text = input.trim();
   if (text.length < SEARCH_MIN_LENGTH) return [];
   const pattern = containsPattern(text);
-  const [companies, people, leads] = await Promise.all([
-    // The open leads of a company that matches are results too: people look for a lead by its company's name.
-    supabase.from('companies').select('id, name, industry, country, accepted_leads:leads(id, status, business_need, target_country)')
-      .in('accepted_leads.status', [...ACCEPTED_STATUSES])
-      .or('origin.eq.manual,accepted_leads.not.is.null')
-      .or(`name.ilike.${pattern},website.ilike.${pattern}`)
-      .order('name').limit(SEARCH_LIMIT * 2),
-    supabase.from('contacts').select('id, full_name, job_title, email, company:companies(id, name, origin, accepted_leads:leads(id))')
-      .in('company.accepted_leads.status', [...ACCEPTED_STATUSES])
-      .eq('status', 'confirmed')
-      .or(`full_name.ilike.${pattern},email.ilike.${pattern}`)
-      .order('full_name').limit(PEOPLE_READ),
+  const start = startsWithPattern(text);
+  const [companiesFirst, companies, peopleFirst, people, leads] = await Promise.all([
+    companiesFound().ilike('name', start),
+    companiesFound().or(`name.ilike.${pattern},website.ilike.${pattern}`),
+    peopleFound().ilike('full_name', start),
+    peopleFound().or(`full_name.ilike.${pattern},email.ilike.${pattern}`),
     supabase.from('leads').select(LEAD_COLUMNS).eq('status', 'open').or(`business_need.ilike.${pattern}`)
       .order('last_activity_at', { ascending: false, nullsFirst: false }).limit(SEARCH_LIMIT),
   ]);
 
-  const companyRows = unwrap(companies);
+  const companyRows = together(unwrap(companiesFirst), unwrap(companies));
   const foundCompanies = companyRows.map((row): FoundRecord => (
     { kind: 'company', id: row.id, title: row.name, detail: joined(row.industry, row.country), to: `/companies/${row.id}` }));
-  const foundPeople = unwrap(people).flatMap((row): FoundRecord[] => {
+  const foundPeople = together(unwrap(peopleFirst), unwrap(people)).flatMap((row): FoundRecord[] => {
     const company = row.company;
     if (company === null || (company.origin !== 'manual' && company.accepted_leads.length === 0)) return [];
     return [{ kind: 'person', id: row.id, title: row.full_name, detail: joined(row.job_title, company.name), to: `/companies/${company.id}` }];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerTables, failed, ok, runQuery } from '@/test/fakeQuery.ts';
+import { answerTables, failed, fakeQuery, ok, runQuery } from '@/test/fakeQuery.ts';
 import { fakeSupabase } from '@/test/fakeSupabase.ts';
 import { recordSearchQuery, searchRecords } from './api.ts';
 
@@ -19,11 +19,13 @@ describe('searchRecords', () => {
   it('finds companies by name or website, people by name or e-mail and open leads by their need', async () => {
     const { companies, contacts, leads } = answerTables({ companies: ok([]), contacts: ok([]), leads: ok([]) });
     await runQuery(recordSearchQuery('aqua'));
-    expect(companies[0]?.calls).toContainEqual(['or', 'name.ilike."*aqua*",website.ilike."*aqua*"']);
+    expect(companies[0]?.calls).toContainEqual(['ilike', 'name', 'aqua%']);
+    expect(companies[1]?.calls).toContainEqual(['or', 'name.ilike."*aqua*",website.ilike."*aqua*"']);
     // A company found by research shows only once a lead of it was accepted.
-    expect(companies[0]?.calls).toContainEqual(['or', 'origin.eq.manual,accepted_leads.not.is.null']);
-    expect(contacts[0]?.calls).toContainEqual(['or', 'full_name.ilike."*aqua*",email.ilike."*aqua*"']);
-    expect(contacts[0]?.calls).toContainEqual(['eq', 'status', 'confirmed']);
+    for (const query of companies) expect(query.calls).toContainEqual(['or', 'origin.eq.manual,accepted_leads.not.is.null']);
+    expect(contacts[0]?.calls).toContainEqual(['ilike', 'full_name', 'aqua%']);
+    expect(contacts[1]?.calls).toContainEqual(['or', 'full_name.ilike."*aqua*",email.ilike."*aqua*"']);
+    for (const query of contacts) expect(query.calls).toContainEqual(['eq', 'status', 'confirmed']);
     expect(leads[0]?.calls).toContainEqual(['eq', 'status', 'open']);
   });
 
@@ -44,6 +46,17 @@ describe('searchRecords', () => {
   it('puts names that start with the text first', async () => {
     answerTables({ companies: ok([company(1, 'Megagalil'), company(2, 'The Gal Group'), company(3, 'Galil Food')]), contacts: ok([]), leads: ok([]) });
     expect((await searchRecords('gal')).map((record) => record.title)).toEqual(['Galil Food', 'The Gal Group', 'Megagalil']);
+  });
+
+  it('finds a name that begins with the text also when many web addresses hold it', async () => {
+    const sites = Array.from({ length: 16 }, (_, index) => company(index + 1, `Aaa ${index}`));
+    const first = fakeQuery(ok([company(99, 'Comax')]));
+    const rest = fakeQuery(ok(sites));
+    const answers = [first, rest];
+    fakeSupabase.from.mockImplementation((table: string) => (table === 'companies' ? answers.shift() : fakeQuery(ok([]))));
+    const found = await searchRecords('com');
+    expect(found).toHaveLength(8);
+    expect(found[0]).toMatchObject({ kind: 'company', id: 99, title: 'Comax' });
   });
 
   it('leaves out the people of a research company nobody accepted yet', async () => {

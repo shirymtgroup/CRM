@@ -3,7 +3,7 @@ import { answerTables, failed, ok, runQuery } from '@/test/fakeQuery.ts';
 import { fakeSupabase } from '@/test/fakeSupabase.ts';
 import {
   companiesListQuery, companyDetailQuery, companyDuplicatesQuery, companyIndustriesQuery, completeNextStep, containsPattern, createCompany, deleteCompany,
-  mandateOptionsQuery, readMarkets, saveCompanyMarket, saveNextStep, setCompanyOwner, setNextStepDate, setTrackerStatus, updateCompany,
+  mandateOptionsQuery, readMarkets, saveCompanyMarket, saveNextStep, searchCompanies, setCompanyOwner, setNextStepDate, setTrackerStatus, updateCompany,
 } from './api.ts';
 
 const VISIBLE = ['or', 'origin.eq.manual,accepted_leads.not.is.null'];
@@ -283,10 +283,12 @@ describe('saveCompanyMarket', () => {
   const japan = { status: 'not_active', fit: 'no_fit', note: null, source_url: null, checked_at: null } as const;
   const india = { status: 'distributor', fit: 'fit', note: 'old', source_url: 'https://example.com/india', checked_at: '2026-01-01T00:00:00.000Z' } as const;
 
-  it("replaces the market's entry on the company, keeps its source and the other markets", async () => {
-    const { companies } = answerTables({ companies: ok({ id: 7 }) });
-    await expect(saveCompanyMarket(7, { india, japan }, { market: 'india', status: 'exploring', fit: 'fit', note: '  ' })).resolves.toEqual({ id: 7 });
-    const [query] = companies;
+  it("replaces the market's entry on the company, keeps its source and the other markets as they are stored now", async () => {
+    const stored = { id: 7, markets: { india, japan } };
+    const { companies } = answerTables({ companies: ok(stored) });
+    await expect(saveCompanyMarket(7, { market: 'india', status: 'exploring', fit: 'fit', note: '  ' })).resolves.toEqual(stored);
+    const [read, query] = companies;
+    expect(read?.calls).toEqual([['select', 'markets'], ['eq', 'id', 7], ['single']]);
     expect(query?.calls.slice(1)).toEqual([['eq', 'id', 7], ['select'], ['single']]);
     expect(query?.argsOf('update')).toEqual([{
       markets: {
@@ -297,14 +299,26 @@ describe('saveCompanyMarket', () => {
   });
 
   it('adds a market that was not known, with its trimmed note and no source', async () => {
-    const { companies } = answerTables({ companies: ok({ id: 7 }) });
-    await saveCompanyMarket(7, {}, { market: 'china', status: 'unknown', fit: 'unknown', note: ' asked ' });
-    expect(companies[0]?.argsOf('update')).toEqual([{ markets: { china: expect.objectContaining({ note: 'asked', source_url: null }) } }]);
+    const { companies } = answerTables({ companies: ok({ id: 7, markets: {} }) });
+    await saveCompanyMarket(7, { market: 'china', status: 'unknown', fit: 'unknown', note: ' asked ' });
+    expect(companies[1]?.argsOf('update')).toEqual([{ markets: { china: expect.objectContaining({ note: 'asked', source_url: null }) } }]);
   });
 
   it('throws what the database refuses', async () => {
     answerTables({ companies: failed('violates check constraint') });
-    await expect(saveCompanyMarket(7, {}, { market: 'india', status: 'exploring', fit: 'fit' })).rejects.toThrow('check constraint');
+    await expect(saveCompanyMarket(7, { market: 'india', status: 'exploring', fit: 'fit' })).rejects.toThrow('check constraint');
+  });
+});
+
+describe('searchCompanies', () => {
+  it('finds a name typed with a comma or brackets, and gives the wildcards no meaning', async () => {
+    const { companies } = answerTables({ companies: ok([{ id: 7, name: 'Acme, Inc. (IL)' }]) });
+    await searchCompanies(' Acme, Inc. (IL) ');
+    expect(companies[0]?.calls).toContainEqual(['ilike', 'name', '%Acme, Inc. (IL)%']);
+    await searchCompanies('50%*');
+    expect(companies[1]?.calls).toContainEqual(['ilike', 'name', '%50__%']);
+    await expect(searchCompanies('  ')).resolves.toEqual([]);
+    expect(companies).toHaveLength(2);
   });
 });
 

@@ -190,7 +190,7 @@ export function MeetingsPage() {
       />}
       <MeetingPanel meetingId={openId > 0 ? openId : null} onClose={() => change({ meeting: null })} />
       <ScheduleMeetingDialog from={slot ? { kind: 'anywhere', start: slot } : scheduling ? ANYWHERE : null}
-        onClose={() => { setSlot(null); if (scheduling) setScheduling(false); }} onSaved={(meeting) => change({ meeting: String(meeting.id) })} />
+        onClose={() => { setSlot(null); if (scheduling) setScheduling(false); }} onSaved={(meeting) => change({ meeting: String(meeting.id), new: null })} />
     </PageBody>
   );
 }

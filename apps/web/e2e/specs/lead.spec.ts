@@ -43,3 +43,16 @@ test('schedules a meeting and closes the lead from the menus of the header', asy
   await expect(page.getByRole('status')).toContainText('The lead was won');
   expect(backend.db.get('leads', IDS.leads.arava)).toMatchObject({ status: 'won' });
 });
+
+test('two markets edited one after the other are both kept and shown', async ({ page, backend }) => {
+  const companyId = Number(backend.db.get('leads', IDS.leads.arava).company_id);
+  backend.db.update('companies', backend.db.get('companies', companyId), { markets: { india: { status: 'exploring', fit: 'unknown', note: null, source_url: null, checked_at: null } } });
+  await page.goto(`/leads/${IDS.leads.arava}`);
+  for (const [market, note] of [['India', 'Office in Pune'], ['Japan', 'Asked in May']] as const) {
+    await page.getByRole('button', { name: `Edit market: ${market}` }).click();
+    await page.getByRole('dialog').getByLabel('Note').fill(note);
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('button', { name: `Edit market: ${market}` })).toContainText(note);
+  }
+  expect(backend.db.get('companies', companyId).markets).toMatchObject({ india: { note: 'Office in Pune' }, japan: { note: 'Asked in May' } });
+});

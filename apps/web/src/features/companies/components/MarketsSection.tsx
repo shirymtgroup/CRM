@@ -27,7 +27,7 @@ export function MarketsSection({ companyId, markets }: MarketsSectionProps) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [invalid, setInvalid] = useState<string | null>(null);
   const known = MARKETS.filter((market) => markets[market] !== undefined);
-  const save = useAction(saveCompanyMarket, { invalidates: [['companies']] });
+  const save = useAction(saveCompanyMarket, { invalidates: [['companies'], ['leads', 'evidence'], ['leads', 'review']] });
 
   function edit(market: Market) {
     const row = markets[market];
@@ -48,7 +48,7 @@ export function MarketsSection({ companyId, markets }: MarketsSectionProps) {
       setInvalid(t('companies.tooLong', { field: t('companies.markets.note'), max: MARKET_NOTE_MAX }));
       return;
     }
-    const saved = await save.run(companyId, markets, draft);
+    const saved = await save.run(companyId, draft);
     if (!saved) return;
     toast({ tone: 'success', title: t('toast.saved') });
     setDraft(null);

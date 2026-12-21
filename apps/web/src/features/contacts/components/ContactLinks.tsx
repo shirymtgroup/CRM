@@ -1,4 +1,5 @@
-// The ways to reach a person as small icon links: e-mail, phone and LinkedIn, each only when it is known.
+// The ways to reach a person as small icon links: e-mail, phone and LinkedIn, each only when it is known. A person who
+// asked not to be contacted has none, wherever they are listed (rule R-LEG-01); the list shows <OptOutMark> instead.
 
 import { Mail, Phone, UserRound } from 'lucide-react';
 import { webAddress } from '@ymt/domain';
@@ -8,8 +9,9 @@ import type { Contact } from '../api.ts';
 
 const ICON_LINK = buttonClasses({ variant: 'ghost', size: 'sm' });
 
-export function ContactLinks({ contact }: { contact: Pick<Contact, 'full_name' | 'email' | 'phone' | 'linkedin_url'> }) {
+export function ContactLinks({ contact }: { contact: Pick<Contact, 'full_name' | 'email' | 'phone' | 'linkedin_url' | 'opted_out_at'> }) {
   const { t } = useI18n();
+  if (contact.opted_out_at !== null) return null;
   const name = contact.full_name;
   const linkedin = webAddress(contact.linkedin_url);
   return (

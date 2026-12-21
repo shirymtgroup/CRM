@@ -4,6 +4,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { RecentActivity } from '@/features/activities/components/RecentActivity.tsx';
 import { ContactLinks } from '@/features/contacts/components/ContactLinks.tsx';
+import { OptOutMark } from '@/features/contacts/components/OptOutMark.tsx';
 import { companyContactsQuery } from '@/features/contacts/index.ts';
 import { companyTasksQuery, isOverdue } from '@/features/tasks/index.ts';
 import { shortDay, useI18n } from '@/shared/i18n/index.ts';
@@ -32,6 +33,7 @@ export function MeetingPrep({ meeting, companyId }: { meeting: Pick<MeetingItem,
                 <span className="min-w-0 flex-1">
                   <bdi className="block truncate font-semibold">{contact.full_name}</bdi>
                   {contact.job_title && <bdi className="block truncate text-xs text-subtle">{contact.job_title}</bdi>}
+                  <OptOutMark contact={contact} />
                 </span>
                 <ContactLinks contact={contact} />
               </li>

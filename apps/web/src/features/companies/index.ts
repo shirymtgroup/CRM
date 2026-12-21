@@ -1,6 +1,6 @@
 export {
   COMPANY_LIST_LIMIT, companiesListQuery, companyDetailQuery, companyDuplicatesQuery, companyIndustriesQuery, containsPattern, createCompany, deleteCompany,
-  readMarkets, saveCompanyMarket, searchCompanies, updateCompany,
+  readMarkets, saveCompanyMarket, searchCompanies, startsWithPattern, updateCompany,
 } from './api.ts';
 export type { CompanyChoice } from './api.ts';
 export type {

@@ -8,7 +8,7 @@ const CHANNEL = 'public-changes';
  * Queries that read several tables at once, by the tables they also depend on. The lead flow (key ['leads', 'flow', ...])
  * is assembled from leads, drafts, meetings, contacts, tasks and exclusions; a lead page (['leads', 'detail', id])
  * embeds its drafts (the follow-up count); the company list and page embed leads, contacts and exclusions. The review
- * queue (['leads', 'review', ...]) and a lead's evidence (['leads', 'evidence', id]) embed the company's people and
+ * queue (['leads', 'review', ...]) and a lead's evidence (['leads', 'evidence', id]) embed the company, its people and
  * facts, the template version and, for the score, the offerings. The research metrics (['leads', 'metrics', ...]) count
  * sessions and templates too; the template pages embed versions and sessions; the watch lists count their entries
  * and mark the excluded ones. Meeting lists and panels (['meetings', ...]) embed the company, lead, person and
@@ -29,7 +29,7 @@ export const ALSO_REFRESH: Readonly<Record<string, readonly (readonly string[])[
   exclusions: [['leads', 'flow'], ['leads', 'review'], ['leads', 'pipeline'], ['companies'], ['watch_lists', 'detail'], ['drafts']],
   watch_list_entries: [['watch_lists']],
   leads: [['companies'], ['meetings'], ['drafts']],
-  companies: [['meetings']],
+  companies: [['leads', 'review'], ['leads', 'evidence'], ['meetings']],
   profiles: [['meetings'], ['drafts']],
   settings: [['drafts']],
 };

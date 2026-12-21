@@ -113,6 +113,7 @@ interface MeetingFormProps {
   /** A new meeting from here, or the meeting to change. */
   mode: { kind: 'new'; from: ScheduleFrom } | { kind: 'change'; meeting: MeetingItem };
   onClose: () => void;
+  /** After onClose. Of two address changes in one step only the last counts, so this one also takes `new` out. */
   onSaved?: (meeting: Meeting) => void;
 }
 
@@ -161,8 +162,8 @@ function MeetingForm({ mode, onClose, onSaved }: MeetingFormProps) {
     const saved = await save.run(input);
     if (saved === undefined) return;
     toast({ tone: 'success', title: existing ? t('meetings.form.changed') : t('meetings.form.scheduled', { title: saved.title }) });
-    onSaved?.(saved);
     onClose();
+    onSaved?.(saved);
   }
 
   const description = from?.kind === 'lead' ? from.lead.business_need : undefined;

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTables, failed, ok } from '@/test/fakeQuery.ts';
 import { FLOW_NOW, FLOW_ROWS, FLOW_SETTINGS } from '@/test/flowRows.ts';
 import { meetingRow } from '@/test/meetings.ts';
+import { SETTINGS, answerRpc, queueRow, rpcOk } from '@/test/outreachDrafts.ts';
 import { renderWithProviders } from '@/test/render.tsx';
 import { TodayPage } from './TodayPage.tsx';
 
@@ -15,8 +16,14 @@ const task = (id: number, description: string, dueDate: string | null) => ({
 const TASKS = [task(50, 'Send the deck', '2026-12-09'), task(51, 'Check the price list', '2026-12-12'), task(52, 'No date yet', null)];
 const MY_ROWS = FLOW_ROWS.filter((row) => row.owner_id === 'u1');
 
-const answers = (changes: Partial<Record<'leads' | 'settings' | 'tasks' | 'drafts' | 'meetings', ReturnType<typeof ok>>> = {}) => answerTables({
-  leads: ok(MY_ROWS), settings: ok(FLOW_SETTINGS), tasks: ok(TASKS), drafts: ok([{ id: 1, lead_id: null }, { id: 2, lead_id: 99 }]), meetings: ok([]), ...changes,
+/** Two drafts that wait for me, one I wrote for a colleague's lead, and one that is approved already. */
+const DRAFTS = [
+  queueRow({ draft_id: 1, lead_id: null, lead_owner_id: null }), queueRow({ draft_id: 2, lead_id: 99 }),
+  queueRow({ draft_id: 3, lead_id: 98, lead_owner_id: 'u2' }), queueRow({ draft_id: 4, lead_id: 97, status: 'approved' }),
+];
+
+const answers = (changes: Partial<Record<'leads' | 'settings' | 'tasks' | 'meetings', ReturnType<typeof ok>>> = {}) => answerTables({
+  leads: ok(MY_ROWS), settings: ok(FLOW_SETTINGS), tasks: ok(TASKS), meetings: ok([]), ...changes,
 });
 
 const section = (name: string) => within(screen.getByRole('region', { name }));
@@ -24,6 +31,7 @@ const section = (name: string) => within(screen.getByRole('region', { name }));
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(FLOW_NOW);
+  answerRpc({ outreach_queue: rpcOk(DRAFTS), outreach_settings: rpcOk(SETTINGS) });
 });
 afterEach(() => vi.useRealTimers());
 
@@ -36,13 +44,12 @@ describe('TodayPage', () => {
     expect(screen.queryByRole('region', { name: 'Today' })).not.toBeInTheDocument();
   });
 
-  it('reads my board, my open tasks and my pending drafts', async () => {
-    const { leads: cards, tasks, drafts } = answers();
+  it('reads my board and my open tasks', async () => {
+    const { leads: cards, tasks } = answers();
     renderWithProviders(<TodayPage />);
     await screen.findByRole('region', { name: 'Today' });
     expect(cards[0]?.calls).toContainEqual(['eq', 'owner_id', 'u1']);
     expect(tasks[0]?.calls).toContainEqual(['eq', 'assignee_id', 'u1']);
-    expect(drafts[0]?.calls).toContainEqual(['eq', 'created_by', 'u1']);
   });
 
   it('sorts what waits for me into Overdue, Today and Next 7 days, each row with its one button', async () => {
@@ -80,6 +87,7 @@ describe('TodayPage', () => {
   });
 
   it('says each thing once: the drafts no card asks for are one row, and there are no tiles', async () => {
+    // The same two that Outreach lists under Mine: not a colleague's, and not what is approved.
     answers();
     renderWithProviders(<TodayPage />);
     await screen.findByRole('region', { name: 'Today' });
@@ -149,7 +157,8 @@ describe('TodayPage', () => {
   });
 
   it('says so when nothing is due, with the next dated thing', async () => {
-    answers({ leads: ok([]), tasks: ok([task(60, 'Renew the contract', '2027-01-20')]), drafts: ok([]) });
+    answers({ leads: ok([]), tasks: ok([task(60, 'Renew the contract', '2027-01-20')])});
+    answerRpc({ outreach_queue: rpcOk([]), outreach_settings: rpcOk(SETTINGS) });
     renderWithProviders(<TodayPage />);
     expect(await screen.findByText('You are clear for today')).toBeInTheDocument();
     expect(screen.getByText('Next: Renew the contract · 20 Jan 2027')).toBeInTheDocument();

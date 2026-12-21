@@ -6,10 +6,11 @@ import { renderWithProviders } from '@/test/render.tsx';
 import type { Contact } from '../api.ts';
 import { ContactForm } from './ContactForm.tsx';
 import { ContactLinks } from './ContactLinks.tsx';
+import { OptOutMark } from './OptOutMark.tsx';
 
 const NOA = {
   id: 1, company_id: 7, full_name: 'Noa Levi', department: 'sales', preferred_language: 'en', preferred_channel: null, email: null, phone: null, country: null, job_title: null,
-  linkedin_url: null, whatsapp_consent: false, verified: false, verified_source: null,
+  linkedin_url: null, whatsapp_consent: false, verified: false, verified_source: null, opted_out_at: null,
 } as Contact;
 
 describe('the LinkedIn address of a person', () => {
@@ -45,5 +46,16 @@ describe('the LinkedIn address of a person', () => {
     expect(screen.getByRole('link')).toHaveAttribute('href', 'https://www.linkedin.com/in/noa');
     rerender(<ContactLinks contact={{ ...NOA, linkedin_url: 'javascript:alert(1)' }} />);
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('gives no way to reach a person who asked not to be contacted, and says so', () => {
+    const contact = { ...NOA, email: 'noa@aquapure.example', phone: '+972501234567', linkedin_url: 'https://www.linkedin.com/in/noa' };
+    const { rerender } = renderWithProviders(<><ContactLinks contact={contact} /><OptOutMark contact={contact} /></>);
+    expect(screen.getAllByRole('link')).toHaveLength(3);
+    expect(screen.queryByText(/^Opted out/)).not.toBeInTheDocument();
+    const optedOut = { ...contact, opted_out_at: '2026-12-01T09:00:00Z' };
+    rerender(<><ContactLinks contact={optedOut} /><OptOutMark contact={optedOut} /></>);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByText('Opted out 01/12/2026')).toBeInTheDocument();
   });
 });

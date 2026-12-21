@@ -8,6 +8,7 @@ import type { TimelineEntry } from '@/features/activities/index.ts';
 import { MarketsSection } from '@/features/companies/components/MarketsSection.tsx';
 import { readMarkets } from '@/features/companies/index.ts';
 import { ContactLinks } from '@/features/contacts/components/ContactLinks.tsx';
+import { OptOutMark } from '@/features/contacts/components/OptOutMark.tsx';
 import { SuggestedPeople } from '@/features/contacts/components/PeopleSection.tsx';
 import type { Contact } from '@/features/contacts/index.ts';
 import { outreachSettingsQuery } from '@/features/outreach/index.ts';
@@ -85,6 +86,7 @@ function LeadPeople({ lead, evidence, entries, contacts }: Pick<LeadRailProps, '
               <div className="min-w-0 flex-1">
                 <div dir="auto" className="truncate font-semibold">{person.full_name}</div>
                 {person.job_title && <div dir="auto" className="truncate text-xs text-subtle">{person.job_title}</div>}
+                <OptOutMark contact={person} />
               </div>
               <span className="flex shrink-0 items-center"><ContactLinks contact={person} /></span>
             </li>

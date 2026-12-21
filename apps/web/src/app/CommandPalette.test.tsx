@@ -41,8 +41,9 @@ describe('CommandPalette', () => {
     expect(await screen.findByRole('option', { name: /^Galil Food/ })).toBeInTheDocument();
     expect(screen.getByText('Companies', { selector: '[role=presentation]' })).toBeInTheDocument();
     expect(options()).toEqual(['Galil FoodFood · Israel', 'A distributorGalil Food · Japan']);
-    // One question to the database for the whole word, not one per letter.
-    expect(companies).toHaveLength(1);
+    // The database is asked for the whole word (names that begin with it, and all that hold it), not once per letter.
+    expect(companies).toHaveLength(2);
+    expect(companies[0]?.calls).toContainEqual(['ilike', 'name', 'galil%']);
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(onClose).toHaveBeenCalledOnce();
     expect(screen.getByTestId('address')).toHaveTextContent('/leads/21');

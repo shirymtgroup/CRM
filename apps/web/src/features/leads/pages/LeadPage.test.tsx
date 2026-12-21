@@ -137,6 +137,14 @@ describe('LeadPage', () => {
     expect(await rail.findByText('VP Sales')).toBeInTheDocument();
   });
 
+  it('gives no way to write to a person who asked not to be contacted, and says so', async () => {
+    answers({ contacts: ok(CONTACTS.map((contact) => ({ ...contact, opted_out_at: '2026-12-01T09:00:00Z' }))) });
+    renderPage();
+    const rail = within(await screen.findByRole('complementary', { name: 'Lead details and people' }));
+    expect((await rail.findAllByText('Opted out 01/12/2026')).length).toBeGreaterThan(0);
+    expect(rail.queryByRole('link', { name: /^(Write an e-mail to|Call) / })).not.toBeInTheDocument();
+  });
+
   it('marks a lead without activity for two weeks as stale', async () => {
     answers({ leads: ok({ ...LEAD, last_activity_at: '2026-11-24T09:00:00+00:00' }) });
     renderPage();

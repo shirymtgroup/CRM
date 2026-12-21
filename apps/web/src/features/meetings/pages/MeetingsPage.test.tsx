@@ -175,6 +175,8 @@ describe('MeetingsPage', () => {
       p_title: 'Intro call', p_company_id: 7, p_location: 'Zoom', p_person_ids: ['u1'], p_contact_ids: [],
     })));
     await waitFor(() => expect(screen.getByText('Meeting scheduled: Intro call')).toBeInTheDocument());
+    expect(await screen.findByRole('complementary', { name: 'AquaPure Systems' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Schedule a meeting' })).not.toBeInTheDocument();
   });
 
   it('renders in Hebrew', async () => {
@@ -249,7 +251,7 @@ describe('MeetingsPage', () => {
     const user = userEvent.setup();
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     answers({
-      contacts: ok([{ id: 5, full_name: 'Noa Levi', job_title: 'VP Sales', email: 'noa@aquapure.example', phone: null, linkedin_url: null }, { id: 6, full_name: 'Not Coming', job_title: null }]),
+      contacts: ok([{ id: 5, full_name: 'Noa Levi', job_title: 'VP Sales', email: 'noa@aquapure.example', phone: null, linkedin_url: null, opted_out_at: null }, { id: 6, full_name: 'Not Coming', job_title: null }]),
       tasks: ok([{ id: 1, description: 'Send us the price list', done: false, is_client_commitment: true, due_date: '2026-12-08', assignee: null }, { id: 2, description: 'Old one', done: true, due_date: null }]),
       activities: ok([{ id: 1, channel: 'call', summary: 'Short intro call', occurred_at: '2026-12-08T09:00:00+00:00', via_agent: false, user: SHIR, contact: null }]),
     });

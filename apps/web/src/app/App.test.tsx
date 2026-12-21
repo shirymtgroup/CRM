@@ -89,7 +89,8 @@ describe('routes', () => {
     expect(await screen.findByText(/, Shir$/)).toBeInTheDocument();
     expect(await screen.findByText('Call Dana', undefined, { timeout: 4000 })).toBeInTheDocument();
     const read = new Set(fakeSupabase.from.mock.calls.map(([table]) => table as string));
-    for (const table of ['leads', 'settings', 'tasks', 'drafts']) expect(read).toContain(table);
+    for (const table of ['leads', 'settings', 'tasks']) expect(read).toContain(table);
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('outreach_queue', { p_statuses: ['pending', 'approved'], p_limit: 300 });
   });
 
   it('reports what could not be read, with a retry', async () => {

@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { answerTables, failed, ok, runQuery } from '@/test/fakeQuery.ts';
+import { answerRpc, queueRow, rpcOk } from '@/test/outreachDrafts.ts';
+import { runQuery } from '@/test/fakeQuery.ts';
+import { WAITING_STATUSES, outreachQueueQuery } from '@/features/outreach/index.ts';
 import { myPendingDraftsQuery } from './api.ts';
 
 describe('myPendingDraftsQuery', () => {
-  it('reads my pending drafts with the lead each is for', async () => {
-    const { drafts } = answerTables({ drafts: ok([{ id: 30, lead_id: 1 }, { id: 31, lead_id: null }]) });
+  it('counts what Outreach lists under Mine to approve: on my leads, or mine on a lead nobody owns', async () => {
+    answerRpc({ outreach_queue: rpcOk([
+      queueRow({ draft_id: 30, lead_id: 1 }), queueRow({ draft_id: 31, lead_id: null, lead_owner_id: null }),
+      queueRow({ draft_id: 32, lead_owner_id: 'u2' }), queueRow({ draft_id: 33, lead_owner_id: null, created_by: 'u2' }), queueRow({ draft_id: 34, status: 'approved' }),
+    ]) });
     const options = myPendingDraftsQuery({ userId: 'u1' });
-    expect(options.queryKey).toEqual(['drafts', 'pending', 'u1']);
-    await expect(runQuery(options)).resolves.toEqual([{ id: 30, lead_id: 1 }, { id: 31, lead_id: null }]);
-    expect(drafts[0]?.calls).toEqual(expect.arrayContaining([['select', 'id, lead_id'], ['eq', 'status', 'pending'], ['eq', 'created_by', 'u1']]));
+    // The same read as the badge, so they cannot disagree.
+    expect(options.queryKey).toEqual(outreachQueueQuery(WAITING_STATUSES).queryKey);
+    expect((await runQuery(options)).map((draft) => draft.id)).toEqual([30, 31]);
   });
 
   it('throws what Supabase reports', async () => {
-    answerTables({ drafts: failed('permission denied for table drafts') });
-    await expect(runQuery(myPendingDraftsQuery({ userId: 'u1' }))).rejects.toThrow('permission denied for table drafts');
+    answerRpc({ outreach_queue: { data: null, error: { message: 'permission denied for function outreach_queue' } } });
+    await expect(runQuery(myPendingDraftsQuery({ userId: 'u1' }))).rejects.toThrow('permission denied for function outreach_queue');
   });
 });

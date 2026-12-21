@@ -58,3 +58,9 @@ it('lists the follow-ups that are due, and writes one', async ({ page, backend }
   expect(backend.db.rows('drafts').find((row) => row.kind === 'approach_followup')).toMatchObject({ contact_id: 6, status: 'pending' });
 });
 
+
+it('a link to a colleague’s draft opens that draft, not the first of mine', async ({ page }) => {
+  await page.goto(`/outreach?view=approve&draft=${IDS.drafts.sharonBlocked}`);
+  await expect(page.getByRole('heading', { level: 2, name: 'Noa Bar' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Everyone' })).toBeChecked();
+});

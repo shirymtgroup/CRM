@@ -13,6 +13,7 @@ import { checkContactRole, confirmContact, deleteContact, dismissContact, type C
 import { CONTACT_LIMITS, ContactForm } from './ContactForm.tsx';
 import { ContactLinks } from './ContactLinks.tsx';
 import { OptOutDialog } from './OptOutDialog.tsx';
+import { OptOutMark } from './OptOutMark.tsx';
 
 /** A role check older than this is due again. */
 export const ROLE_CHECK_FRESH_DAYS = 30;
@@ -27,7 +28,7 @@ function isDue(verifiedAt: string | null, now: number = Date.now()): boolean {
 function RoleBadge({ contact }: { contact: Contact }) {
   const { t } = useI18n();
   const format = useFormat();
-  if (contact.opted_out_at) return <Badge tone="danger">{t('outreach.optOut.mark', { date: format.date(contact.opted_out_at) })}</Badge>;
+  if (contact.opted_out_at) return <OptOutMark contact={contact} />;
   if (!contact.verified) return <Badge tone="signal">{t('contacts.roleUnchecked')}</Badge>;
   if (isDue(contact.verified_at)) return <Badge tone="signal">{t('contacts.roleStale')}</Badge>;
   return <Badge tone="success">{contact.verified_at ? t('contacts.roleCheckedOn', { date: format.date(contact.verified_at) }) : t('contacts.roleChecked')}</Badge>;
