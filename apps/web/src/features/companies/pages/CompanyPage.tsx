@@ -15,6 +15,7 @@ import { ScheduleMeetingDialog } from '@/features/meetings/components/MeetingDia
 import { MeetingPanel } from '@/features/meetings/components/MeetingPanel.tsx';
 import { MeetingRows } from '@/features/meetings/components/MeetingRows.tsx';
 import { companyMeetingsQuery } from '@/features/meetings/index.ts';
+import { useRememberRecord } from '@/features/search/index.ts';
 import { AddTaskForm } from '@/features/tasks/components/AddTaskForm.tsx';
 import { TaskList } from '@/features/tasks/components/TaskList.tsx';
 import { companyTasksQuery } from '@/features/tasks/index.ts';
@@ -42,6 +43,7 @@ function RecordSkeleton() {
 }
 
 function CompanyRecord({ company }: { company: CompanyDetail }) {
+  useRememberRecord({ kind: 'company', id: company.id, title: company.name, detail: company.industry, to: `/companies/${company.id}` });
   const { t } = useI18n();
   const navigate = useNavigate();
   const toast = useToast();

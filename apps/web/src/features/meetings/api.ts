@@ -57,29 +57,9 @@ export function meetingState(meeting: Pick<Meeting, 'status' | 'scheduled_at'>, 
   return needsSummary(meeting, now) ? 'toSummarize' : 'scheduled';
 }
 
-/** The local calendar day (YYYY-MM-DD) of a date-time: meetings are grouped by the day the person sees. */
-export function localDay(value: string | Date): string {
-  const date = new Date(value);
-  const pad = (number: number) => String(number).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
 /** When the meeting ends. */
 export function endOf(meeting: Pick<Meeting, 'scheduled_at' | 'duration_minutes'>): Date {
   return new Date(Date.parse(meeting.scheduled_at) + meeting.duration_minutes * 60_000);
-}
-
-/**
- * The next meeting of a list that is still to come, and the oldest one waiting for its summary (the lead page's next
- * step and Today read these).
- */
-export function meetingsAhead<Item extends Pick<Meeting, 'status' | 'scheduled_at'>>(meetings: readonly Item[], now: Date = new Date()) {
-  const scheduled = meetings.filter((meeting) => meeting.status === 'scheduled')
-    .sort((a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at));
-  return {
-    next: scheduled.find((meeting) => !needsSummary(meeting, now)) ?? null,
-    toSummarize: scheduled.find((meeting) => needsSummary(meeting, now)) ?? null,
-  };
 }
 
 // ---------------------------------------------------------------- reading
@@ -169,16 +149,6 @@ export function companyMeetingsQuery(companyId: number) {
     queryFn: async (): Promise<MeetingItem[]> => asItems(unwrap(await supabase.from('meetings').select(ITEM_COLUMNS).eq('company_id', companyId)
       .order('scheduled_at', { ascending: false }).order('id', { ascending: false }).limit(MEETING_LIST_LIMIT))),
   });
-}
-
-/** A company a meeting can be scheduled with, for the schedule dialog opened from the Meetings screen. */
-export type CompanyChoice = Pick<Tables<'companies'>, 'id' | 'name'>;
-
-/** Companies whose name contains the text, at most 20, by name. */
-export async function searchCompanies(text: string): Promise<CompanyChoice[]> {
-  const term = text.trim().replace(/[%_,()]/g, ' ');
-  if (term === '') return [];
-  return unwrap(await supabase.from('companies').select('id, name').ilike('name', `%${term}%`).order('name').limit(20));
 }
 
 /** The open leads of a company, to link a new meeting to one. */

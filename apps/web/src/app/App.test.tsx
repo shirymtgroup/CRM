@@ -13,10 +13,10 @@ import { NAV_ITEMS, RENAMED_PATHS, renamedTarget } from './navigation.ts';
 
 vi.mock('@/features/auth/api.ts');
 
-type Table = 'leads' | 'settings' | 'tasks' | 'drafts' | 'companies' | 'profiles' | 'search_templates' | 'watch_lists' | 'exclusions' | 'offerings' | 'meetings' | 'audit_log';
+type Table = 'contacts' | 'leads' | 'settings' | 'tasks' | 'drafts' | 'companies' | 'profiles' | 'search_templates' | 'watch_lists' | 'exclusions' | 'offerings' | 'meetings' | 'audit_log';
 /** What the rebuilt screens read: nothing yet, except one task of mine. */
 const answers = (changes: Partial<Record<Table, FakeAnswer>> = {}) => answerTables<Table>({
-  leads: ok([]), settings: ok([]), drafts: ok([], 0), companies: ok([]), profiles: ok([]), search_templates: ok([]), watch_lists: ok([]), exclusions: ok([]),
+  contacts: ok([]), leads: ok([]), settings: ok([]), drafts: ok([], 0), companies: ok([]), profiles: ok([]), search_templates: ok([]), watch_lists: ok([]), exclusions: ok([]),
   offerings: ok([]), meetings: ok([], 0), audit_log: ok([]),
   tasks: ok([{ id: 1, company_id: 7, description: 'Call Dana', assignee_id: 'u1', due_date: '2020-01-01', done: false, is_client_commitment: false,
     company: { id: 7, name: 'Arava' }, assignee: { id: 'u1', display_name: 'Shir' } }]),
@@ -32,7 +32,7 @@ beforeAll(async () => {
     import('@/features/review/pages/ReviewPage.tsx'), import('@/features/templates/pages/TemplatesPage.tsx'),
     import('@/features/templates/pages/TemplatePage.tsx'), import('@/features/lists/pages/ListsPage.tsx'), import('@/features/lists/pages/WatchListPage.tsx'),
     import('@/features/reports/pages/ReportsPage.tsx'), import('@/features/meetings/pages/MeetingsPage.tsx'),
-    import('@/features/outreach/pages/OutreachPage.tsx'), import('@/features/outreach/pages/OutreachSettingsPage.tsx'),
+    import('@/features/tasks/pages/TasksPage.tsx'), import('@/features/companies/pages/CompaniesPage.tsx'), import('@/features/outreach/pages/OutreachPage.tsx'), import('@/features/outreach/pages/OutreachSettingsPage.tsx'),
     import('@/features/settings/pages/GeneralSettingsPage.tsx'), import('@/features/settings/pages/PeopleSettingsPage.tsx'),
     import('@/features/settings/pages/AuditSettingsPage.tsx'),
   ]);
@@ -193,10 +193,11 @@ describe('routes', () => {
 
 describe('navigation', () => {
   it('lists the screens under their groups, in the new vocabulary', async () => {
+    answers({ tasks: ok([]) });
     await renderSignedIn();
     const sidebar = screen.getByRole('navigation', { name: 'Main navigation' });
     expect(within(sidebar).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Today', 'Review', 'Lead flow', 'Outreach', 'Meetings', 'Companies', 'Search templates', 'Lists', 'Reports',
+      'Today', 'Review', 'Lead flow', 'Outreach', 'Meetings', 'Tasks', 'Companies', 'Search templates', 'Lists', 'Reports',
     ]);
     expect(['Work', 'Research'].every((group) => within(sidebar).queryByText(group))).toBe(true);
     expect(within(screen.getByRole('navigation', { name: 'Main screens' })).getAllByRole('link').map((link) => link.textContent)).toEqual([
@@ -300,9 +301,9 @@ describe('keyboard', () => {
   it('opens the palette on Ctrl+K, filters as you type and runs the chosen screen on Enter', async () => {
     await renderSignedIn();
     await userEvent.keyboard('{Control>}k{/Control}');
-    const input = screen.getByRole('combobox', { name: 'Search a screen or action…' });
+    const input = screen.getByRole('combobox', { name: 'Search companies, people, leads or a screen…' });
     expect(input).toHaveFocus();
-    expect(screen.getAllByRole('option')).toHaveLength(NAV_ITEMS.length + 2);
+    expect(screen.getAllByRole('option')).toHaveLength(NAV_ITEMS.length + 5);
     await userEvent.type(input, 'lists');
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Lists']);
     await userEvent.keyboard('{Enter}');
@@ -320,9 +321,10 @@ describe('keyboard', () => {
     await userEvent.keyboard('{ArrowUp}{ArrowUp}');
     expect(screen.getByRole('option', { selected: true })).toHaveTextContent('מעבר לעברית');
     await userEvent.type(input, 'zzz');
-    expect(screen.getByText('No results')).toBeInTheDocument();
-    await userEvent.keyboard('{ArrowDown}{Enter}');
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(await screen.findByText('Nothing found for “zzz”')).toBeInTheDocument();
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Add “zzz” as a company']);
+    await userEvent.keyboard('{Enter}');
+    expect(within(await screen.findByRole('dialog', { name: 'New company' })).getByRole('textbox', { name: /Name/ })).toHaveValue('zzz');
   });
 
   it('switches language and theme from the palette', async () => {

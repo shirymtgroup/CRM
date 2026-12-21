@@ -6,7 +6,8 @@
 import { useId } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import { BOARD_STATUSES, REAPPROACH } from '@ymt/domain';
-import { localDay, shortDay, useI18n } from '@/shared/i18n/index.ts';
+import { shortDay, useI18n } from '@/shared/i18n/index.ts';
+import { localDay } from '@/shared/lib/days.ts';
 import { Badge, Checkbox } from '@/shared/ui/index.ts';
 import type { CompanyListRow, MandateOption } from '../types.ts';
 import {

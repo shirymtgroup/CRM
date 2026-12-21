@@ -6,8 +6,9 @@ import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Copy, Download, Pause, Play, Search, Sparkles, Target } from 'lucide-react';
 import { offeringsQuery } from '@/features/leads/index.ts';
-import { ALL_TIME_FROM, researchMetricsQuery, sumOf, todayUtc, topReason } from '@/features/reports/api.ts';
+import { ALL_TIME_FROM, researchMetricsQuery, sumOf, topReason } from '@/features/reports/api.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
+import { todayUtc } from '@/shared/lib/days.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import {
   Badge, Button, ButtonLink, EmptyState, Loaded, NextStep, PageBody, PageHeader, RecordLayout, Section, Skeleton, SkeletonRows, StatTile,

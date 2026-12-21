@@ -4,9 +4,10 @@
 import { AWAITING_REVIEW } from '@ymt/domain';
 import { needsYou } from '@/features/flow/index.ts';
 import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
-import { addDays, dayOf, nextDayOf } from '@/features/flow/components/flowText.ts';
+import { nextDayOf } from '@/features/flow/components/flowText.ts';
 import { needsSummary, type MeetingItem } from '@/features/meetings/index.ts';
 import type { TaskWithCompany } from '@/features/tasks/index.ts';
+import { addDays, dayOf } from '@/shared/lib/days.ts';
 
 export const TODAY_SECTIONS = ['overdue', 'today', 'week'] as const;
 export type TodaySection = (typeof TODAY_SECTIONS)[number];

@@ -3,8 +3,9 @@
 
 import { useState } from 'react';
 import { useFormat, useI18n, type StringKey } from '@/shared/i18n/index.ts';
+import { todayUtc } from '@/shared/lib/days.ts';
 import { FieldLabel, FilterBar, SegmentedControl, TextInput } from '@/shared/ui/index.ts';
-import { PERIODS, periodRange, todayUtc, type DayRange, type Period } from '../api.ts';
+import { PERIODS, periodRange, type DayRange, type Period } from '../api.ts';
 
 const PERIOD_LABELS: Record<Period, StringKey> = {
   month: 'reports.period.month', quarter: 'reports.period.quarter', year: 'reports.period.year', custom: 'reports.period.custom',

@@ -6,7 +6,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ChevronDown, ChevronUp, Mail, Phone, X } from 'lucide-react';
-import { localDay, shortDay, useI18n } from '@/shared/i18n/index.ts';
+import { shortDay, useI18n } from '@/shared/i18n/index.ts';
+import { localDay } from '@/shared/lib/days.ts';
 import {
   Avatar, Badge, Button, ExternalLink, IconButton, ResizeHandle, TextInput, Textarea, paneWidthStyle, usePaneWidth, useToast,
 } from '@/shared/ui/index.ts';

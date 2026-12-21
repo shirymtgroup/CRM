@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { answerTables, failed, ok, runQuery } from '@/test/fakeQuery.ts';
 import {
   DEFAULT_FOLLOWUP_SETTINGS, assembleBoard, boardCardFor, fetchLeadFlowBoard, flowInputFor, followupSettings, isHiddenAsExcluded,
-  leadFlowBoardQuery, needsYou, setNextStepDate,
+  leadFlowBoardQuery, leadFlowCardQuery, needsYou, setNextStepDate,
 } from './api.ts';
 import type { FlowBoardRow } from './types.ts';
 
@@ -292,15 +292,25 @@ describe('fetchLeadFlowBoard', () => {
       'lead_id)', 'tasks(id, description, due_date, done)', 'excluded:exclusions(id)', 'drafts(', 'stage_changed_at', 'expected_value_usd',
     ]) expect(select).toContain(part);
     expect(cards[0]?.calls.slice(1)).toEqual([
-      ['not', 'status', 'in', '(rejected,deferred)'],
       ['eq', 'company.tasks.done', false],
       ['in', 'company.contacts.status', ['confirmed', 'suggested']],
       ['eq', 'company.excluded.kind', 'company'],
+      ['not', 'status', 'in', '(rejected,deferred)'],
       ['eq', 'owner_id', 'u1'],
       ['order', 'id', { ascending: false }],
       ['limit', 500],
     ]);
     expect(settingsQueries[0]?.calls).toEqual([['select', 'key, value'], ['in', 'key', ['max_followups', 'followup_after_days']]]);
+  });
+
+  it('reads one lead for its own page by the same rules, also when its company is excluded', async () => {
+    const excluded = row();
+    const { leads: cards } = answerTables({ leads: ok({ ...excluded, company: { ...excluded.company, excluded: [{ id: 1 }] } }), settings });
+    const card = await runQuery(leadFlowCardQuery(excluded.id));
+    expect(card?.flow.step).toBe('approved');
+    expect(cards[0]?.calls.slice(-2)).toEqual([['eq', 'id', excluded.id], ['maybeSingle']]);
+    answerTables({ leads: ok(null), settings });
+    await expect(runQuery(leadFlowCardQuery(404))).resolves.toBeNull();
   });
 
   it("does not filter by owner for everyone's board", async () => {

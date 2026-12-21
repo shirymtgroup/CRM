@@ -23,15 +23,22 @@ const LABELS: Record<Name, StringKey> = {
 const REQUIRED: readonly Name[] = ['name', 'industry', 'country'];
 const MORE: readonly Name[] = ['employees', 'revenue', 'registry_number'];
 
-export function NewCompanyDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+interface NewCompanyDialogProps {
+  open: boolean;
+  onClose: () => void;
+  /** The name to start with, e.g. what was searched for and not found. */
+  name?: string;
+}
+
+export function NewCompanyDialog({ open, onClose, name: startName = '' }: NewCompanyDialogProps) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const toast = useToast();
   const formId = useId();
-  const [values, setValues] = useState(EMPTY);
+  const [values, setValues] = useState({ ...EMPTY, name: startName });
   const [errors, setErrors] = useState<Partial<Record<Name, string>>>({});
   // What the duplicate check last looked for: it runs when the person leaves the name or the website field.
-  const [looked, setLooked] = useState({ name: '', website: '' });
+  const [looked, setLooked] = useState({ name: startName, website: '' });
   const duplicates = useQuery({ ...companyDuplicatesQuery(looked), enabled: open && (looked.name.trim().length >= 2 || normalizeDomain(looked.website) !== null) });
   const create = useAction(createCompany, { invalidates: [['companies']] });
 

@@ -57,7 +57,7 @@ export function AppFrame({ account, children }: AppFrameProps) {
 
   const navHotkeys: HotkeyBindings = {};
   for (const item of NAV_ITEMS) navHotkeys[item.hotkey] = () => { void navigate(item.to); };
-  useHotkeys({ '/': openPalette, '?': openShortcuts, '[': toggleSidebar, ...navHotkeys });
+  useHotkeys({ '/': openPalette, '?': openShortcuts, '[': toggleSidebar, ...navHotkeys }, { fallback: true });
 
   return (
     <div data-sidebar={sidebarCollapsed ? 'collapsed' : undefined} className="min-h-dvh md:grid md:h-dvh md:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]">
@@ -97,7 +97,7 @@ export function AppFrame({ account, children }: AppFrameProps) {
       </div>
 
       <MobileBars account={account} />
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} personId={account.id} />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );

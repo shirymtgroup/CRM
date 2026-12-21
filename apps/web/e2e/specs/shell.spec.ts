@@ -22,7 +22,7 @@ test.describe('Hebrew', () => {
   test.describe('every main area renders in Hebrew', () => {
     test.use({ language: 'he' });
     for (const [path, title] of [
-      ['/today', 'היום'], ['/review', 'סקירה'], ['/flow', 'תהליך לידים'], ['/outreach', 'פניות'], ['/meetings', 'פגישות'],
+      ['/today', 'היום'], ['/review', 'סקירה'], ['/tasks', 'משימות'], ['/flow', 'תהליך לידים'], ['/outreach', 'פניות'], ['/meetings', 'פגישות'],
       ['/companies', 'חברות'], [`/companies/${IDS.companies.arava}`, 'Arava Agritech'], [`/leads/${IDS.leads.arava}`, 'A distributor for greenhouse controllers in India'],
       ['/search', 'תבניות חיפוש'], ['/lists', 'רשימות'], ['/reports', 'דוחות'], ['/settings/general', 'כללי'],
     ] as const) {
@@ -40,7 +40,7 @@ test.describe('keyboard', () => {
     await page.goto('/today');
     await expect(h1(page, 'Today')).toBeVisible();
     await page.keyboard.press('Control+k');
-    const search = page.getByRole('combobox', { name: 'Search a screen or action…' });
+    const search = page.getByRole('combobox', { name: 'Search companies, people, leads or a screen…' });
     await expect(search).toBeFocused();
     await search.fill('lists');
     await page.keyboard.press('Enter');
@@ -48,11 +48,36 @@ test.describe('keyboard', () => {
     await expect(h1(page, 'Lists')).toBeVisible();
   });
 
+  test('the palette finds a company, and offers it again as a recent one', async ({ page }) => {
+    await page.goto('/today');
+    await expect(h1(page, 'Today')).toBeVisible();
+    await page.keyboard.press('Control+k');
+    const search = page.getByRole('combobox', { name: 'Search companies, people, leads or a screen…' });
+    await search.fill('arava');
+    await expect(page.getByRole('option', { name: /Arava Agritech/ }).first()).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(`/companies/${IDS.companies.arava}`);
+    await expect(h1(page, 'Arava Agritech')).toBeVisible();
+    await page.keyboard.press('Control+k');
+    await expect(page.getByRole('option', { name: /Arava Agritech/ })).toBeVisible();
+  });
+
+  test('a page shortcut and a "g" shortcut that share a letter do not both fire', async ({ page, backend }) => {
+    const before = JSON.stringify(backend.db.rows('leads'));
+    await page.goto(`/leads/${IDS.leads.arava}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.keyboard.press('g');
+    await page.keyboard.press('m');
+    await expect(page).toHaveURL('/meetings');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(JSON.stringify(backend.db.rows('leads'))).toBe(before);
+  });
+
   test('the palette switches the theme', async ({ page }) => {
     await page.goto('/today');
     await expect(h1(page, 'Today')).toBeVisible();
     await page.keyboard.press('/');
-    await page.getByRole('combobox', { name: 'Search a screen or action…' }).fill('dark');
+    await page.getByRole('combobox', { name: 'Search companies, people, leads or a screen…' }).fill('dark');
     await page.keyboard.press('Enter');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
@@ -61,7 +86,7 @@ test.describe('keyboard', () => {
     await page.goto('/today');
     await expect(h1(page, 'Today')).toBeVisible();
     for (const [keys, path, title] of [
-      ['r', '/review', 'Review'], ['f', '/flow', 'Lead flow'], ['o', '/outreach', 'Outreach'], ['m', '/meetings', 'Meetings'],
+      ['r', '/review', 'Review'], ['k', '/tasks', 'Tasks'], ['f', '/flow', 'Lead flow'], ['o', '/outreach', 'Outreach'], ['m', '/meetings', 'Meetings'],
       ['c', '/companies', 'Companies'], ['s', '/search', 'Search templates'], ['l', '/lists', 'Lists'], ['p', '/reports', 'Reports'],
       [',', '/settings/general', 'General'], ['t', '/today', 'Today'],
     ] as const) {

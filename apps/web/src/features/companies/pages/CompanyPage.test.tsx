@@ -171,7 +171,7 @@ describe('CompanyPage', () => {
     await user.type(form.getByRole('textbox', { name: /^What needs doing/ }), ' Ask for the tender documents ');
     expect(form.getByRole('combobox', { name: /^Assignee/ })).toHaveValue('u1');
     await user.selectOptions(form.getByRole('combobox', { name: /^Assignee/ }), 'Dana');
-    await user.click(form.getByRole('checkbox', { name: /Promised to the client/ }));
+    await user.click(form.getByRole('checkbox', { name: /The client owes us this/ }));
     await user.click(form.getByRole('button', { name: 'Add the task' }));
     await waitFor(() => expect(tasks.some((query) => query.argsOf('insert'))).toBe(true));
     expect(tasks.find((query) => query.argsOf('insert'))?.argsOf('insert')?.[0]).toEqual({

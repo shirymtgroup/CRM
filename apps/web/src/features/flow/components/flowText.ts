@@ -6,12 +6,11 @@ import {
   UserPlus, type LucideIcon,
 } from 'lucide-react';
 import { CLOSE_REASONS, LEAD_FLOW_STEPS } from '@ymt/domain';
-import type { LeadFlowAction, LeadFlowStep } from '@ymt/domain';
+import type { LeadFlow, LeadFlowAction, LeadFlowStep } from '@ymt/domain';
 import { shortDay, useI18n, type Translate } from '@/shared/i18n/index.ts';
+import { dayOf, daysSince } from '@/shared/lib/days.ts';
 import { needsYou } from '../api.ts';
 import type { LeadFlowBoardCard } from '../types.ts';
-
-const DAY_MS = 86_400_000;
 
 // Typed over the domain list: an action without an icon does not compile.
 export const ACTION_ICONS: Record<LeadFlowAction, LucideIcon> = {
@@ -38,16 +37,6 @@ export function flowGroupOf(card: Pick<LeadFlowBoardCard, 'flow' | 'status'>): F
   return isWon(card) ? 'won' : 'lost';
 }
 
-/** The calendar day (YYYY-MM-DD, UTC) of a date or a date-time, the form task due dates are stored in. */
-export function dayOf(value: string): string {
-  return value.length === 10 ? value : new Date(value).toISOString().slice(0, 10);
-}
-
-/** The day `days` after `day` (both YYYY-MM-DD). */
-export function addDays(day: string, days: number): string {
-  return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
-}
-
 /** The day of the card's next step, or null when it has no date. */
 export function nextDayOf(card: Pick<LeadFlowBoardCard, 'next_date'>): string | null {
   return card.next_date === null ? null : dayOf(card.next_date);
@@ -61,14 +50,22 @@ export function isOverdueCard(card: Pick<LeadFlowBoardCard, 'next_date' | 'flow'
 
 /** Whole days the card has been at its step. */
 export function daysAtStep(card: Pick<LeadFlowBoardCard, 'flow'>, now: Date = new Date()): number {
-  return Math.max(0, Math.floor((now.getTime() - Date.parse(card.flow.since)) / DAY_MS));
+  return daysSince(card.flow.since, now.getTime());
+}
+
+/** The draft that waits, in the queue it waits in: to approve, or approved and to send. */
+function draftTarget(next: LeadFlow['next']): string {
+  const draft = typeof next.draft_id === 'number' ? `&draft=${next.draft_id}` : '';
+  return `/outreach?view=${next.approved === true ? 'send' : 'approve'}${draft}`;
 }
 
 /** Where the lead's next action is done. */
-export function actionTarget(card: Pick<LeadFlowBoardCard, 'id' | 'flow'>): string {
+export function actionTarget(card: Pick<LeadFlowBoardCard, 'id' | 'company_id' | 'flow'>): string {
   const { kind } = card.flow.next;
   if (kind === 'decide' || kind === 'assign') return '/review';
-  if (kind === 'send') return '/outreach?view=approve';
+  if (kind === 'send') return draftTarget(card.flow.next);
+  if (kind === 'followup' && typeof card.flow.next.contact_id === 'number') return `/outreach?view=followups&person=${card.flow.next.contact_id}`;
+  if (kind === 'pick_contact' || kind === 'find_route') return `/companies/${card.company_id}`;
   // The meeting panel opens with its summary form; scheduling opens the dialog on the lead's page.
   if (kind === 'summarize' && typeof card.flow.next.meeting_id === 'number') return `/meetings?meeting=${card.flow.next.meeting_id}`;
   if (kind === 'schedule') return `/leads/${card.id}?schedule=1`;

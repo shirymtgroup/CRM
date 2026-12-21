@@ -5,14 +5,16 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useProfile } from '@/features/auth/index.ts';
+import { CompanyPicker } from '@/features/companies/components/CompanyPicker.tsx';
+import type { CompanyChoice } from '@/features/companies/index.ts';
 import { companyContactsQuery } from '@/features/contacts/index.ts';
 import { peopleQuery } from '@/features/tasks/index.ts';
 import { useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { Button, Checkbox, Dialog, ErrorBox, FieldLabel, Notice, Select, SkeletonRows, TextInput, Textarea, useToast } from '@/shared/ui/index.ts';
 import {
-  DEFAULT_DURATION, DURATION_MAX, DURATION_MIN, LOCATION_MAX, TITLE_MAX, changeMeeting, meetingProblems, openLeadsQuery, scheduleMeeting, searchCompanies,
-  type CompanyChoice, type Meeting, type MeetingInput, type MeetingItem, type MeetingProblem,
+  DEFAULT_DURATION, DURATION_MAX, DURATION_MIN, LOCATION_MAX, TITLE_MAX, changeMeeting, meetingProblems, openLeadsQuery, scheduleMeeting,
+  type Meeting, type MeetingInput, type MeetingItem, type MeetingProblem,
 } from '../api.ts';
 
 export const DURATIONS = [15, 30, 45, 60, 90, 120, 180] as const;
@@ -50,38 +52,6 @@ function defaultStart(now: Date = new Date()): { date: string; time: string } {
 
 function toggle<Value>(list: readonly Value[], value: Value, on: boolean): Value[] {
   return on ? (list.includes(value) ? [...list] : [...list, value]) : list.filter((item) => item !== value);
-}
-
-/** Search for the company of a meeting scheduled from the Meetings screen. */
-function CompanyPicker({ id, value, onChange }: { id: string; value: CompanyChoice | null; onChange: (company: CompanyChoice | null) => void }) {
-  const { t } = useI18n();
-  const [text, setText] = useState('');
-  const term = text.trim();
-  const found = useQuery({ queryKey: ['companies', 'search', term], queryFn: () => searchCompanies(term), enabled: term.length >= 2 });
-  if (value !== null) {
-    return (
-      <div className="flex items-center gap-2 text-sm">
-        <bdi className="font-semibold">{value.name}</bdi>
-        <Button size="sm" variant="ghost" onClick={() => onChange(null)}>{t('meetings.form.changeCompany')}</Button>
-      </div>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-1.5">
-      <TextInput id={id} data-autofocus dir="auto" value={text} placeholder={t('meetings.form.companySearch')} onChange={(event) => setText(event.target.value)} />
-      {term.length >= 2 && found.data !== undefined && (found.data.length === 0
-        ? <p className="text-xs text-subtle">{t('meetings.form.noCompany')}</p>
-        : (
-          <ul aria-label={t('meetings.form.companyResults')} className="relative max-h-40 divide-y divide-line overflow-auto rounded-control border border-line">
-            {found.data.map((company) => (
-              <li key={company.id}>
-                <button type="button" className="w-full px-2.5 py-1.5 text-start text-sm hover:bg-sunken" onClick={() => onChange(company)}><bdi>{company.name}</bdi></button>
-              </li>
-            ))}
-          </ul>
-        ))}
-    </div>
-  );
 }
 
 interface AttendeesProps {

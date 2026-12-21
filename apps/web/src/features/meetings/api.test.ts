@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { localDay } from '@/shared/lib/days.ts';
 import { answerTables, failed, ok, runQuery } from '@/test/fakeQuery.ts';
 import { fakeSupabase } from '@/test/fakeSupabase.ts';
 import { meetingRow } from '@/test/meetings.ts';
 import {
-  cancelMeeting, changeMeeting, completeMeeting, endOf, fetchMeetings, leadMeetingsQuery, localDay, meetingDetailQuery, meetingProblems,
-  meetingsAhead, meetingState, meetingsQuery, needsSummary, scheduleMeeting, summaryProblems, toSummarizeCountQuery,
+  cancelMeeting, changeMeeting, completeMeeting, endOf, fetchMeetings, leadMeetingsQuery, meetingDetailQuery, meetingProblems,
+  meetingState, meetingsQuery, needsSummary, scheduleMeeting, summaryProblems, toSummarizeCountQuery,
 } from './api.ts';
 
 const NOW = new Date('2026-12-10T09:00:00Z');
@@ -26,20 +27,6 @@ describe('meeting states', () => {
     expect(meetingState({ status: 'scheduled', scheduled_at: '2026-12-11T09:00:00Z' }, NOW)).toBe('scheduled');
     expect(meetingState({ status: 'done', scheduled_at: '2026-12-01T09:00:00Z' }, NOW)).toBe('done');
     expect(meetingState({ status: 'cancelled', scheduled_at: '2026-12-11T09:00:00Z' }, NOW)).toBe('cancelled');
-  });
-
-  it('finds the next meeting and the oldest one waiting for a summary', () => {
-    const list = [
-      { id: 1, status: 'scheduled', scheduled_at: '2026-12-12T09:00:00Z' },
-      { id: 2, status: 'scheduled', scheduled_at: '2026-12-11T09:00:00Z' },
-      { id: 3, status: 'scheduled', scheduled_at: '2026-12-08T09:00:00Z' },
-      { id: 4, status: 'scheduled', scheduled_at: '2026-12-05T09:00:00Z' },
-      { id: 5, status: 'cancelled', scheduled_at: '2026-12-10T10:00:00Z' },
-    ];
-    const ahead = meetingsAhead(list, NOW);
-    expect(ahead.next?.id).toBe(2);
-    expect(ahead.toSummarize?.id).toBe(4);
-    expect(meetingsAhead([], NOW)).toEqual({ next: null, toSummarize: null });
   });
 
   it('gives the local day and the end of a meeting', () => {

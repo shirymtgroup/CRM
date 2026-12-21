@@ -1,9 +1,10 @@
 // One lead in the review queue, kept short: the company, a small dot when the lead has a flag (red when the quote was
 // not found on its page; its name in the tooltip and for screen readers) and the day the lead was added.
 
-import { localDay, shortDay, useFormat, useI18n } from '@/shared/i18n/index.ts';
+import { shortDay, useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { QueueItem } from '@/shared/ui/index.ts';
 import { flagLabel } from '@/features/leads/index.ts';
+import { localDay } from '@/shared/lib/days.ts';
 import type { QueueEntry } from '../queue.ts';
 
 export function ReviewItem({ entry }: { entry: QueueEntry }) {

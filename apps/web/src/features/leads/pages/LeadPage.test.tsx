@@ -29,6 +29,9 @@ const LEAD = {
   source: { id: 3, url: 'https://aquapure.example/news', title: 'News', published_on: '2026-11-01', kind: 'web' },
   template: { id: 2, code: 'IN-WATER', name: 'Water in India' }, version: { id: 4, version: 3, service_codes: ['IL-1'] },
   company: {
+    // What the lead's next step is worked out from: the company's meetings and open tasks, and whether it is excluded.
+    meetings: [{ id: 41, status: 'done', scheduled_at: '2026-12-03T10:00:00+00:00', created_at: '2026-12-01T09:00:00+00:00', lead_id: 12 }],
+    tasks: [], excluded: [], general_email: null, general_phone: null,
     id: 7, name: 'AquaPure Systems', industry: 'Water', country: 'Israel', is_client: false, sector: null, subsector: null, website: 'aquapure.example',
     employees_min: 50, employees_max: 200, revenue_usd_min: null, revenue_usd_max: null, israel_connection: 'hq_israel', export_proof: 'proven',
     markets: { india: { status: 'exploring', fit: 'fit', note: 'Office in Mumbai', source_url: null, checked_at: null } },
@@ -44,27 +47,31 @@ const LEAD = {
   },
   owner: SHIR,
   drafts: [
-    { id: 1, kind: 'first_approach', status: 'sent', sent_at: '2026-11-27T09:00:00+00:00' },
-    { id: 2, kind: 'approach_followup', status: 'sent', sent_at: '2026-12-01T09:00:00+00:00' },
-    { id: 3, kind: 'approach_followup', status: 'pending', sent_at: null },
+    { id: 1, kind: 'first_approach', status: 'sent', channel: 'email', contact_id: 5, created_at: '2026-11-26T10:00:00+00:00', sent_at: '2026-11-27T09:00:00+00:00' },
+    { id: 2, kind: 'approach_followup', status: 'sent', channel: 'email', contact_id: 5, created_at: '2026-11-30T09:00:00+00:00', sent_at: '2026-12-01T09:00:00+00:00' },
+    { id: 3, kind: 'approach_followup', status: 'pending', channel: 'email', contact_id: 5, created_at: '2026-12-08T09:00:00+00:00', sent_at: null },
   ],
 };
+/** The lead with other meetings, contacts or fields of its company. */
+const withCompany = (company: Partial<typeof LEAD.company>, changes: Record<string, unknown> = {}) => ({ ...LEAD, ...changes, company: { ...LEAD.company, ...company } });
 const LOST = { ...LEAD, status: 'lost', close_reason: 'no_answer', close_note: 'Three tries', closed_at: '2026-12-06T09:00:00+00:00' };
 const OFFERINGS = [{ code: 'IL-1', line: 'IL', name_en: 'Market entry', name_he: 'כניסה לשוק', status: 'ready' }];
 const CONTACTS = [{ id: 5, company_id: 7, full_name: 'Noa Levi', job_title: 'VP Sales', status: 'confirmed' }];
 const TASKS = [{ id: 50, company_id: 7, description: 'Send the partners deck', assignee_id: 'u1', assignee: SHIR, due_date: null, done: false, is_client_commitment: false }];
 
-type Table = 'leads' | 'contacts' | 'tasks' | 'activities' | 'profiles' | 'offerings' | 'meetings';
-/** The lead has had its meeting, so the next step is the quote. */
+type Table = 'settings' | 'leads' | 'contacts' | 'tasks' | 'activities' | 'profiles' | 'offerings' | 'meetings';
+/** The lead has had its meeting. */
 const HELD = meetingRow({ id: 41, status: 'done', scheduled_at: '2026-12-03T10:00:00+00:00', summary: 'They want a pilot.' });
 const answers = (changes: Partial<Record<Table, FakeAnswer>> = {}) => answerTables<Table>({
-  leads: ok(LEAD), contacts: ok(CONTACTS), tasks: ok(TASKS), activities: ok(ACTIVITIES), profiles: ok([SHIR]), offerings: ok(OFFERINGS), meetings: ok([HELD]), ...changes,
+  settings: ok([]), leads: ok(LEAD), contacts: ok(CONTACTS), tasks: ok(TASKS), activities: ok(ACTIVITIES), profiles: ok([SHIR]), offerings: ok(OFFERINGS), meetings: ok([HELD]), ...changes,
 });
 
 function renderPage(route = '/leads/12', language: 'en' | 'he' = 'en') {
   return renderWithProviders(<Routes><Route path="/leads/:id" element={<LeadPage />} /></Routes>, { route, language });
 }
 const ready = (name = 'A distributor in India') => screen.findByRole('heading', { level: 2, name });
+/** The calls of gate functions that change something; reading the settings is one too, but changes nothing. */
+const writes = () => fakeSupabase.rpc.mock.calls.filter(([name]) => name !== 'outreach_settings');
 const updates = (queries: { argsOf: (method: 'update') => unknown[] | undefined }[]) => queries.flatMap((query) => query.argsOf('update') ?? []);
 
 beforeEach(() => {
@@ -108,7 +115,8 @@ describe('LeadPage', () => {
       expect.stringMatching(/^Approachdone26\/11\/2026$/), expect.stringMatching(/^Meetingcurrent stage02\/12\/2026$/), 'Quotenot reachedNot yet',
     ]);
     expect(stages[1]).toHaveAttribute('aria-current', 'step');
-    expect(screen.getByRole('heading', { name: 'Bring the lead to Quote' })).toBeInTheDocument();
+    // The meeting was held: by the rules of the lead flow, closing is next.
+    expect(await screen.findByRole('heading', { name: 'Close the deal' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Edit: Expected value \(USD\)/ })).toHaveTextContent('US$45,000');
     expect(screen.getByRole('button', { name: /^Edit: Model/ })).toHaveTextContent('Retainer');
 
@@ -168,7 +176,7 @@ describe('LeadPage', () => {
     const dialog = within(screen.getByRole('dialog', { name: 'Verify AquaPure Systems' }));
     await user.click(dialog.getByRole('button', { name: 'Send to verify' }));
     expect(dialog.getByText('This decision needs a note.')).toBeInTheDocument();
-    expect(fakeSupabase.rpc).not.toHaveBeenCalled();
+    expect(writes()).toEqual([]);
     await user.type(dialog.getByRole('textbox', { name: /^What should be checked/ }), ' Is the Mumbai office real? ');
     await user.click(dialog.getByRole('button', { name: 'Send to verify' }));
     await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('decide_lead', { p_lead_id: 12, p_decision: 'verify', p_note: 'Is the Mumbai office real?' }));
@@ -184,7 +192,7 @@ describe('LeadPage', () => {
     expect(screen.getByRole('heading', { name: 'Assign an owner' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Accept/ })).not.toBeInTheDocument();
     await user.keyboard('a');
-    expect(fakeSupabase.rpc).not.toHaveBeenCalled();
+    expect(writes()).toEqual([]);
     await user.click(screen.getByRole('button', { name: 'Assign' }));
     expect(screen.getByText('Choose a person first.')).toBeInTheDocument();
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Owner' }), 'Dana');
@@ -248,7 +256,7 @@ describe('LeadPage', () => {
     expect(await screen.findByText('Decided by Shir on 26/11/2026')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Accept/ })).not.toBeInTheDocument();
     await user.keyboard('a');
-    expect(fakeSupabase.rpc).not.toHaveBeenCalled();
+    expect(writes()).toEqual([]);
     expect(await screen.findByText('We are looking for a distribution partner in western India.')).toBeInTheDocument();
   });
 
@@ -297,7 +305,7 @@ describe('LeadPage', () => {
     await user.keyboard(']');
     await user.click(within(screen.getByRole('dialog', { name: 'Move to Quote?' })).getByRole('button', { name: 'Cancel' }));
     expect(updates(leads)).toEqual([]);
-    await user.click(screen.getByRole('button', { name: /^Move to Quote/ }));
+    await user.click(await screen.findByRole('button', { name: /^Move to Quote/ }));
     await user.click(within(screen.getByRole('dialog', { name: 'Move to Quote?' })).getByRole('button', { name: 'Move' }));
     await waitFor(() => expect(updates(leads)).toEqual([{ stage: 'quote' }]));
   });
@@ -317,7 +325,9 @@ describe('LeadPage', () => {
     answers({ leads: ok({ ...LEAD, stage: 'quote' }) });
     renderPage();
     await ready();
-    expect(screen.getByRole('heading', { name: 'Close the lead' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Close the deal' })).toBeInTheDocument();
+    expect(screen.getByText('This is the last stage: close it as won or without a deal.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Move to/ })).not.toBeInTheDocument();
   });
 
   it('closes as lost with a reason through the database, "do not suggest again" on by default', async () => {
@@ -349,7 +359,7 @@ describe('LeadPage', () => {
     await ready();
     await user.keyboard('w');
     await user.click(within(screen.getByRole('dialog', { name: 'Mark the lead as won?' })).getByRole('button', { name: 'Cancel' }));
-    expect(fakeSupabase.rpc).not.toHaveBeenCalled();
+    expect(writes()).toEqual([]);
     await user.click(screen.getAllByRole('button', { name: /^Mark as won/ })[0] as HTMLElement);
     await user.click(within(screen.getByRole('dialog', { name: 'Mark the lead as won?' })).getByRole('button', { name: 'Mark as won' }));
     await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('close_lead', { p_lead_id: 12, p_outcome: 'won' }));
@@ -480,7 +490,7 @@ describe('LeadPage', () => {
 
   it('asks for a meeting at the meeting stage, schedules one from the lead and then shows it as the next step', async () => {
     const user = userEvent.setup();
-    const { meetings } = answers({ meetings: ok([]) });
+    const { meetings } = answers({ meetings: ok([]), leads: ok(withCompany({ meetings: [] })) });
     fakeSupabase.rpc.mockResolvedValue({ data: meetingRow(), error: null });
     renderPage();
     await ready();
@@ -499,19 +509,20 @@ describe('LeadPage', () => {
     await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('schedule_meeting', expect.objectContaining({
       p_lead_id: 12, p_title: 'First call', p_contact_ids: [5], p_person_ids: ['u1'], p_duration_minutes: 60,
     })));
-    expect(fakeSupabase.rpc.mock.calls[0]?.[1]).not.toHaveProperty('p_company_id');
+    expect(writes()[0]?.[1]).not.toHaveProperty('p_company_id');
   });
 
   it('shows the coming meeting as the next step, and asks for the summary once its time has passed', async () => {
     const user = userEvent.setup();
-    answers({ meetings: ok([meetingRow()]) });
+    const booked = (scheduled_at: string) => withCompany({ meetings: [{ id: 40, status: 'scheduled', scheduled_at, created_at: '2026-12-01T09:00:00+00:00', lead_id: 12 }] });
+    answers({ meetings: ok([meetingRow()]), leads: ok(booked('2026-12-11T10:00:00+00:00')) });
     const first = renderPage();
     await ready();
     expect(await screen.findByRole('heading', { name: /^Meeting on / })).toBeInTheDocument();
     expect(within(screen.getByRole('list', { name: 'Meetings' })).getByText('Scheduled')).toBeInTheDocument();
     first.unmount();
 
-    answers();
+    answers({ leads: ok(booked('2026-12-09T10:00:00+00:00')) });
     answerMeetings([meetingRow({ scheduled_at: '2026-12-09T10:00:00+00:00' })]);
     renderPage();
     await ready();
@@ -523,5 +534,59 @@ describe('LeadPage', () => {
     await user.type(panel.getByLabelText(/^What happened/), 'They want a pilot.');
     await user.click(panel.getByRole('button', { name: /^Save summary/ }));
     await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('complete_meeting', expect.objectContaining({ p_meeting_id: 40, p_summary: 'They want a pilot.' })));
+  });
+
+  describe('the next step of a lead at the first stage', () => {
+    const draft = (changes: Record<string, unknown>) => ({ id: 9, kind: 'first_approach', status: 'pending', channel: 'email', contact_id: 5, created_at: '2026-12-01T09:00:00+00:00', sent_at: null, ...changes });
+    const nobody = { contacts: [], meetings: [] };
+    it.each([
+      ['somebody can be reached', { meetings: [] }, { drafts: [] }, 'Write the first message', 'Write first approach', null],
+      ['nobody can be reached', nobody, { drafts: [] }, 'Find a way to reach them', 'Open the company', '/companies/7'],
+      ['only a suggested person', { ...nobody, contacts: LEAD.company.contacts.slice(1) }, { drafts: [] }, 'Choose who to contact', 'Open its people', '/companies/7'],
+      ['a draft waits for approval', { meetings: [] }, { drafts: [draft({})] }, 'Approve & send the message', 'Open draft', '/outreach?view=approve&draft=9'],
+      ['a draft is approved', { meetings: [] }, { drafts: [draft({ status: 'approved' })] }, 'Approve & send the message', 'Open draft', '/outreach?view=send&draft=9'],
+      ['a message just went out', { meetings: [] }, { drafts: [draft({ status: 'sent', sent_at: '2026-12-09T09:00:00+00:00' })] }, 'Waiting for a reply', 'Record a reply…', null],
+      ['a follow-up is due', { meetings: [] }, { drafts: [draft({ status: 'sent', sent_at: '2026-12-01T09:00:00+00:00' })] }, 'Send a second message', 'Write follow-up', '/outreach?view=followups&person=5'],
+      ['they answered', { meetings: [] }, { drafts: [], replied_at: '2026-12-08T09:00:00+00:00' }, 'Schedule a meeting', 'Schedule', null],
+    ])('%s', async (_case, company, changes, title, button, to) => {
+      answers({ leads: ok(withCompany(company, { stage: 'approach', ...changes })) });
+      renderPage();
+      const block = within(await screen.findByRole('region', { name: title }));
+      if (to === null) expect(block.getByRole('button', { name: button })).toBeInTheDocument();
+      else expect(block.getByRole('link', { name: button })).toHaveAttribute('href', to);
+    });
+  });
+
+  it('says why the next step could not be worked out, without losing the page', async () => {
+    answers({ settings: failed('permission denied for table settings') });
+    renderPage();
+    await ready();
+    expect(await screen.findByText('The next step could not be worked out: permission denied for table settings')).toBeInTheDocument();
+  });
+
+  it('hands the lead over to another person from its details', async () => {
+    const user = userEvent.setup();
+    answers({ profiles: ok([{ id: 'u2', display_name: 'Dana' }, SHIR]) });
+    fakeSupabase.rpc.mockResolvedValue({ data: { ...LEAD, owner_id: 'u2' }, error: null });
+    renderPage();
+    await ready();
+    await user.click(screen.getByRole('button', { name: /^Edit: Owner/ }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Edit: Owner' }), 'Dana');
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('assign_lead', { p_lead_id: 12, p_owner_id: 'u2' }));
+    expect(await screen.findByText('Dana is the owner now')).toBeInTheDocument();
+  });
+
+  it('adds a task of the lead', async () => {
+    const user = userEvent.setup();
+    const { tasks } = answers();
+    renderPage();
+    await ready();
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'New task' }));
+    expect(dialog.getByText('AquaPure Systems')).toBeInTheDocument();
+    await user.type(dialog.getByRole('textbox', { name: /What needs doing/ }), 'Send references');
+    await user.click(dialog.getByRole('button', { name: 'Create task' }));
+    await waitFor(() => expect(tasks.find((query) => query.argsOf('insert'))?.argsOf('insert')?.[0]).toMatchObject({ company_id: 7, lead_id: 12, description: 'Send references' }));
   });
 });

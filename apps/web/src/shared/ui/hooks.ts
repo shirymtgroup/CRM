@@ -53,33 +53,65 @@ function isTypingTarget(target: EventTarget | null): boolean {
 
 export type HotkeyBindings = Record<string, () => void>;
 
+interface HotkeyOptions {
+  /** The bindings of the frame around a screen: a key the screen binds itself is the screen's alone. */
+  fallback?: boolean;
+}
+
+interface HotkeyScope {
+  bindings: HotkeyBindings;
+  fallback: boolean;
+}
+
+/** How long after "g" the second key still counts as part of the sequence. */
+const SEQUENCE_MS = 1500;
+/** Everything bound now. One listener reads it, so all scopes agree on whether a key ends a sequence or stands alone. */
+const scopes = new Set<HotkeyScope>();
+let pending: { key: string; at: number } | null = null;
+
+function handlersFor(binding: string): (() => void)[] {
+  const bound = [...scopes].filter((scope) => Object.hasOwn(scope.bindings, binding));
+  const own = bound.filter((scope) => !scope.fallback);
+  return (own.length > 0 ? own : bound).flatMap((scope) => scope.bindings[binding] ?? []);
+}
+
+function onHotkey(event: KeyboardEvent): void {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) return;
+  const key = event.key.toLowerCase();
+  // Holding Shift for "?" is a press of its own, not the second key.
+  if (key === 'shift') return;
+  const first = pending !== null && Date.now() - pending.at < SEQUENCE_MS ? pending.key : null;
+  pending = null;
+  // The second key of a sequence never counts as a key of its own: "g s" goes to a screen and does not also press "s".
+  const handlers = handlersFor(first === null ? key : `${first} ${key}`);
+  if (handlers.length > 0) {
+    event.preventDefault();
+    for (const handler of handlers) handler();
+    return;
+  }
+  if ([...scopes].some((scope) => Object.keys(scope.bindings).some((binding) => binding.startsWith(`${key} `)))) pending = { key, at: Date.now() };
+}
+
 /**
  * Keyboard shortcuts. `bindings` maps a key ("/", "?") or a two-key sequence ("g i") to a handler.
  * Ignored while typing in a field. Modifier shortcuts (Ctrl/⌘+K) are handled by their owners.
  */
-export function useHotkeys(bindings: HotkeyBindings): void {
-  const pending = useRef<string | null>(null);
-  const latest = useRef(bindings);
+export function useHotkeys(bindings: HotkeyBindings, { fallback = false }: HotkeyOptions = {}): void {
+  const scope = useRef<HotkeyScope>({ bindings, fallback });
   useEffect(() => {
-    latest.current = bindings;
+    scope.current.bindings = bindings;
+    scope.current.fallback = fallback;
   });
 
   useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) return;
-      const key = event.key.toLowerCase();
-      const sequence = pending.current ? `${pending.current} ${key}` : key;
-      const handler = latest.current[sequence];
-      if (handler) {
-        event.preventDefault();
-        pending.current = null;
-        handler();
-        return;
-      }
-      const startsSequence = Object.keys(latest.current).some((binding) => binding.startsWith(`${key} `));
-      pending.current = startsSequence ? key : null;
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    const own = scope.current;
+    if (scopes.size === 0) window.addEventListener('keydown', onHotkey);
+    scopes.add(own);
+    return () => {
+      scopes.delete(own);
+      if (scopes.size > 0) return;
+      window.removeEventListener('keydown', onHotkey);
+      pending = null;
+    };
   }, []);
 }

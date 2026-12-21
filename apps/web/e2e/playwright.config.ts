@@ -5,6 +5,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = Number(process.env.E2E_PORT ?? 4319);
+/** A Chromium that is already on the machine (a cloud session, a locked-down PC), instead of the one Playwright downloads. */
+const CHROMIUM = process.env.E2E_CHROMIUM;
 
 export default defineConfig({
   testDir: './specs',
@@ -26,6 +28,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
     // Nothing may leave the machine: the fake host does not resolve, and every request to it is answered by the fake.
     serviceWorkers: 'block',
+    ...(CHROMIUM ? { launchOptions: { executablePath: CHROMIUM } } : {}),
   },
   projects: [
     { name: 'e2e', testIgnore: /visual\.spec\.ts/ },

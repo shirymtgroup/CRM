@@ -1,7 +1,7 @@
 // The quick view of one lead, beside the Lead flow table: the next step with its button, the properties
 // (the date is edited here), and the last entries of the company's timeline.
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ACTIVITY_CHANNELS, LEAD_FLOW_STEPS } from '@ymt/domain';
 import { companyTimelineQuery } from '@/features/activities/index.ts';
@@ -73,6 +73,8 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
   const mine = needsYou(card);
   const closed = card.flow.step === 'closed';
   const doLabel = text.doLabel(card);
+  const writing = card.flow.next.kind === 'draft_message';
+  const approachLead = { id: card.id, status: card.status, company_name: card.company_name };
   const day = nextDayOf(card);
   const stepNumber = LEAD_FLOW_STEPS.indexOf(card.flow.step) + 1;
 
@@ -107,6 +109,11 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
     { key: 'last', label: t('flow.prop.last'), value: text.lastActivity(card) },
   ];
 
+  let action: ReactNode;
+  if (writing) action = <WriteFirstApproach lead={approachLead} size="lg" variant="primary" />;
+  else if (card.flow.next.kind === 'schedule') action = <Button size="lg" onClick={() => setScheduling(true)}>{doLabel}</Button>;
+  else if (doLabel !== null) action = <ButtonLink to={actionTarget(card)} variant="primary" size="lg">{doLabel}</ButtonLink>;
+
   return (
     <>
       <NextStep
@@ -114,9 +121,7 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
         icon={ACTION_ICONS[card.flow.next.kind]}
         eyebrow={t('flow.peek.eyebrow', { step: stepNumber, total: LEAD_FLOW_STEPS.length })}
         title={text.actionLabel(card)}
-        action={doLabel === null ? undefined : card.flow.next.kind === 'schedule'
-          ? <Button size="lg" onClick={() => setScheduling(true)}>{doLabel}</Button>
-          : <ButtonLink to={actionTarget(card)} variant="primary" size="lg">{doLabel}</ButtonLink>}
+        action={action}
         secondary={card.flow.next.kind === 'meeting_upcoming' && typeof card.flow.next.meeting_id === 'number'
           ? <ButtonLink to={`/meetings?meeting=${card.flow.next.meeting_id}`} size="lg">{t('meetings.lead.details')}</ButtonLink>
           : undefined}
@@ -132,7 +137,7 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
         <RecentActivity companyId={card.company_id} />
       </Section>
       <div className="mt-auto flex flex-wrap justify-end gap-2 border-t border-line pt-3">
-        <WriteFirstApproach lead={{ id: card.id, status: card.status, company_name: card.company_name }} variant="ghost" />
+        {!writing && <WriteFirstApproach lead={approachLead} variant="ghost" />}
         {card.status === 'open' && card.flow.next.kind !== 'schedule' && (
           <Button variant="ghost" onClick={() => setScheduling(true)}>{t('meetings.lead.meeting')}</Button>
         )}

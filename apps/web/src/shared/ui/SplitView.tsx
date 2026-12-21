@@ -130,8 +130,7 @@ export function QueueItem({ itemKey, title, summary, meta, end, unread = false, 
   const element = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // jsdom has no scrollIntoView.
-    if (selected && typeof element.current?.scrollIntoView === 'function') element.current.scrollIntoView({ block: 'nearest' });
+    if (selected) element.current?.scrollIntoView({ block: 'nearest' });
   }, [selected]);
 
   return (

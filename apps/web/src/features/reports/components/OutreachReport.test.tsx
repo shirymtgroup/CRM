@@ -36,7 +36,7 @@ describe('OutreachReport', () => {
     const funnel = within(screen.getByRole('list', { name: 'From first message to client' }));
     expect(funnel.getByText('Replied').parentElement).toHaveTextContent('4 · 40%');
     expect(screen.getByRole('list', { name: 'How the lost leads ended' })).toBeInTheDocument();
-    expect(screen.getByText('1 still wait for a reply.')).toBeInTheDocument();
+    expect(screen.getByText('1 still waits for a reply.')).toBeInTheDocument();
   });
 
   it('asks for another period and says when it is empty', async () => {

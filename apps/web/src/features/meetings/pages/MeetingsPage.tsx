@@ -2,23 +2,26 @@
 // meeting panel (?meeting=<id>): its details, or the summary form when its time has passed. The view, the filter and
 // the open meeting live in the address.
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarPlus, CalendarX, NotebookPen, SearchX } from 'lucide-react';
 import { useProfile } from '@/features/auth/index.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
+import { localDay } from '@/shared/lib/days.ts';
+import { useAddressSwitch } from '@/shared/lib/useAddressSwitch.ts';
 import {
   Button, DataTable, EmptyState, FilterBar, Notice, PageBody, PageHeader, SearchField, SegmentedControl, StatusBadge, useHotkeys, type DataColumn,
 } from '@/shared/ui/index.ts';
 import {
-  MEETING_LIST_LIMIT, isMeetingView, localDay, meetingState, meetingsQuery, toSummarizeCountQuery, type MeetingItem, type MeetingView,
+  MEETING_LIST_LIMIT, isMeetingView, meetingState, meetingsQuery, toSummarizeCountQuery, type MeetingItem, type MeetingView,
 } from '../api.ts';
 import { MeetingPanel } from '../components/MeetingPanel.tsx';
 import { ScheduleMeetingDialog, type ScheduleFrom } from '../components/MeetingDialog.tsx';
 import { STATE_TONES, isLink, useMeetingText } from '../components/meetingText.ts';
 
 const NO_MEETINGS: readonly MeetingItem[] = [];
+const ANYWHERE: ScheduleFrom = { kind: 'anywhere' };
 
 /** The words a search looks in: title, company, people and place. */
 function matches(meeting: MeetingItem, query: string): boolean {
@@ -34,7 +37,7 @@ export function MeetingsPage() {
   const text = useMeetingText();
   const profile = useProfile();
   const [params, setParams] = useSearchParams();
-  const [scheduling, setScheduling] = useState<ScheduleFrom | null>(null);
+  const [scheduling, setScheduling] = useAddressSwitch('new');
 
   const viewParam = params.get('view');
   const view: MeetingView = isMeetingView(viewParam) ? viewParam : 'upcoming';
@@ -59,9 +62,7 @@ export function MeetingsPage() {
   }
 
   useHotkeys({
-    n: () => setScheduling({ kind: 'anywhere' }),
-    // "G M" is the shell's way to this screen: the M is then not ours.
-    'g m': () => undefined,
+    n: () => setScheduling(true),
   });
 
   const columns: DataColumn<MeetingItem>[] = [
@@ -104,7 +105,7 @@ export function MeetingsPage() {
   const emptyAll = view === 'upcoming'
     ? (
       <EmptyState icon={CalendarX} title={t('meetings.empty.upcoming')}
-        action={<Button icon={CalendarPlus} onClick={() => setScheduling({ kind: 'anywhere' })}>{t('meetings.schedule')}</Button>}>
+        action={<Button icon={CalendarPlus} onClick={() => setScheduling(true)}>{t('meetings.schedule')}</Button>}>
         {mine ? t('meetings.empty.mineHint') : undefined}
       </EmptyState>
     )
@@ -118,7 +119,7 @@ export function MeetingsPage() {
     <PageBody layout="flush">
       <PageHeader
         title={t('nav.meetings')}
-        actions={<Button icon={CalendarPlus} kbd="N" onClick={() => setScheduling({ kind: 'anywhere' })}>{t('meetings.schedule')}</Button>}
+        actions={<Button icon={CalendarPlus} kbd="N" onClick={() => setScheduling(true)}>{t('meetings.schedule')}</Button>}
       />
       <FilterBar
         end={(
@@ -168,7 +169,7 @@ export function MeetingsPage() {
         onRetry={() => { void list.refetch(); }}
       />
       <MeetingPanel meetingId={openId > 0 ? openId : null} onClose={() => change({ meeting: null })} />
-      <ScheduleMeetingDialog from={scheduling} onClose={() => setScheduling(null)} onSaved={(meeting) => change({ meeting: String(meeting.id) })} />
+      <ScheduleMeetingDialog from={scheduling ? ANYWHERE : null} onClose={() => setScheduling(false)} onSaved={(meeting) => change({ meeting: String(meeting.id) })} />
     </PageBody>
   );
 }

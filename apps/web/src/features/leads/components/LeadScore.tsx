@@ -1,4 +1,4 @@
-// The score of a lead: the ring, the tier, and the five parts with what each part's level means. Shared by the
+// The score of a lead: the ring, the tier, and the five parts, each with why it got its points. Shared by the
 // Review screen and the lead page.
 
 import { SCORE_PARTS, type Score } from '@ymt/domain';
@@ -30,16 +30,11 @@ export function LeadScoreCard({ score, className = '' }: LeadScoreCardProps) {
       </div>
       <ScoreParts
         className="mt-3.5"
-        parts={SCORE_PARTS.map((part) => ({ key: part, label: scorePartLabel(t, part), points: points(score.parts[part].points), max: score.parts[part].max }))}
+        parts={SCORE_PARTS.map((part) => ({
+          key: part, label: scorePartLabel(t, part), points: points(score.parts[part].points), max: score.parts[part].max,
+          reason: scoreLevelLabel(t, part, score.parts[part].level),
+        }))}
       />
-      <dl className="mt-3 flex flex-col gap-1 border-t border-line pt-2.5 text-xs">
-        {SCORE_PARTS.map((part) => (
-          <div key={part} className="flex gap-1.5">
-            <dt className="sr-only">{scorePartLabel(t, part)}</dt>
-            <dd className="text-subtle">{scoreLevelLabel(t, part, score.parts[part].level)}</dd>
-          </div>
-        ))}
-      </dl>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 // database stays the real check.
 
 import { REJECT_REASONS } from '@ymt/domain';
+import { addDays } from '@/shared/lib/days.ts';
 import type { LeadDecision, RejectReason } from './api.ts';
 
 /** Statuses a lead can be decided in (rule R-REV-01). */
@@ -10,7 +11,6 @@ export const DECIDABLE_STATUSES = ['needs_review', 'manual_assignment', 'verify'
 export const DECISION_NOTE_MAX = 1000;
 /** A deferred lead comes back after this many days unless a date is chosen (rule R-REV-07). */
 export const DEFER_DEFAULT_DAYS = 90;
-const DAY_MS = 86_400_000;
 
 export type DecisionKind = LeadDecision['decision'];
 /** The decisions that ask for more than a click. */
@@ -28,16 +28,6 @@ export interface DecisionDraft {
 export type DecisionProblem = 'noOwner' | 'reasonRequired' | 'noteRequired' | 'noteTooLong' | 'dateRequired' | 'dateNotAfterToday';
 
 export const isDecidable = (status: string): boolean => DECIDABLE_STATUSES.some((value) => value === status);
-
-/** A date `days` after `today` (both YYYY-MM-DD, UTC). */
-export function addDays(today: string, days: number): string {
-  return new Date(Date.parse(`${today}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
-}
-
-/** Today in UTC as YYYY-MM-DD: the day the database compares the come-back date with. */
-export function todayUtc(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
-}
 
 export function emptyDraft(decision: DecisionKind, today: string): DecisionDraft {
   return { decision, reason: '', note: '', deferUntil: addDays(today, DEFER_DEFAULT_DAYS) };

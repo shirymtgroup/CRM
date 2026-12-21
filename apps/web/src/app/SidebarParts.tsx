@@ -94,6 +94,8 @@ function initials(name: string): string {
 
 /** The signed-in person. */
 export interface Account {
+  /** Their profile id; null in Storybook. */
+  id: string | null;
   /** The signed-in person's name. */
   person: string | null;
   onSignOut: () => void;

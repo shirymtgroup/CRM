@@ -125,6 +125,17 @@ export function companiesListQuery(filters: CompanyFilters = {}) {
   });
 }
 
+/** A company to choose in a form: for a new meeting or a new task. */
+export type CompanyChoice = Pick<Company, 'id' | 'name'>;
+export const COMPANY_CHOICES = 20;
+
+/** Companies whose name contains the text, at most 20, by name. */
+export async function searchCompanies(text: string): Promise<CompanyChoice[]> {
+  const term = text.trim().replace(/[%_,()]/g, ' ');
+  if (term === '') return [];
+  return unwrap(await supabase.from('companies').select('id, name').ilike('name', `%${term}%`).order('name').limit(COMPANY_CHOICES));
+}
+
 /** The codes of the search templates, for the mandate picker; by code. */
 export function mandateOptionsQuery() {
   return queryOptions({

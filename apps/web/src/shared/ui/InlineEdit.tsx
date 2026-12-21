@@ -20,6 +20,8 @@ interface InlineEditProps {
   type?: InlineEditType;
   /** For type "select". */
   options?: readonly InlineEditOption[];
+  /** For type "select": there is no empty choice. */
+  required?: boolean;
   /** Shown while there is no value, e.g. "Add". */
   placeholder: string;
   readOnly?: boolean;
@@ -34,7 +36,7 @@ const BOX = 'min-h-[30px] w-full min-w-0 rounded-control px-1.5 py-[5px] text-st
 const FIELD = `${BOX} border border-line-strong bg-surface font-medium text-fg`;
 
 export function InlineEdit({
-  value, onSave, label, type = 'text', options = [], placeholder, readOnly = false, display, onError, className = '',
+  value, onSave, label, type = 'text', options = [], required = false, placeholder, readOnly = false, display, onError, className = '',
 }: InlineEditProps) {
   const id = useId();
   const [editing, setEditing] = useState(false);
@@ -94,7 +96,7 @@ export function InlineEdit({
     if (type === 'select') {
       return (
         <select {...common} onChange={(event) => setDraft(event.target.value)}>
-          <option value="">—</option>
+          {!required && <option value="">—</option>}
           {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
       );

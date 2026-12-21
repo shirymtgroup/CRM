@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Check, Ellipsis, Mail, Pencil, Phone, Plus, ShieldCheck, Trash2, UserRound, UserX, X } from 'lucide-react';
 import { DEPARTMENTS, DISMISS_REASONS } from '@ymt/domain';
 import { useFormat, useI18n, type StringKey } from '@/shared/i18n/index.ts';
+import { DAY_MS } from '@/shared/lib/days.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { AgentMark, Avatar, Badge, Button, CountBadge, IconButton, Menu, Section, SidePanel, buttonClasses, useConfirm, usePrompt, useToast } from '@/shared/ui/index.ts';
 import { checkContactRole, confirmContact, deleteContact, dismissContact, type Contact, type DismissReason } from '../api.ts';
@@ -14,7 +15,6 @@ import { OptOutDialog } from './OptOutDialog.tsx';
 
 /** A role check older than this is due again. */
 export const ROLE_CHECK_FRESH_DAYS = 30;
-const DAY_MS = 86_400_000;
 const INVALIDATES = [['contacts'], ['companies'], ['leads']] as const;
 const ICON_LINK = buttonClasses({ variant: 'ghost', size: 'sm' });
 

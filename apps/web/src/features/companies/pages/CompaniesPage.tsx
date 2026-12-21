@@ -7,8 +7,10 @@ import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Download, Plus } from 'lucide-react';
-import { peopleQuery, todayUtc } from '@/features/tasks/index.ts';
+import { peopleQuery } from '@/features/tasks/index.ts';
 import { useI18n } from '@/shared/i18n/index.ts';
+import { todayUtc } from '@/shared/lib/days.ts';
+import { useAddressSwitch } from '@/shared/lib/useAddressSwitch.ts';
 import {
   Button, Checkbox, CountBadge, EmptyState, ErrorBox, FilterBar, IconButton, Notice, PageBody, PageHeader, SearchField, Select, SkeletonRows, useHotkeys,
 } from '@/shared/ui/index.ts';
@@ -50,7 +52,7 @@ export function CompaniesPage() {
   const [openId, setOpenId] = useState<number | null>(null);
   // The old address of the new-company form arrives here as /companies?new=1.
   const [params] = useSearchParams();
-  const [creating, setCreating] = useState(() => params.get('new') === '1');
+  const [creating, setCreating] = useAddressSwitch('new', ['name']);
   useHotkeys({ n: () => setCreating(true) });
   const today = todayUtc();
 
@@ -223,7 +225,7 @@ export function CompaniesPage() {
           void editMany(ids, change);
         }}
       />
-      <NewCompanyDialog open={creating} onClose={() => setCreating(false)} />
+      {creating && <NewCompanyDialog open name={params.get('name') ?? ''} onClose={() => setCreating(false)} />}
     </PageBody>
   );
 }

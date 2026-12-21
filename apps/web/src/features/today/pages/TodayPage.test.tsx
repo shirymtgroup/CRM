@@ -119,7 +119,7 @@ describe('TodayPage', () => {
     const box = await screen.findByRole('checkbox', { name: 'Mark done: Send the deck' });
     answers({ tasks: failed('permission denied for table tasks') });
     await userEvent.click(box);
-    expect(await screen.findByText('The task was not saved')).toBeInTheDocument();
+    expect(await screen.findByText('The change was not saved. Try again.')).toBeInTheDocument();
     expect(screen.getByText('permission denied for table tasks')).toBeInTheDocument();
     expect(screen.getByText('Send the deck')).toBeInTheDocument();
     expect(real.tasks).toHaveLength(1);
@@ -131,14 +131,22 @@ describe('TodayPage', () => {
     await screen.findByRole('region', { name: 'Today' });
     await userEvent.click(screen.getByRole('button', { name: /^Task/ }));
     const dialog = within(screen.getByRole('dialog', { name: 'New task' }));
-    expect(dialog.getByRole('button', { name: 'Create task' })).toBeDisabled();
-    await userEvent.selectOptions(dialog.getByRole('combobox', { name: /Company/ }), 'Galil');
+    await userEvent.click(dialog.getByRole('button', { name: 'Create task' }));
+    expect(dialog.getByText('Choose the company it is about.')).toBeInTheDocument();
+    // The companies of my flow are offered before anything is typed.
+    await userEvent.click(dialog.getByRole('button', { name: 'Galil' }));
     await userEvent.type(dialog.getByRole('textbox', { name: /What needs doing/ }), ' Send references ');
     await userEvent.click(dialog.getByRole('button', { name: 'Create task' }));
     await waitFor(() => expect(tasks.find((query) => query.argsOf('insert'))?.argsOf('insert')?.[0]).toEqual({
       company_id: 103, lead_id: null, description: 'Send references', assignee_id: 'u1', due_date: null, is_client_commitment: false,
     }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('names the tasks without a date, which no section lists', async () => {
+    answers();
+    renderWithProviders(<TodayPage />);
+    expect(await screen.findByRole('link', { name: '1 without a date' })).toHaveAttribute('href', '/tasks');
   });
 
   it('says so when nothing is due, with the next dated thing', async () => {

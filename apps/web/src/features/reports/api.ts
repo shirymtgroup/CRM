@@ -4,6 +4,7 @@
 // through ALSO_REFRESH.
 
 import { queryOptions } from '@tanstack/react-query';
+import { todayUtc } from '@/shared/lib/days.ts';
 import { supabase } from '@/shared/supabase/client.ts';
 import { unwrap } from '@/shared/supabase/index.ts';
 import type { Json } from '@/shared/supabase/index.ts';
@@ -103,11 +104,6 @@ export function researchMetricsQuery(range: DayRange | null = null) {
 
 /** Since the first day anything could have been recorded: the template list and page show their whole history. */
 export const ALL_TIME_FROM = '2020-01-01';
-
-/** Today as a UTC day. */
-export function todayUtc(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
-}
 
 export const PERIODS = ['month', 'quarter', 'year', 'custom'] as const;
 export type Period = (typeof PERIODS)[number];

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { addDays, dayOf } from '@/shared/lib/days.ts';
 import { FLOW_NOW, FLOW_ROWS, FLOW_SETTINGS } from '@/test/flowRows.ts';
 import { assembleBoard, followupSettings } from '../api.ts';
 import { applyFilters, filterChoices, isFiltered, needsPerson, readFilters, sortCards } from './flowFilters.ts';
-import { actionTarget, addDays, dayOf, daysAtStep, flowGroupOf, isOverdueCard, shortDay } from './flowText.ts';
+import { actionTarget, daysAtStep, flowGroupOf, isOverdueCard, shortDay } from './flowText.ts';
 
 const CARDS = assembleBoard(FLOW_ROWS, followupSettings(FLOW_SETTINGS), FLOW_NOW);
 const TODAY = '2026-12-09';
@@ -78,7 +79,7 @@ describe('flow text helpers', () => {
     expect(CARDS.map((item) => isOverdueCard(item, TODAY))).toEqual([true, false, false, false, false]);
     expect(card('Galil').next_date).toBe('2026-12-13T09:00:00.000Z');
     expect(daysAtStep(card('Galil'), FLOW_NOW)).toBe(1);
-    expect(CARDS.map(actionTarget)).toEqual(['/leads/1', '/review', '/leads/3', '/leads/4', '/outreach?view=approve']);
+    expect(CARDS.map(actionTarget)).toEqual(['/leads/1', '/review', '/leads/3', '/leads/4', '/outreach?view=approve&draft=32']);
   });
 
   it('write a day short: numeric in Hebrew, with the month name in English, with the year when it is another one', () => {
