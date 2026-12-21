@@ -153,7 +153,7 @@ export const startSearchSession = defineTool<{ template_id?: number; code?: stri
   readOnly: false,
   inputSchema: object({
     ...TEMPLATE_BY,
-    batch_size: integer('How many leads this session looks for.', { minimum: 1, maximum: MAX_SESSION_BATCH }),
+    batch_size: integer(`How many leads this session looks for (${MIN_SESSION_BATCH} to ${MAX_SESSION_BATCH}).`, { minimum: MIN_SESSION_BATCH, maximum: MAX_SESSION_BATCH }),
     watch_list_id: id('Work through this watch list instead of the open web.'),
     lead_id: id('Research this one lead again, with its own template.'),
   }),

@@ -13,11 +13,13 @@ own site (domain filter) with the target market or need.
 initiative: a distributor or partner search, a signed distributor or MoU, a new office or hire, an investment or a
 sale process.
 
-**Unreadable:** PR wires and Bizportal often block automated readers, and Maya's filings are PDFs on
+**Unreadable:** PR wires (GlobeNewswire, Business Wire) and Bizportal usually block automated readers: go to the
+fallback first. Maya's filings are PDFs on
 mayafiles.tase.co.il. When the release cannot be read, find the same facts in Globes, Calcalist or ice, which
 report TASE filings, and cite that page.
 
-**Traps:** a date in a page header or banner, which is often today's date (use the release's own dateline); an
+**Traps:** a LinkedIn post shows a relative age (`1w`): take its date from the page's `datePublished`; a date in a
+page header or banner, which is often today's date (use the release's own dateline); an
 undated page (find the date in the page, a filing or an archived copy, or leave it); a statement older
 than `published_after`; a group's announcement about a different unit (set `entity_covered` on the fact).
 

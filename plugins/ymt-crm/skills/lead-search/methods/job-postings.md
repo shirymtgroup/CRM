@@ -13,6 +13,10 @@ at a time, the company's careers page once a company is found.
 **The signal:** a posting by the company itself, open now, at the level the template asks. A posting by a staffing
 agency counts only when it names the company; note the agency in `verdict_reason`.
 
+**Drushim:** read the category page (for example `drushim.co.il/jobs/subcat/386/` for VP Sales) and take
+`companyName`, `jobUrl` and `publishedAtIso` from the JSON in the page; matching the visible text to links by
+position opens the wrong posting. The visible "לפני X שעות" is a refresh time, not the posting date.
+
 **Traps:** on AllJobs, "חברה חסויה" posted by "חברת השמה / כח אדם" is an agency posting, which counts only when the
 ad text names the company (then grade B, and say who posted it in `trigger_strength`); a posting with no date (use the board's date, or the page's first appearance in search results, and say
 so); a role already filled; a mid-level role with a senior title; an agency posting for an unnamed client (skip).

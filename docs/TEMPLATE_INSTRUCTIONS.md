@@ -105,6 +105,9 @@ B - דיווח של צד שלישי, מכרז או דרישת ייצור מקו�
 Methods: company-announcements, business-press, trade-shows-delegations
 ```
 
+**Revenue**: the minimum ($10m) is below the floor ($30m), so the floor decides. Set the minimum to $30m, or lower
+the floor, so the two say the same.
+
 ---
 
 ## OM1 · Israel: operational diagnosis, reorganisation, integration (paused)
@@ -124,12 +127,15 @@ B - דיווח של צד שלישי על תוכנית כזו, או אמירה ח
 
 אנשי קשר: מנכ"ל, סמנכ"ל תפעול, סמנכ"ל כספים. ציין את הבעלות: עצמאית, קבוצה ישראלית או קבוצה זרה ושמה.
 
-מקורות מועדפים: עמוד החדשות של החברה, דוחות שנתיים ודיווחים במאיה, גלובס, כלכליסט, דה-מרקר, טכטיים, לינקדאין של ההנהלה.
+מקורות מועדפים: עמוד החדשות של החברה, דוחות שנתיים ודיווחים במאיה, גלובס, כלכליסט ו-CTech (כולל הרשימה השנתית של פיטורים בהייטק הישראלי), דה-מרקר, טכטיים, לינקדאין של ההנהלה.
 
 מגבלות הרצה: עד 3 מקורות לחברה.
 
-Methods: company-announcements, business-press, executive-moves
+Methods: company-announcements, business-press
 ```
+
+`executive-moves` is left out: a new CEO alone is already a false positive here, and the test run found nothing
+through it.
 
 Why B changed: it was "a statement 12 to 24 months old", but the template only accepts sources up to 365 days old,
 so no source could ever be graded B. If you want older statements, raise the template's freshness to 730 days and
@@ -160,6 +166,10 @@ B - ראיה עקיפה: מודעות דרושים למכירות, מיתוג מ
 
 Methods: company-announcements, business-press, job-postings, executive-moves
 ```
+
+**A ladder** says "launching a product line in Israel", while the false positives exclude "a routine product launch".
+The test run had to guess between them. To settle it, write in the A line "השקת קו מוצרים בישראל עם יעד של ערוץ
+מכירה או שימור".
 
 Why C was removed: "fill the list with companies without a trigger, never return an empty list" cannot work: every
 lead needs a page that states the need, so a company with no trigger is refused or skipped. An empty result is
