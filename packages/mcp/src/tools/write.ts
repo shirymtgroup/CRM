@@ -5,7 +5,7 @@
 
 import { DRAFT_CHANNELS, DRAFT_KINDS, LANGUAGES } from '../domain.ts';
 import { DbError, rows } from '../db.ts';
-import { InputError, day, id, object, oneOf, text, url } from '../schema.ts';
+import { InputError, day, id, integer, listOf, object, oneOf, text, url } from '../schema.ts';
 import { defineTool } from '../tool.ts';
 
 /** The contact row suggest_contact returns, reduced to what is shown. */
@@ -127,4 +127,51 @@ export const createTask = defineTool<{ description: string; assignee_email?: str
   },
 });
 
-export const WRITE_TOOLS = [suggestContact, createDraftMessage, addNote, createTask];
+/** The criteria fields an agent may change, as the database's parse_criteria reads them. */
+const TEMPLATE_CHANGES = object({
+  instructions: text('The instructions for the agent ("הנחיות לסוכן"), the whole new text (at most 20,000 characters).', { maxLength: 20000 }),
+  accept_rule: text('When a company fits (at most 3,000 characters).', { maxLength: 3000 }),
+  false_positives: listOf(text('One case that looks right but is not.', { maxLength: 500 }), 'The whole new list ("נראה מתאים אבל לא").', { maxItems: 50 }),
+  search_terms: listOf(text('One search term.', { maxLength: 300 }), 'The whole new list ("מונחי חיפוש").', { maxItems: 60 }),
+  exclusions: listOf(text('One company or kind to leave out.', { maxLength: 300 }), 'The whole new list ("להשאיר בחוץ").', { maxItems: 200 }),
+  target_countries: listOf(text('A country.', { maxLength: 100 }), 'The whole new list of target countries.', { minItems: 1, maxItems: 20 }),
+  extra_needs: listOf(text('A need in the team\'s words.', { maxLength: 300 }), 'The whole new list of extra needs.', { maxItems: 30 }),
+  proposed_service: text('What YMT offers (at most 300 characters).', { maxLength: 300 }),
+  employees_min: integer('Fewest employees.', { minimum: 0 }),
+  employees_max: integer('Most employees.', { minimum: 0 }),
+  revenue_min_usd: integer('Least yearly revenue in US dollars.', { minimum: 0 }),
+  revenue_max_usd: integer('Most yearly revenue in US dollars.', { minimum: 0 }),
+  revenue_floor_usd: integer('Revenue below which a company is out, in US dollars.', { minimum: 0 }),
+}, [], 'Only the fields that change; the rest stay as in the current version. A list replaces the whole list.');
+
+export const updateSearchTemplate = defineTool<{ search_template_id: number; changes?: Record<string, unknown>; change_note?: string; owner_email?: string }>({
+  name: 'update_search_template',
+  title: 'Change a search template',
+  description: 'Saves a new version of a search template\'s criteria (only the fields given change) with a change note, and/or gives the '
+    + 'template a new owner. Every save is a new version, shown on the template page with the note and marked as your agent\'s, so a '
+    + 'person can see and undo it. Read the template with get_search_template first. Do it only when the person asked for the change. '
+    + 'Name, status, code and new templates stay with a person, in the CRM.',
+  readOnly: false,
+  inputSchema: object({
+    search_template_id: id('The template.'),
+    changes: TEMPLATE_CHANGES,
+    change_note: text('One line on what changed and why (needed with changes).', { maxLength: 3000 }),
+    owner_email: text('The e-mail of the listed person who becomes the owner.', { maxLength: 200 }),
+  }, ['search_template_id']),
+  async run(args, { db }) {
+    if (!args.changes && !args.owner_email) throw new InputError('Give changes, owner_email, or both.');
+    if (args.changes && !args.change_note) throw new InputError('A new version needs a change_note.');
+    let owner: string | null = null;
+    if (args.owner_email) {
+      const person = await rows<{ id: string } | null>(db.from('profiles').select('id').eq('email', args.owner_email.toLowerCase()).maybeSingle());
+      if (!person) throw new InputError(`${args.owner_email} is not on the YMT list.`);
+      owner = person.id;
+    }
+    const template = await rows<{ id: number; code: string; owner_id: string | null; current_version_id: number | null }>(db.rpc('agent_save_search_template', {
+      p_template_id: args.search_template_id, p_changes: args.changes ?? null, p_change_note: args.change_note ?? null, p_owner_id: owner,
+    }));
+    return { result: 'saved', search_template_id: template.id, code: template.code, owner_id: template.owner_id, current_version_id: template.current_version_id };
+  },
+});
+
+export const WRITE_TOOLS = [suggestContact, createDraftMessage, addNote, createTask, updateSearchTemplate];

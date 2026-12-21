@@ -74,6 +74,19 @@ describe('notes and tasks', () => {
     expect((await call(db, 'create_task', { description: 'Call', assignee_email: 'nobody@x.com' })).value).toBe('nobody@x.com is not on the YMT list.');
   });
 
+  it('changes a search template through the agent_save_search_template gate: criteria with a note, the owner by e-mail', async () => {
+    const db = new FakeDb().fn('agent_save_search_template', ok({ id: 3, code: 'OM1', owner_id: 'user-2', current_version_id: 41 }))
+      .table('profiles', ok({ id: 'user-2' }));
+    expect((await call(db, 'update_search_template', { search_template_id: 3, changes: { instructions: 'Methods: business-press' },
+      change_note: 'Methods line', owner_email: 'Omer@YMT.example' })).value)
+      .toEqual({ result: 'saved', search_template_id: 3, code: 'OM1', owner_id: 'user-2', current_version_id: 41 });
+    expect(db.rpcCalls[0]).toEqual(['agent_save_search_template', { p_template_id: 3, p_changes: { instructions: 'Methods: business-press' },
+      p_change_note: 'Methods line', p_owner_id: 'user-2' }]);
+    expect((await call(db, 'update_search_template', { search_template_id: 3, changes: { instructions: 'x' } })).value).toBe('A new version needs a change_note.');
+    expect((await call(db, 'update_search_template', { search_template_id: 3 })).value).toBe('Give changes, owner_email, or both.');
+    expect((await call(db, 'update_search_template', { search_template_id: 3, changes: { status: 'paused' }, change_note: 'n' })).isError).toBe(true);
+  });
+
   it('explains a row-level-security refusal as an agent limit', async () => {
     const db = new FakeDb().fn('add_note', refused('new row violates row-level security policy for table "activities"', '42501'));
     const { isError, value } = await call(db, 'add_note', { company_id: 8, summary: 'x' });

@@ -295,6 +295,31 @@ test('may not: change settings, people, outreach rules or search templates', asy
   assert.equal((await one('select status from search_templates where id = $1', [template])).status, 'active');
 });
 
+test('may: save a new version of a search template and change its owner, marked as the agent\'s', async () => {
+  const other = (await asOwner(() => one('select * from save_search_template(null, $1::jsonb, $2::jsonb, null)', [
+    json({ code: 'IN2', name: 'India two', owner_id: owner, status: 'active' }),
+    json({ target_countries: ['India'], need_types: ['market_entry_distribution'], accept_rule: 'A clear move into India',
+      proposed_service: 'Distributor search', service_codes: ['IL-1'], search_terms: ['India distributor'], employees_min: 20 })]))).id;
+  const saved = await asAgent(() => one('select * from agent_save_search_template($1, $2::jsonb, $3, $4)',
+    [other, json({ instructions: 'Methods: company-announcements' }), 'Methods line', colleague]));
+  assert.equal(saved.owner_id, colleague);
+  const versions = await all('select version, instructions, search_terms, employees_min, accept_rule, change_note from search_template_versions where search_template_id = $1 order by version', [other]);
+  assert.equal(versions.length, 2);
+  // The fields not named stay as they were; the named one changes.
+  assert.deepEqual(versions[1], { version: 2, instructions: 'Methods: company-announcements', search_terms: ['India distributor'],
+    employees_min: 20, accept_rule: 'A clear move into India', change_note: 'Methods line' });
+  // Owner alone, no new version.
+  await asAgent(() => db.query('select agent_save_search_template($1, null, null, $2)', [other, owner]));
+  assert.equal((await one('select owner_id from search_templates where id = $1', [other])).owner_id, owner);
+  assert.equal((await one('select count(*)::int as n from search_template_versions where search_template_id = $1', [other])).n, 2);
+  await asAgent(async () => {
+    await refused(db.query('select agent_save_search_template($1, $2::jsonb, null, null)', [other, json({ instructions: 'x' })]), '22023', /change note/);
+    await refused(db.query('select agent_save_search_template($1, $2::jsonb, $3, null)', [other, json({ status: 'paused' }), 'Pause']), '22023', /status/);
+    await refused(db.query('select agent_save_search_template($1, null, null, null)', [other]), '22023', /Give the criteria/);
+    await refused(db.query('select agent_save_search_template($1, null, null, $2)', [other, '00000000-0000-0000-0000-000000000001']), '22023', /listed person/);
+  });
+});
+
 test('may not: delete anything, remove a do-not-contact or excluded entry, or change the exclusion lists', async () => {
   await asAgent(async () => {
     for (const table of ['companies', 'contacts', 'leads', 'drafts', 'exclusions', 'tasks', 'activities', 'meetings', 'search_templates',
