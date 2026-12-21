@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as authApi from '@/features/auth/api.ts';
 import { AuthProvider } from '@/features/auth/index.ts';
-import { answerTables, failed, ok, type FakeAnswer } from '@/test/fakeQuery.ts';
+import { answerTables, failed, fakeQuery, ok, type FakeAnswer, type FakeQuery } from '@/test/fakeQuery.ts';
 import { fakeSupabase } from '@/test/fakeSupabase.ts';
 import { renderWithProviders } from '@/test/render.tsx';
 import { App } from './App.tsx';
@@ -227,12 +227,20 @@ describe('navigation', () => {
   });
 
   it('counts the leads waiting for my review on the Review badge', async () => {
-    const { leads } = answers({ leads: ok([], 3) });
+    const waiting = (id: number, excluded: { kind: string }[] = []) => ({ id, company: { excluded } });
+    const count = fakeQuery(ok([waiting(1), waiting(2), waiting(3), waiting(4, [{ kind: 'company' }])]));
+    answers();
+    const others = fakeSupabase.from.getMockImplementation() as (table: string) => FakeQuery;
+    fakeSupabase.from.mockImplementation((table: string) => {
+      const query = others(table);
+      // Only the badge's own read gets the four leads; the lead flow reads the same table.
+      if (table === 'leads') query.select = (columns) => (String(columns).startsWith('id, company:companies(excluded') ? count : query);
+      return query;
+    });
     await renderSignedIn();
     expect((await screen.findAllByLabelText('3 waiting')).length).toBeGreaterThan(0);
-    const count = leads.find((query) => query.argsOf('select')?.[1] !== undefined);
-    expect(count?.calls).toContainEqual(['in', 'status', ['needs_review', 'manual_assignment']]);
-    expect(count?.calls).toContainEqual(['or', 'owner_id.eq.u1,owner_id.is.null']);
+    expect(count.calls).toContainEqual(['in', 'status', ['needs_review', 'manual_assignment']]);
+    expect(count.calls).toContainEqual(['or', 'owner_id.eq.u1,owner_id.is.null']);
   });
 
   it('counts the drafts waiting for me to approve or send on the Outreach badge', async () => {

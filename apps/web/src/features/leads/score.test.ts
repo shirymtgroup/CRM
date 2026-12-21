@@ -24,7 +24,7 @@ function lead(over: Partial<LeadEvidence> = {}, contacts: Tables<'contacts'>[] =
     template: { id: 2, code: 'IN-AGRI', name: 'Agri' }, version: { id: 4, version: 1, service_codes: ['IL-1'] },
     company: {
       id: 7, name: 'Acme', industry: 'Agri', sector: null, subsector: null, country: 'Israel', website: 'https://www.acme.co.il', employees_min: null,
-      employees_max: null, revenue_usd_min: null, revenue_usd_max: null, israel_connection: null, export_proof: null, markets: {}, contacts,
+      employees_max: null, revenue_usd_min: null, revenue_usd_max: null, israel_connection: null, export_proof: null, markets: {}, excluded: [], contacts,
       facts: [
         { id: 1, field: 'revenue', value: '$5M', quote: null, checked_at: '2026-11-20T09:00:00Z', source: { url: 'https://acme.co.il/about', published_on: null } },
         { id: 2, field: 'employees', value: '40', quote: null, checked_at: '2026-11-20T09:00:00Z', source: null },

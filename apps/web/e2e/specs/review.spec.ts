@@ -53,3 +53,14 @@ test('records that the distributor search is still live', async ({ page, backend
   await expect(live).toContainText('Still live, checked 14/12/2026');
   expect(backend.db.get('leads', IDS.review.aquapure)).toMatchObject({ trigger_live: true, trigger_checked_at: backend.db.nowIso });
 });
+
+test('asks for no decision on a company YMT excluded (R-EXC-05)', async ({ page, backend }) => {
+  await expect(queue(page).getByRole('option', { name: /Negev Solar/ })).toBeVisible();
+  await expect(page.getByLabel('2 waiting').first()).toBeVisible();
+  const companyId = backend.db.get('leads', 13)?.company_id;
+  backend.db.insert('exclusions', { kind: 'company', name: 'Negev Solar', company_id: companyId, reason: 'Works with a competitor' });
+  await page.reload();
+  await expect(queue(page).getByRole('option', { name: /AquaPure Systems/ })).toBeVisible();
+  await expect(queue(page).getByRole('option', { name: /Negev Solar/ })).toHaveCount(0);
+  await expect(page.getByLabel('1 waiting').first()).toBeVisible();
+});

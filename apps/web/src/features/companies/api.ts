@@ -23,7 +23,7 @@ const LIST_COLUMNS = `id, name, industry, country, website, employees_min, emplo
 const ACCEPTED_LEADS = 'accepted_leads:leads(id)';
 const ACCEPTED = ['open', 'won', 'lost'];
 const VISIBLE = 'origin.eq.manual,accepted_leads.not.is.null';
-// What the list shows beside the company itself: its confirmed people (role-checked first), its open leads, every lead
+// What the list shows beside the company itself: its confirmed people who did not opt out (role-checked first; rule R-DNC-09), its open leads, every lead
 // (the board's status and owner come from the current one), its open tasks (the next step) and its outbound activities
 // (the touches).
 const LIST_EXTRAS = `people:contacts(id, full_name, job_title, email, phone, linkedin_url), open_leads:leads(expected_value_usd, last_activity_at),
@@ -71,6 +71,7 @@ export function companiesListQuery(filters: CompanyFilters = {}) {
         .eq('verified_contacts.status', 'confirmed')
         .in('accepted_leads.status', ACCEPTED)
         .eq('people.status', 'confirmed')
+        .is('people.opted_out_at', null)
         .eq('open_leads.status', 'open')
         .eq('open_tasks.done', false)
         .eq('open_tasks.is_client_commitment', false)

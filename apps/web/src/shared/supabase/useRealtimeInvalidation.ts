@@ -26,7 +26,7 @@ export const ALSO_REFRESH: Readonly<Record<string, readonly (readonly string[])[
   search_sessions: [['leads', 'metrics'], ['search_templates']],
   search_templates: [['leads', 'metrics']],
   tasks: [['leads', 'flow'], ['meetings', 'detail']],
-  exclusions: [['leads', 'flow'], ['companies'], ['watch_lists', 'detail'], ['drafts']],
+  exclusions: [['leads', 'flow'], ['leads', 'review'], ['leads', 'pipeline'], ['companies'], ['watch_lists', 'detail'], ['drafts']],
   watch_list_entries: [['watch_lists']],
   leads: [['companies'], ['meetings'], ['drafts']],
   companies: [['meetings']],

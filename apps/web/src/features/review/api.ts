@@ -5,7 +5,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { AWAITING_REVIEW, type LeadStatus } from '@ymt/domain';
 import { fetchLeadsWithEvidence, type LeadEvidence } from '@/features/leads/index.ts';
 import { supabase } from '@/shared/supabase/client.ts';
-import { unwrapCount } from '@/shared/supabase/index.ts';
+import { unwrap } from '@/shared/supabase/index.ts';
 
 /** The views of the screen: waiting for a decision, sent to verify, deferred, rejected (rule R-VIEW-01). */
 export const REVIEW_VIEWS = ['review', 'verify', 'deferred', 'rejected'] as const;
@@ -23,11 +23,18 @@ export function isReviewView(value: string | null): value is ReviewView {
   return REVIEW_VIEWS.some((view) => view === value);
 }
 
+type Listed = { kind: string };
+/** Rule R-EXC-05: nobody is asked to decide on a lead of a company YMT excluded. Its rejected leads stay visible. */
+const isExcluded = (company: { excluded: readonly Listed[] }): boolean => company.excluded.some((entry) => entry.kind === 'company');
+
 /** The leads of one view with their evidence, company facts and people; the screen orders them by score. */
 export function reviewQueueQuery(view: ReviewView) {
   return queryOptions({
     queryKey: ['leads', 'review', view],
-    queryFn: (): Promise<LeadEvidence[]> => fetchLeadsWithEvidence(VIEW_STATUSES[view], REVIEW_LIMIT),
+    queryFn: async (): Promise<LeadEvidence[]> => {
+      const leads = await fetchLeadsWithEvidence(VIEW_STATUSES[view], REVIEW_LIMIT);
+      return view === 'rejected' ? leads : leads.filter((lead) => !isExcluded(lead.company));
+    },
   });
 }
 
@@ -35,7 +42,8 @@ export function reviewQueueQuery(view: ReviewView) {
 export function reviewCountQuery(personId: string) {
   return queryOptions({
     queryKey: ['leads', 'review', 'count', personId],
-    queryFn: async (): Promise<number> => unwrapCount(await supabase.from('leads').select('id', { count: 'exact', head: true })
-      .in('status', [...AWAITING_REVIEW]).or(`owner_id.eq.${personId},owner_id.is.null`)),
+    queryFn: async (): Promise<number> => unwrap(await supabase.from('leads').select('id, company:companies(excluded:exclusions(kind))')
+      .in('status', [...AWAITING_REVIEW]).or(`owner_id.eq.${personId},owner_id.is.null`).order('id', { ascending: false }).limit(REVIEW_LIMIT))
+      .filter((lead) => !isExcluded(lead.company)).length,
   });
 }

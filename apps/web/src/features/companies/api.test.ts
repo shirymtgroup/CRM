@@ -54,6 +54,7 @@ describe('companiesListQuery', () => {
     ]) expect(select).toContain(part);
     expect(query?.calls.slice(1)).toEqual([
       ['eq', 'verified_contacts.verified', true], ['eq', 'verified_contacts.status', 'confirmed'], ACCEPTED, ['eq', 'people.status', 'confirmed'],
+      ['is', 'people.opted_out_at', null],
       ['eq', 'open_leads.status', 'open'], ['eq', 'open_tasks.done', false], ['eq', 'open_tasks.is_client_commitment', false],
       ['eq', 'outbound.direction', 'outbound'],
       ['order', 'verified', { referencedTable: 'people', ascending: false }], ['order', 'full_name', { referencedTable: 'people' }],
