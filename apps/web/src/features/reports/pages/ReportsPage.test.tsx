@@ -1,10 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { answerTables, ok } from '@/test/fakeQuery.ts';
 import { fakeSupabase } from '@/test/fakeSupabase.ts';
 import { renderWithProviders } from '@/test/render.tsx';
 import { ReportsPage } from './ReportsPage.tsx';
+
+vi.mock('@/features/auth/index.ts', () => ({ useProfile: () => ({ id: 'person-1', email: 'shir@example.com', display_name: 'Shir' }) }));
 
 const metric = (extra: Record<string, unknown>) => ({
   search_template_id: 1, code: 'JP1', name: 'Japan water', owner_id: null, sessions: 3, companies_checked: 40, candidates_found: 12, leads_created: 9, duplicates: 2,
@@ -14,7 +17,7 @@ const metric = (extra: Record<string, unknown>) => ({
 });
 const ROWS = [metric({}), metric({ search_template_id: null, code: null, name: null, reviewed: 2, accepted: 2, duplicates: 0, pending: 1, skip_reasons: {} })];
 
-function renderPage(route = '/reports', language: 'en' | 'he' = 'en') {
+function renderPage(route = '/reports?tab=research', language: 'en' | 'he' = 'en') {
   return renderWithProviders(
     <Routes>
       <Route path="/reports" element={<ReportsPage />} />
@@ -77,6 +80,13 @@ describe('ReportsPage', () => {
     expect(await screen.findByText('permission denied for function research_metrics')).toBeInTheDocument();
   });
 
+  it('opens on the pipeline', async () => {
+    answerTables({ leads: ok([]), settings: ok([]) });
+    renderPage('/reports');
+    expect(screen.getByRole('tab', { name: 'Pipeline' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText('No leads in the flow yet')).toBeInTheDocument();
+  });
+
   it('shows the outreach report on its tab', async () => {
     fakeSupabase.rpc.mockResolvedValue({ data: [], error: null });
     renderPage('/reports?tab=outreach');
@@ -86,7 +96,7 @@ describe('ReportsPage', () => {
 
   it('speaks Hebrew', async () => {
     fakeSupabase.rpc.mockResolvedValue({ data: ROWS, error: null });
-    renderPage('/reports', 'he');
+    renderPage('/reports?tab=research', 'he');
     expect(await screen.findByRole('tab', { name: 'מחקר' })).toBeInTheDocument();
     expect(await screen.findByText('ללא תבנית')).toBeInTheDocument();
     expect(screen.getByText('לידים שנסקרו')).toBeInTheDocument();

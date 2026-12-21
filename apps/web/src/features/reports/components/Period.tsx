@@ -52,7 +52,7 @@ export function PeriodBar({ state, idPrefix }: { state: PeriodState; idPrefix: s
           </FieldLabel>
         </span>
       )}
-      <span className="text-sm text-muted">{t('reports.rangeLine', { from: format.date(`${range.from}T12:00:00Z`), to: format.date(`${range.to}T12:00:00Z`) })}</span>
+      <span className="text-sm text-muted max-md:hidden">{t('reports.rangeLine', { from: format.date(`${range.from}T12:00:00Z`), to: format.date(`${range.to}T12:00:00Z`) })}</span>
     </FilterBar>
   );
 }

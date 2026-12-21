@@ -13,6 +13,8 @@ export { ConfirmProvider, useConfirm, usePrompt, type ConfirmOptions, type Promp
 export { ToastProvider, useToast, type ShowToast, type ToastOptions, type ToastTone } from './Toast.tsx';
 export { Tooltip } from './Tooltip.tsx';
 export { Stepper, type Step } from './Stepper.tsx';
+export { BarList, type BarItem } from './BarList.tsx';
+export { ColumnChart, type ChartColumn } from './ColumnChart.tsx';
 export { KpiTile, ProgressBar, StatTile } from './Kpi.tsx';
 export { InfoTip } from './InfoTip.tsx';
 export { ExternalLink } from './ExternalLink.tsx';

@@ -26,6 +26,7 @@ const SCREENS: readonly (readonly [name: string, path: string])[] = [
   ['lists-contact', '/lists?tab=contact'],
   ['watch-list', '/lists/watch/1'],
   ['reports', '/reports'],
+  ['reports-research', '/reports?tab=research'],
   ['reports-outreach', '/reports?tab=outreach'],
   ['settings-general', '/settings/general'],
   ['settings-outreach', '/settings/outreach'],

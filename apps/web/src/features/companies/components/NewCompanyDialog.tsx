@@ -5,7 +5,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { TriangleAlert } from 'lucide-react';
-import { normalizeDomain } from '@ymt/domain';
+import { normalizeDomain, webAddress } from '@ymt/domain';
 import { useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { Button, Dialog, ErrorBox, FieldLabel, Notice, TextInput, useToast } from '@/shared/ui/index.ts';
@@ -55,7 +55,7 @@ export function NewCompanyDialog({ open, onClose, name: startName = '' }: NewCom
     for (const name of ['name', 'industry', 'country'] as const) {
       if (values[name].trim().length > COMPANY_LIMITS[name]) found[name] = t('companies.tooLong', { field: t(LABELS[name]), max: COMPANY_LIMITS[name] });
     }
-    if (values.website.trim() !== '' && normalizeDomain(values.website) === null) found.website = t('companies.websiteInvalid');
+    if (values.website.trim() !== '' && webAddress(values.website) === null) found.website = t('companies.websiteInvalid');
     for (const name of ['employees', 'revenue'] as const) {
       if (parseRange(values[name]) === undefined) found[name] = t('companies.rangeInvalid');
     }
@@ -77,7 +77,7 @@ export function NewCompanyDialog({ open, onClose, name: startName = '' }: NewCom
       name: values.name.trim(),
       industry: values.industry.trim(),
       country: values.country.trim(),
-      website: values.website.trim() === '' ? null : values.website.trim(),
+      website: webAddress(values.website),
       employees_min: employees?.min ?? null,
       employees_max: employees?.max ?? null,
       revenue_usd_min: revenue?.min ?? null,

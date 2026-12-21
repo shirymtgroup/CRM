@@ -50,7 +50,7 @@ export function Tabs<Key extends string>({ tabs, active, onChange, label, childr
   return (
     <div className="min-w-0">
       {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- focus sits on the tabs (roving tabindex); their key presses bubble up to here */}
-      <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={`no-print no-scrollbar mb-4 flex gap-5 relative overflow-x-auto border-b border-line ${sticky ? 'sticky top-0 z-10 bg-surface' : ''} ${inset ? 'px-3 md:px-5' : ''}`}>
+      <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={`no-print no-scrollbar flex gap-5 relative overflow-x-auto border-b border-line ${inset ? '' : 'mb-4'} ${sticky ? 'sticky top-0 z-10 bg-surface' : ''} ${inset ? 'px-3 md:px-5' : ''}`}>
         {tabs.map((tab) => {
           const selected = tab.key === active;
           return (

@@ -34,6 +34,7 @@ describe('translate', () => {
 
   it('uses the singular form for a count of one, where a string has one', () => {
     expect(translate('en', 'flow.daysHere', { count: 1 })).toBe('1 day here');
+    expect(translate('en', 'flow.daysHere', { count: '1' })).toBe('1 day here');
     expect(translate('en', 'flow.daysHere', { count: 2 })).toBe('2 days here');
     expect(translate('en', 'flow.daysHere', { count: 0 })).toBe('0 days here');
     expect(translate('he', 'flow.daysHere', { count: 1 })).toBe('יום אחד בשלב');

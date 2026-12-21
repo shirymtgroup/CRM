@@ -90,7 +90,7 @@ function ExcludedCompanies() {
     ) },
     { key: 'reason', label: t('lists.column.reason'), priority: 3, render: (row) => <span dir="auto" className="line-clamp-2 text-muted">{row.reason}</span> },
     { key: 'added', label: t('lists.column.added'), width: '150px', priority: 3, render: (row) => <span className="text-muted">{format.date(row.created_at)}</span> },
-    { key: 'remove', label: <span className="sr-only">{t('lists.excluded.remove')}</span>, width: '52px', render: (row) => (
+    { key: 'remove', label: <span className="sr-only">{t('lists.excluded.remove')}</span>, width: '68px', render: (row) => (
       <IconButton icon={Trash2} size="sm" label={t('lists.excluded.removeName', { name: row.name ?? '' })} disabled={remove.busy} onClick={(event) => { event.stopPropagation(); void onRemove(row); }} />
     ) },
   ];

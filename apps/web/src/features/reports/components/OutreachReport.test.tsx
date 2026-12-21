@@ -31,7 +31,7 @@ describe('OutreachReport', () => {
     expect(shir.getByText('40%')).toBeInTheDocument();
     expect(screen.getByText('No owner')).toBeInTheDocument();
     expect(screen.getByText('No template')).toBeInTheDocument();
-    expect(screen.getByText('14 messages: 10 first, 4 follow-ups')).toBeInTheDocument();
+    expect(screen.getByText('Messages sent: 14, of them follow-ups: 4')).toBeInTheDocument();
     expect(screen.getByText('4 of 10 answered')).toBeInTheDocument();
     const funnel = within(screen.getByRole('list', { name: 'From first message to client' }));
     expect(funnel.getByText('Replied').parentElement).toHaveTextContent('4 · 40%');

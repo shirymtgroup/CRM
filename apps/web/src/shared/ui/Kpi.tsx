@@ -7,7 +7,10 @@ import { useCountUp } from './hooks.ts';
 
 interface StatTileProps {
   label: string;
-  value: number;
+  /** Null when there is nothing to work the number out from yet: a dash. */
+  value: number | null;
+  /** How the number is written (money, percent). Default: as it is. */
+  format?: (value: number) => string;
   /** Where the number leads. Without it the tile is plain text. */
   to?: string;
   icon?: LucideIcon;
@@ -17,8 +20,8 @@ interface StatTileProps {
   attention?: boolean;
 }
 
-export function StatTile({ label, value, to, icon: Icon, detail, attention = false }: StatTileProps) {
-  const shown = useCountUp(value);
+export function StatTile({ label, value, format = String, to, icon: Icon, detail, attention = false }: StatTileProps) {
+  const shown = useCountUp(value ?? 0);
   const look = `flex flex-col gap-0.5 rounded-card border px-4 py-3.5 ${attention ? 'border-signal-line bg-signal-soft' : 'border-line bg-surface'}`;
   const content = (
     <>
@@ -26,7 +29,7 @@ export function StatTile({ label, value, to, icon: Icon, detail, attention = fal
         {label}
         {Icon && <Icon aria-hidden="true" size={15} />}
       </span>
-      <span className="tabular tight text-3xl font-bold text-fg">{shown}</span>
+      <span className="tabular tight text-3xl font-bold text-fg">{value === null ? '—' : format(shown)}</span>
       {detail && <span className="text-xs text-muted">{detail}</span>}
     </>
   );

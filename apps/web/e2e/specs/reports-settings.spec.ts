@@ -1,8 +1,25 @@
-// Reports (both tabs), the outreach settings, and the page where a person approves or denies an agent's sign-in.
+// Reports (all three tabs), the outreach settings, and the page where a person approves or denies an agent's sign-in.
 import { expect, test } from '../fixtures.ts';
 
-test('reports show research and outreach', async ({ page }) => {
+test('reports open on the pipeline: what is open, what went quiet, and where it comes from', async ({ page }) => {
   await page.goto('/reports');
+  const pipeline = page.getByRole('tabpanel', { name: 'Pipeline' });
+  await expect(pipeline.getByRole('link', { name: /Open now/ })).toHaveAttribute('href', '/flow?needs=all');
+  await expect(pipeline.getByRole('table', { name: 'Won by month' })).toContainText('US$30,000 · 1 client');
+  const where = pipeline.getByRole('table', { name: 'Where the business comes from' });
+  await expect(where.getByRole('row', { name: /Japan/ })).toContainText('US$45k');
+  await pipeline.getByRole('radio', { name: 'Owner' }).click();
+  await expect(where.getByRole('row', { name: /Dana Mizrahi/ })).toContainText('US$45k');
+  await pipeline.getByRole('radio', { name: 'Mine' }).click();
+  await expect(where.getByRole('row', { name: /Dana Mizrahi/ })).toHaveCount(0);
+  await expect(pipeline.getByRole('list', { name: 'Gone quiet' })).toHaveCount(0);
+  await pipeline.getByRole('radio', { name: 'Everyone' }).click();
+  await pipeline.getByRole('list', { name: 'Gone quiet' }).getByRole('link', { name: /A hospital supplier in Japan/ }).click();
+  await expect(page).toHaveURL(/\/leads\/5$/);
+});
+
+test('reports show research and outreach', async ({ page }) => {
+  await page.goto('/reports?tab=research');
   const research = page.getByRole('tabpanel', { name: 'Research' });
   await expect(research.getByRole('row', { name: /INWATER · Water technology for India/ })).toBeVisible();
   await expect(research.getByRole('link', { name: /Waiting for review 3/ })).toHaveAttribute('href', '/review');

@@ -1,13 +1,16 @@
-// Every read of the reports. The research report is one database function, research_metrics (rules R-VIEW-03 and
+// Every read of the reports. The pipeline report reads the leads themselves and works its figures out in pipeline.ts.
+// The research report is one database function, research_metrics (rules R-VIEW-03 and
 // R-VIEW-04): one row per search template, plus a row without a template when it has reviewed or pending leads or
 // skip reasons. The query key starts with "leads", the table it mostly counts; sessions and templates refresh it
 // through ALSO_REFRESH.
 
 import { queryOptions } from '@tanstack/react-query';
+import { LEAD_STAGES } from '@ymt/domain';
 import { todayUtc } from '@/shared/lib/days.ts';
 import { supabase } from '@/shared/supabase/client.ts';
-import { unwrap } from '@/shared/supabase/index.ts';
+import { readAll, unwrap } from '@/shared/supabase/index.ts';
 import type { Json } from '@/shared/supabase/index.ts';
+import type { PipelineLead } from './pipeline.ts';
 
 /** A range of whole UTC days, both included, as YYYY-MM-DD. */
 export interface DayRange {
@@ -180,6 +183,34 @@ export function outreachReportQuery(range: DayRange | null = null) {
         close_reasons: countsOf(row.close_reasons),
         response_rate: numberOrNull(row.response_rate),
       }));
+    },
+  });
+}
+
+// ---------------------------------------------------------------- pipeline
+
+const PIPELINE_COLUMNS = `id, business_need, status, stage, owner_id, target_country, deal_model, expected_value_usd, actual_revenue_usd,
+  created_at, decided_at, closed_at, last_activity_at, owner:profiles!leads_owner_id_fkey(display_name),
+  company:companies!inner(name, industry, excluded:exclusions(id, kind))`;
+
+/** The leads that are open, won or lost. An open lead of an excluded company is left out, as on the Lead flow (rule R-EXC-05). */
+export function pipelineLeadsQuery() {
+  return queryOptions({
+    queryKey: ['leads', 'pipeline'],
+    queryFn: async (): Promise<PipelineLead[]> => {
+      const rows = await readAll((from, to) => supabase.from('leads').select(PIPELINE_COLUMNS)
+        .in('status', ['open', 'won', 'lost']).eq('company.excluded.kind', 'company').order('id').range(from, to));
+      return rows.flatMap((row): PipelineLead[] => {
+        const status = row.status === 'won' || row.status === 'lost' ? row.status : 'open';
+        if (status === 'open' && row.company.excluded.length > 0) return [];
+        const started = row.decided_at ?? row.created_at;
+        return [{
+          id: row.id, company_name: row.company.name, business_need: row.business_need, status, stage: LEAD_STAGES.find((stage) => stage === row.stage) ?? null,
+          owner_id: row.owner_id, owner_name: row.owner?.display_name ?? null, country: row.target_country, industry: row.company.industry,
+          deal_model: row.deal_model, expected_usd: Number(row.expected_value_usd), revenue_usd: Number(row.actual_revenue_usd),
+          started_at: started, closed_at: row.closed_at, last_activity_at: row.last_activity_at ?? started,
+        }];
+      });
     },
   });
 }

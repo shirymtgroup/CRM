@@ -1,9 +1,12 @@
-// Theme preference: "system" | "light" | "dark". The resolved theme is written to html[data-theme].
+// Theme preference: "system" | "light" | "dark". The resolved theme is written to html[data-theme], and the
+// browser's own bars take the colour of the app's surface.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useMediaQuery } from './hooks.ts';
 
 const STORAGE_KEY = 'ymt.theme';
+/** --surface of each theme (tokens.css). */
+const BAR_COLORS = { light: '#FFFFFF', dark: '#0F1622' } as const;
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 export const THEME_PREFERENCES = ['system', 'light', 'dark'] as const;
 export type ThemePreference = (typeof THEME_PREFERENCES)[number];
@@ -30,6 +33,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', resolved);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR_COLORS[resolved]);
   }, [resolved]);
 
   const choose = useCallback((next: ThemePreference) => {

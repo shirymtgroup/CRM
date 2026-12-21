@@ -3,14 +3,13 @@
 
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
-import { EXPORT_PROOFS, normalizeDomain } from '@ymt/domain';
+import { EXPORT_PROOFS, webAddress } from '@ymt/domain';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { Badge, Button, InlineEdit, PropertyList, Section, SourceLink, sourceHost, type PropertyItem } from '@/shared/ui/index.ts';
 import { useCompanyEdit } from '../hooks/useCompanyEdit.ts';
 import { exportProofLabel, originLabel, parseRange, rangeText, sizeBandLabel, sizeBandOf } from '../labels.ts';
 import { COMPANY_LIMITS, type CompanyDetail } from '../types.ts';
 
-const withScheme = (website: string) => (/^[a-z]+:\/\//i.test(website) ? website : `https://${website}`);
 
 export function CompanyDetails({ company }: { company: CompanyDetail }) {
   const { t } = useI18n();
@@ -30,6 +29,7 @@ export function CompanyDetails({ company }: { company: CompanyDetail }) {
   const plain = (value: number) => String(value);
   const employees = rangeText(company.employees_min, company.employees_max, plain);
   const revenue = rangeText(company.revenue_usd_min, company.revenue_usd_max, plain);
+  const website = webAddress(company.website);
   const common = { placeholder: t('companies.add'), onError };
   const edit = (label: string) => t('companies.editField', { field: label });
   const labels = {
@@ -44,12 +44,13 @@ export function CompanyDetails({ company }: { company: CompanyDetail }) {
     { key: 'website', label: labels.website, empty: !company.website, value: (
       <div className="flex min-w-0 items-center gap-2">
         <InlineEdit {...common} label={edit(labels.website)} type="url" value={company.website}
-          display={(value) => <bdi dir="ltr">{sourceHost(withScheme(value))}</bdi>}
+          display={(value) => <bdi dir="ltr">{sourceHost(webAddress(value) ?? value)}</bdi>}
           onSave={async (next) => {
-            if (next !== null && normalizeDomain(next) === null) throw new Error(t('companies.websiteInvalid'));
-            await save({ website: next });
+            const website = webAddress(next);
+            if (next !== null && website === null) throw new Error(t('companies.websiteInvalid'));
+            await save({ website });
           }} />
-        {company.website && <SourceLink href={withScheme(company.website)} className="shrink-0">{t('companies.openWebsite')}</SourceLink>}
+        {website && <SourceLink href={website} className="shrink-0">{t('companies.openWebsite')}</SourceLink>}
       </div>
     ) },
     { key: 'employees', label: labels.employees, empty: employees === null, value: (

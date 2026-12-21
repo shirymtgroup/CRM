@@ -14,10 +14,10 @@ export function directionOf(language: Language): Direction {
   return language === 'he' ? 'rtl' : 'ltr';
 }
 
-/** The key to use: with a `count` of exactly 1, its `.one` form when there is one ("1 day", not "1 days"). */
+/** The key to use: with a `count` of exactly 1 (the number, or already written as text), its `.one` form when there is one ("1 day", not "1 days"). */
 function countedKey(language: Language, key: StringKey, params: TranslateParams): string {
   const singular = `${key}.one`;
-  return params.count === 1 && singular in STRINGS[language] ? singular : key;
+  return String(params.count) === '1' && singular in STRINGS[language] ? singular : key;
 }
 
 export function translate(language: Language, key: StringKey, params: TranslateParams = {}): string {

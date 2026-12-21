@@ -5,4 +5,5 @@
   var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
   var resolved = stored === 'light' || stored === 'dark' ? stored : (prefersDark ? 'dark' : 'light');
   document.documentElement.setAttribute('data-theme', resolved);
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', resolved === 'dark' ? '#0F1622' : '#FFFFFF');
 })();

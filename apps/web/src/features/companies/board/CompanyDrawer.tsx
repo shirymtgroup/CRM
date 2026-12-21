@@ -6,6 +6,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ChevronDown, ChevronUp, Mail, Phone, X } from 'lucide-react';
+import { webAddress } from '@ymt/domain';
 import { shortDay, useI18n } from '@/shared/i18n/index.ts';
 import { localDay } from '@/shared/lib/days.ts';
 import {
@@ -17,11 +18,15 @@ import { DateField, MandateCell, NEXT_STEP_MAX, OwnerCell, ReapproachCell, Statu
 import { hasSavedNextStep } from './edits.ts';
 import { isNextStepOverdue, type BoardPeople } from './model.ts';
 
-const withScheme = (website: string) => (/^[a-z]+:\/\//i.test(website) ? website : `https://${website}`);
 const LOST = ['not_interested', 'no_answer', 'not_relevant', 'closed_other'];
 /** The database's limits (companies_text_limits, companies.original_disqualification, tasks_text_limits). Description has none. */
 const NOTES_MAX = COMPANY_LIMITS.notes;
 const DISQUALIFICATION_MAX = 500;
+
+function LinkedIn({ address }: { address: string | null }) {
+  const href = webAddress(address);
+  return href === null ? null : <ExternalLink href={href}>LinkedIn</ExternalLink>;
+}
 
 interface CompanyDrawerProps {
   row: CompanyListRow;
@@ -57,6 +62,7 @@ export function CompanyDrawer({ row, people, mandates, onEdit, onClose, onStep, 
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const website = webAddress(row.website);
   const save = (changes: Parameters<EditRow>[1]) => { void onEdit(row.id, changes); };
   const lostNote = LOST.includes(row.board_status) ? row.current_lead?.close_note ?? null : null;
 
@@ -76,7 +82,7 @@ export function CompanyDrawer({ row, people, mandates, onEdit, onClose, onStep, 
             {row.is_client && <Badge tone="success">{t('companies.client')}</Badge>}
           </h2>
           <div className="flex flex-wrap items-center gap-x-3 text-xs">
-            {row.website ? <ExternalLink href={withScheme(row.website)}>{row.website}</ExternalLink> : <span className="text-subtle">{t('companies.drawer.noWebsite')}</span>}
+            {website ? <ExternalLink href={website}>{row.website}</ExternalLink> : <span className="text-subtle">{row.website ?? t('companies.drawer.noWebsite')}</span>}
             <Link to={`/companies/${row.id}`} className="text-link underline decoration-primary-line underline-offset-2 hover:decoration-current">
               {t('companies.drawer.openPage')}
             </Link>
@@ -164,7 +170,7 @@ export function CompanyDrawer({ row, people, mandates, onEdit, onClose, onStep, 
                             <Phone aria-hidden="true" size={12} /><bdi dir="ltr">{contact.phone}</bdi>
                           </a>
                         )}
-                        {contact.linkedin_url && <ExternalLink href={withScheme(contact.linkedin_url)}>LinkedIn</ExternalLink>}
+                        <LinkedIn address={contact.linkedin_url} />
                       </div>
                     </div>
                   </li>

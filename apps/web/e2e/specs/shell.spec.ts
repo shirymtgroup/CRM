@@ -173,6 +173,39 @@ test.describe('addresses', () => {
   });
 });
 
+test.describe('Installed on a phone', () => {
+  test('the manifest names icons that exist and shortcuts to real screens', async ({ page }) => {
+    await page.goto('/today');
+    const address = await page.locator('link[rel="manifest"]').getAttribute('href') ?? '';
+    const manifest = await (await page.request.get(address)).json() as { icons: { src: string; type: string }[]; shortcuts: { url: string }[] };
+    for (const icon of manifest.icons) expect((await page.request.get(icon.src)).headers()['content-type'], icon.src).toBe(icon.type);
+    for (const { url } of manifest.shortcuts) {
+      await page.goto(url);
+      await expect(page).toHaveURL(url);
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+      await expect(h1(page, 'This page does not exist')).toHaveCount(0);
+    }
+  });
+
+  test('the browser’s own bars take the colour of the app in both themes', async ({ page }) => {
+    // Both written the way the browser writes a colour, because the build shortens "#FFFFFF" to "#fff".
+    const colours = () => page.evaluate(() => {
+      const probe = document.createElement('i');
+      return [document.querySelector('meta[name="theme-color"]')?.getAttribute('content'), getComputedStyle(document.documentElement).getPropertyValue('--surface')].map((value) => {
+        probe.style.color = value ?? '';
+        return probe.style.color;
+      });
+    });
+    await page.goto('/settings/general');
+    for (const theme of ['Dark', 'Light']) {
+      await page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: theme }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme.toLowerCase());
+      const [bar, surface] = await colours();
+      expect(bar).toBe(surface);
+    }
+  });
+});
+
 test.describe('Settings', () => {
   test('General switches language and theme', async ({ page }) => {
     await page.goto('/settings');

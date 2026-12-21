@@ -1,4 +1,5 @@
 export {
+  DEFAULT_STALE_DAYS,
   OutreachRefusal, QUEUE_LIMIT, WAITING_STATUSES, addDoNotContact, approveDraft, createDraft, doNotContactQuery, firstApproachOptionsQuery,
   followupsDueQuery, isMine, leadDraftsQuery, logSentMessage, markDraftSent, messageTemplatesQuery, myWaitingQuery, outreachQueueQuery, outreachSettingsQuery,
   rejectDraft, removeDoNotContact, saveMessageTemplate, saveOutreachSettings, updateDraft,

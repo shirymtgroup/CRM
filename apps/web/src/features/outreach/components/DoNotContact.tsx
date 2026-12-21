@@ -50,7 +50,7 @@ export function DoNotContactList() {
     { key: 'added', label: t('dnc.column.added'), width: '180px', priority: 3, render: (row) => (
       <span className="text-muted">{row.creator ? `${row.creator.display_name} · ` : ''}{format.date(row.created_at)}</span>
     ) },
-    { key: 'remove', label: <span className="sr-only">{t('dnc.remove')}</span>, width: '52px', render: (row) => (
+    { key: 'remove', label: <span className="sr-only">{t('dnc.remove')}</span>, width: '68px', render: (row) => (
       <IconButton icon={Trash2} size="sm" label={t('dnc.removeValue', { value: row.value ?? '' })} disabled={remove.busy}
         onClick={(event) => { event.stopPropagation(); void onRemove(row); }} />
     ) },

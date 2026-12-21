@@ -29,6 +29,11 @@ export function createFormat(locale: string) {
     usd: (value: Optional<number>) => (value === null || value === undefined
       ? EMPTY
       : new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value)),
+    /** Short, for a chart or a tile: "US$12k". */
+    usdShort: (value: number) => new Intl.NumberFormat(locale, {
+      style: 'currency', currency: 'USD', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1,
+    }).format(value),
+    percent: (value: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(value),
     number: (value: Optional<number>) => (value === null || value === undefined ? EMPTY : new Intl.NumberFormat(locale).format(value)),
   };
 }

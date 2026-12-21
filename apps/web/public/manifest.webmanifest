@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "YMT CRM",
+  "short_name": "YMT",
+  "description": "ניהול הלידים, הפניות, הפגישות והמשימות של YMT Group",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
+  "icons": [
+    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "/icon-maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "היום", "url": "/today" },
+    { "name": "סקירה", "url": "/review" },
+    { "name": "משימות", "url": "/tasks" }
+  ]
+}

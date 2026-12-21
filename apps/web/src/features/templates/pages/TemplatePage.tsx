@@ -84,6 +84,7 @@ function Versions({ versions, currentId, onOpen }: { versions: readonly Template
 
 function TemplateRecord({ template }: { template: TemplateDetail }) {
   const { t, language } = useI18n();
+  const format = useFormat();
   const toast = useToast();
   const sessions = useQuery(templateSessionsQuery(template.id));
   const offerings = useQuery(offeringsQuery());
@@ -189,7 +190,7 @@ function TemplateRecord({ template }: { template: TemplateDetail }) {
 
         {row && row.sessions + row.leads_created > 0 && <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <StatTile label={t('templates.stat.found')} value={row.leads_created} detail={t('templates.stat.inSessions', { count: row.sessions })} />
-          <StatTile label={t('templates.stat.rate')} value={row.acceptance_rate === null ? 0 : Math.round(row.acceptance_rate * 100)}
+          <StatTile label={t('templates.stat.rate')} value={row.acceptance_rate === null ? null : Math.round(row.acceptance_rate * 100)} format={(value) => format.percent(value / 100)}
             detail={row.reviewed > 0 ? t('templates.stat.rateDetail', { accepted: row.accepted, reviewed: row.reviewed }) : t('templates.stat.noneDecided')} />
           <StatTile label={t('templates.stat.waiting')} value={row.pending} attention={row.pending > 0} to="/review"
             detail={row.pending > 0 ? t('templates.stat.goReview') : undefined} />

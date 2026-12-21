@@ -16,7 +16,7 @@ import { MeetingRows } from '@/features/meetings/components/MeetingRows.tsx';
 import { leadMeetingsQuery, type MeetingItem } from '@/features/meetings/index.ts';
 import { FirstApproachDialog } from '@/features/outreach/components/ComposeDialog.tsx';
 import { LeadOutreach } from '@/features/outreach/components/LeadOutreach.tsx';
-import { outreachSettingsQuery } from '@/features/outreach/index.ts';
+import { DEFAULT_STALE_DAYS, outreachSettingsQuery } from '@/features/outreach/index.ts';
 import { useRememberRecord } from '@/features/search/index.ts';
 import { TaskDialog } from '@/features/tasks/components/TaskDialog.tsx';
 import { TaskList } from '@/features/tasks/components/TaskList.tsx';
@@ -43,8 +43,6 @@ import { LEAD_CHANGE, useLeadProgress } from '../hooks/useLeadProgress.ts';
 import { leadStageLabel } from '../labels.ts';
 import { leadScore } from '../score.ts';
 
-/** An open lead without activity for this many days is marked stale, until the setting is read (Settings › Outreach). */
-const DEFAULT_STALE_DAYS = 14;
 const COMPOSER_ID = 'lead-composer';
 const NO_ENTRIES: readonly TimelineEntry[] = [];
 
