@@ -78,6 +78,7 @@ const DEFINER_FUNCTIONS = {
   'public.set_search_template_status': 'templates have no direct update policy',
   'public.import_watch_list': 'watch lists and entries have no direct insert policy',
   'public.add_watch_list_rows': 'watch-list entries have no direct insert policy',
+  'public.agent_save_search_template': 'template versions have no direct insert policy; an agent may add one',
   'public.send_watch_list_entries_to_review': 'watch-list entries and evidence sources have no direct write policy',
   'public.exclude_company': 'exclusions have no direct insert policy',
   'public.remove_exclusion': 'exclusions have no direct delete policy',
