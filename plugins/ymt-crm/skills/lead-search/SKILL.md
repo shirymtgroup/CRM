@@ -48,50 +48,70 @@ Done when you have a short list: what to try first, what to leave, which unfinis
 
 ## 3. Start the session
 
-`start_search_session` with the template code (and `watch_list_id` when the methods include `watch-list`). Keep the `session_id`, the `published_after` date and the skip list.
-Nothing found before `published_after` can be submitted. The template's "first run" means no earlier finished session
-of the template created a lead.
+`start_search_session` with the template code (and `watch_list_id` when the methods include `watch-list`). When the
+template's instructions set a run limit on companies, pass it as `batch_size`. Keep the `session_id`, the
+`published_after` date and the skip list. Nothing found before `published_after` can be submitted. The template's
+"first run" means no earlier finished session of the template created a lead.
 
 ## 4. Hunt for signals
 
 Search for the **signal** (a dated event: a distributor search, a delegation, a vacancy, a registration, an
 announcement), using each chosen method's queries and the template's search terms, starting with what past runs
-say worked. The company comes out of the signal; a list of companies with no signal is not a starting point.
+say worked. The company comes out of the signal; a list of companies with no signal is not a starting point. To
+keep a search to one site, use the search tool's domain filter; `site:` written in the query is often ignored.
 
 For each company a signal names, in this order, cheapest first:
 
-1. **Check**: `check_company` with the name, website and registry number when known. Follow its `advice`.
+1. **Date**: a signal dated before `published_after` is dropped on the spot, unrecorded.
+2. **Check**: `check_company` with the name, website and registry number when known. Follow its `advice`.
    Excluded, on SHEPHA's list, or the same initiative already in play → `record_skipped_company` and move on.
-2. **Screen** in a search or two: Israeli (HQ in Israel, or an Israeli unit that decides for itself), a proven
-   product or export where the template asks for it, roughly the template's size, not already established in the
-   target market, and the signal dated after `published_after`. A clear miss →
-   `record_skipped_company` with the matching reason and the page that shows it.
-3. **Research** the survivors: the signal's page with its date and a word-for-word quote, one fact with a source
-   per classification value, the market status with its own source, and whatever no source states in `unknowns`.
-   Keep to the template's limit on sources per company.
-4. **Contacts**: up to 3 decision makers (owner, CEO, the VP or head for the need; in a small company, the CEO). The
-   quote must contain the person's name and title (`said Jane Doe, CEO`); their words alone do not show it. A
-   LinkedIn link only as a personal `/in/` profile. One well-sourced contact beats three guessed ones: put the roles
-   you could not source in `unknowns`.
-5. **Grade** with the template's ladder, then map it to the verdict: A → `match`, B → `weak`, Defer → `defer`. A
-   reject is a skip, not a submit.
-6. **Close** the candidate: `submit_lead` (read the answer: created, duplicate or skipped, with the reason) or
-   `record_skipped_company`. Every company that reached step 1 ends in exactly one of the two, or is
-   **unfinished** (step 5).
+3. **Screen** in a search or two: Israeli (HQ in Israel, or an Israeli unit that decides for itself), a proven
+   product or export where the template asks for it, not already established in the target market, and:
+   - **Size** as the template treats it. Where it says size is information, record it and go on. Where it does not
+     say, a figure within about 25% of a limit goes on as grade B with the figure in `verdict_reason`; beyond that,
+     skip (`below_minimum`, `below_floor`, or `not_a_match` with the figure in `detail` when it is too big).
+   - **Still open**: a reported process (a sale, an IPO, a round, a deal) may have closed since the article. Search
+     the company with `completed` / `הושלמה` / `IPO`. Closed with a stated next step (a growth target, an
+     acquisition search, the use of the money) → the next step is the signal. Closed with none → skip.
+
+   A clear miss → `record_skipped_company` with the matching reason and the page that shows it. A skip is final for
+   the session (a later `submit_lead` answers `duplicate`), so search once for a newer signal of the same company
+   before you record it.
+4. **Research** the survivors: the signal's page with its date and a word-for-word quote, one fact with a source
+   per classification value, and whatever no source states in `unknowns`. Keep to the template's limit on sources
+   per company.
+   - Only the signal must be newer than `published_after`; a fact may cite an older page (founding, HQ). For
+     headcount, prefer the newest page and set `employees_as_of`.
+   - One sentence may support several fields: repeat it in one fact per field.
+   - Market status (`markets`) only for a foreign target market; leave it empty when the target is Israel.
+   - Quotes stay in the page's language; everything you write yourself is in English.
+   - A page that refuses to be read (403, a bot wall): look once for the same facts on another readable site (for a
+     filing, Globes, Calcalist or ice report it); otherwise the company is unfinished.
+5. **Contacts**: up to 3 decision makers, the roles the template names (else owner, CEO, the VP or head for the
+   need; in a small company, the CEO). The quote must contain the person's name and title (`said Jane Doe, CEO`);
+   their words alone do not show it. A LinkedIn link only as a personal `/in/` profile you could open; otherwise
+   leave it out and put `LinkedIn profile` in `unknowns`. One well-sourced contact beats three guessed ones.
+6. **Grade** with the template's ladder, then map it to the verdict: A → `match`, B → `weak`, Defer → `defer`. A
+   reject is a skip, not a submit. A template with no ladder: A = the company's own statement of an open
+   initiative, within the size range; B = a third party's report, an estimated size, or a size just outside the
+   range; Defer = the signal waits for a confirmation.
+7. **Close** the candidate: `submit_lead` or `record_skipped_company`. Read `submit_lead`'s answer: created,
+   duplicate or skipped with the reason, and any `flags` (note them in the summary). Every company that reached
+   step 2 ends in exactly one of the two, or is **unfinished** (step 5).
 
 ## 5. Stop
 
-Stop when the session's batch of leads is reached, or the budget is spent. A candidate this run could not decide is
-**unfinished**: the budget ran out, the deciding page could not be read, or its only signal still waits for
-confirmation (an exhibitor list). Leave it unrecorded (a skip would hide it from the next runs) and list it in the
-summary with the signal found.
+Stop at the first of: the session's batch of leads, the template's limit on companies, the budget. A candidate
+this run could not decide is **unfinished**: the budget ran out, the deciding page could not be read, or its only
+signal still waits for confirmation (an exhibitor list). Leave it unrecorded (a skip would hide it from the next
+runs) and list it in the summary with the signal found.
 
 ## 6. Finish
 
 `finish_search_session` with status `finished` and a summary in this shape, so the next run learns from it:
 
 ```
-Leads: <n submitted> (<names, grade>). Skipped: <n> (<reasons counted>).
+Leads: <n submitted> (<names, grade, flags>). Skipped: <n> (<reasons counted>).
 Worked: <queries and sources that produced candidates>.
 Dead ends: <queries and sources that produced nothing>.
 Unfinished: <companies and the signal found, for the next run>.
