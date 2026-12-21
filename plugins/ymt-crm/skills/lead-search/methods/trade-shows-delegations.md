@@ -4,7 +4,9 @@ Exhibitor lists and business delegations: a starting point for candidates, rarel
 
 **Where:** exhibitor lists of trade shows in the target market (and Israel pavilions in them), the Israel Export
 Institute's events and delegations, bilateral chambers of commerce (for example the Israel-Asia chamber), the
-target market's embassy or economic mission news.
+target market's embassy or economic mission news. For Japan: JETRO, the Israel-Japan chamber of commerce, the Israel
+Innovation Authority's joint calls with NEDO, and exhibitor lists of Tokyo shows (Japan IT Week, Automotive World,
+DSEI Japan).
 
 **Queries:** `<show name> exhibitors Israel`, `Israel pavilion <show>`, `משלחת עסקית ל<market>`, `מכון היצוא
 <market> משלחת`.
