@@ -222,7 +222,6 @@ export function OutreachPage() {
             <QueueList label={t(`outreach.list.${view}` satisfies StringKey)} selectedKey={key} onSelect={select}>
               {view === 'followups' ? due.map((row) => <FollowupItem key={followupKey(row)} row={row} />) : drafts.map((item) => <DraftItem key={item.id} draft={item} />)}
             </QueueList>
-            <p className="px-4 py-4 text-xs text-subtle">{t('outreach.nothingSent')}</p>
           </>
         )}
         detail={draft ? (
@@ -243,7 +242,7 @@ export function OutreachPage() {
 
   return (
     <PageBody layout="flush" className="flex flex-col">
-      <PageHeader title={t('outreach.title')} subtitle={ready ? t('outreach.subtitle', { count: keys.length }) : undefined} />
+      <PageHeader title={t('outreach.title')} />
       <FilterBar end={<SegmentedControl label={t('outreach.view.label')} value={view} onChange={chooseView} options={viewOptions} />}>
         <SegmentedControl<Scope>
           label={t('outreach.scope.label')}

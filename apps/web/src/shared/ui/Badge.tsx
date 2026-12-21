@@ -77,7 +77,7 @@ interface CountBadgeProps {
 export function CountBadge({ count, tone = 'hot', label, className = '' }: CountBadgeProps) {
   if (count <= 0) return null;
   return (
-    <span role="img" aria-label={label} className={`tabular inline-block h-[18px] min-w-5 rounded-full px-1.5 text-center text-2xs font-semibold leading-[18px] ${tone === 'hot' ? 'bg-signal text-on-signal' : 'bg-sunken text-muted ring-1 ring-inset ring-line'} ${className}`}>
+    <span role="img" aria-label={label} className={`tabular inline-block h-[18px] min-w-5 rounded-full px-1.5 text-center text-2xs font-semibold leading-[18px] ${tone === 'hot' ? 'bg-signal-soft text-signal-fg ring-1 ring-inset ring-signal-line' : 'bg-sunken text-muted ring-1 ring-inset ring-line'} ${className}`}>
       {count > 99 ? '99+' : count}
     </span>
   );

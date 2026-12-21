@@ -8,6 +8,7 @@ import { nextDayOf } from '@/features/flow/components/flowText.ts';
 import { needsSummary, type MeetingItem } from '@/features/meetings/index.ts';
 import type { TaskWithCompany } from '@/features/tasks/index.ts';
 import { addDays, dayOf } from '@/shared/lib/days.ts';
+import type { PendingDraft } from '../api.ts';
 
 export const TODAY_SECTIONS = ['overdue', 'today', 'week'] as const;
 export type TodaySection = (typeof TODAY_SECTIONS)[number];
@@ -20,6 +21,8 @@ export type TodayItem =
   | { kind: 'task'; key: string; day: string; task: TaskWithCompany }
   /** All my leads that wait for review, as one row that leads to Review. */
   | { kind: 'review'; key: 'review'; day: null; count: number }
+  /** My drafts that wait for approval and that no card of mine asks for, as one row that leads to Outreach. */
+  | { kind: 'drafts'; key: 'drafts'; day: null; count: number }
   /** A meeting I organise or take part in that no card of mine already shows: coming, or waiting for its summary. */
   | { kind: 'meeting'; key: string; day: string; meeting: MeetingItem; toSummarize: boolean };
 
@@ -35,8 +38,14 @@ export interface TodayLists {
 
 const awaitingReview = (card: LeadFlowBoardCard): boolean => AWAITING_REVIEW.some((status) => status === card.status);
 
-/** How many of the cards wait for the person's review decision (the Review tile and the review row). */
-export function reviewCount(cards: readonly LeadFlowBoardCard[]): number {
+/** The day a card is listed under. A coming meeting is listed on its own day, also when a task of the company is due before it. */
+function dayOfCard(card: LeadFlowBoardCard): string | null {
+  const { kind, at } = card.flow.next;
+  return kind === 'meeting_upcoming' && typeof at === 'string' ? dayOf(at) : nextDayOf(card);
+}
+
+/** How many of the cards wait for the person's review decision. */
+function reviewCount(cards: readonly LeadFlowBoardCard[]): number {
   return cards.filter(awaitingReview).length;
 }
 
@@ -52,7 +61,7 @@ function sectionOf(item: TodayItem, today: string): TodaySection | 'later' {
   return item.day <= addDays(today, WEEK_DAYS) ? 'week' : 'later';
 }
 
-const ORDER = { card: 0, meeting: 1, review: 2, task: 3 } as const;
+const ORDER = { card: 0, meeting: 1, review: 2, drafts: 3, task: 4 } as const;
 
 /** The meetings a card of mine already shows as its next step. */
 function meetingsOnCards(cards: readonly LeadFlowBoardCard[]): Set<unknown> {
@@ -69,20 +78,37 @@ function meetingItems(cards: readonly LeadFlowBoardCard[], meetings: readonly Me
     .map((meeting): TodayItem => ({ kind: 'meeting', key: `meeting-${meeting.id}`, day: dayOf(meeting.scheduled_at), meeting, toSummarize: needsSummary(meeting, now) }));
 }
 
+/** How many of my waiting drafts are not already asked for by a card ("Approve the draft" is that card's next step). */
+function otherDrafts(cards: readonly LeadFlowBoardCard[], drafts: readonly PendingDraft[]): number {
+  const asked = new Set<number | null>(cards.filter((card) => card.flow.next.kind === 'send').map((card) => card.id));
+  return drafts.filter((draft) => !asked.has(draft.lead_id)).length;
+}
+
+export interface TodaySources {
+  cards: readonly LeadFlowBoardCard[];
+  tasks: readonly TaskWithCompany[];
+  meetings?: readonly MeetingItem[];
+  drafts?: readonly PendingDraft[];
+  /** YYYY-MM-DD */
+  today: string;
+  now?: Date;
+}
+
 /**
  * Row sources (DESIGN.md 7.2): my cards whose next step needs me, meetings to come, meetings that wait for a summary,
  * my tasks with a due date. Cards that wait for review are one row; closed cards and cards that wait on someone else
- * are left out. My meetings that no card of mine shows (another person's lead, or no lead) come as meeting rows.
+ * are left out. My meetings that no card of mine shows (another person's lead, or no lead) come as meeting rows, and my
+ * drafts that no card asks for are one row.
  */
-export function todayLists(
-  cards: readonly LeadFlowBoardCard[], tasks: readonly TaskWithCompany[], today: string, meetings: readonly MeetingItem[] = [], now: Date = new Date(),
-): TodayLists {
+export function todayLists({ cards, tasks, today, meetings = [], drafts = [], now = new Date() }: TodaySources): TodayLists {
   const review = reviewCount(cards);
+  const waitingDrafts = otherDrafts(cards, drafts);
   const items: TodayItem[] = [
     ...cards.filter((card) => !awaitingReview(card) && (needsYou(card) || card.flow.next.kind === 'meeting_upcoming'))
-      .map((card): TodayItem => ({ kind: 'card', key: `card-${card.id}`, day: nextDayOf(card), card })),
+      .map((card): TodayItem => ({ kind: 'card', key: `card-${card.id}`, day: dayOfCard(card), card })),
     ...meetingItems(cards, meetings, now),
     ...(review > 0 ? [{ kind: 'review', key: 'review', day: null, count: review } satisfies TodayItem] : []),
+    ...(waitingDrafts > 0 ? [{ kind: 'drafts', key: 'drafts', day: null, count: waitingDrafts } satisfies TodayItem] : []),
     ...tasks.flatMap((task): TodayItem[] => (task.due_date === null || task.done ? [] : [{ kind: 'task', key: `task-${task.id}`, day: task.due_date, task }])),
   ].sort((a, b) => {
     const [dayA, dayB] = [a.day ?? today, b.day ?? today];
@@ -97,38 +123,8 @@ export function todayLists(
     else {
       lists[section].push(item);
       const coming = (item.kind === 'card' && item.card.flow.next.kind === 'meeting_upcoming') || (item.kind === 'meeting' && !item.toSummarize);
-      if (!coming) lists.needsMe += item.kind === 'review' ? item.count : 1;
+      if (!coming) lists.needsMe += item.kind === 'review' || item.kind === 'drafts' ? item.count : 1;
     }
   }
   return lists;
-}
-
-export interface TodayTiles {
-  review: number;
-  waiting: number;
-  /** Of the waiting ones: a follow-up is due. */
-  followupsDue: number;
-  meetings: number;
-  /** When the next meeting of the coming week starts (ISO date-time). */
-  nextMeetingAt: string | null;
-}
-
-export function todayTiles(cards: readonly LeadFlowBoardCard[], today: string, meetings: readonly MeetingItem[] = [], now: Date = new Date()): TodayTiles {
-  const waiting = cards.filter((card) => card.flow.step === 'waiting');
-  const shown = meetingsOnCards(cards);
-  const meetingTimes = [
-    ...cards.flatMap((card) => {
-      const { kind, at } = card.flow.next;
-      return kind === 'meeting_upcoming' && typeof at === 'string' && at.slice(0, 10) <= addDays(today, WEEK_DAYS) ? [at] : [];
-    }),
-    ...meetings.filter((meeting) => meeting.status === 'scheduled' && !shown.has(meeting.id) && !needsSummary(meeting, now)
-      && dayOf(meeting.scheduled_at) <= addDays(today, WEEK_DAYS)).map((meeting) => new Date(meeting.scheduled_at).toISOString()),
-  ].sort();
-  return {
-    review: reviewCount(cards),
-    waiting: waiting.length,
-    followupsDue: waiting.filter((card) => card.flow.next.kind === 'followup').length,
-    meetings: meetingTimes.length,
-    nextMeetingAt: meetingTimes[0] ?? null,
-  };
 }

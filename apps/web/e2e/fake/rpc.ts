@@ -628,7 +628,7 @@ export const RPC: Record<string, Handler> = {
     return {
       search_template_id: template.id, code: template.code, name: template.name, owner_id: template.owner_id, sessions: sessions.length,
       companies_checked: sum('companies_checked'), candidates_found: sum('candidates_found'), leads_created: leads.length, duplicates: sum('duplicates'),
-      filtered: sum('filtered'), skip_reasons: { no_israel_connection: 2, below_minimum_size: 1 }, reviewed: reviewed.length, accepted,
+      filtered: sum('filtered'), skip_reasons: { no_israeli_connection: 2, below_minimum_size: 1 }, reviewed: reviewed.length, accepted,
       rejected: rejected.length, verify: leads.filter((lead) => lead.status === 'verify').length, deferred: leads.filter((lead) => lead.status === 'deferred').length,
       acceptance_rate: reviewed.length === 0 ? null : accepted / reviewed.length, wrong_market: 0, reject_reasons: reasons, avg_review_seconds: 95,
       median_review_seconds: 80, review_by_version: [{ version: 1, reviewed: reviewed.length, avg_review_seconds: 95 }],

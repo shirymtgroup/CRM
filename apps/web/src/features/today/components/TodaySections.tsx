@@ -2,7 +2,7 @@
 // it; a task is a row with a checkbox.
 
 import { Link } from 'react-router-dom';
-import { CalendarClock, CalendarDays, CircleAlert, FileSearch, NotebookPen, Sun, type LucideIcon } from 'lucide-react';
+import { CalendarClock, CalendarDays, CircleAlert, FileSearch, NotebookPen, Send, Sun, type LucideIcon } from 'lucide-react';
 import { ACTION_ICONS, actionTarget, useFlowText } from '@/features/flow/components/flowText.ts';
 import { useFormat, useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { ButtonLink, Checkbox, CountBadge } from '@/shared/ui/index.ts';
@@ -16,6 +16,12 @@ const SECTIONS: Record<TodaySection, { title: StringKey; icon: LucideIcon; tone:
 
 const TILE = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-tile';
 const TILE_TONES = { overdue: 'bg-danger-soft text-danger-fg', you: 'bg-signal-soft text-signal-fg', scheduled: 'bg-primary-soft text-primary' } as const;
+
+/** The two queues that are one row each: the person works through them on their own screen. */
+const QUEUES = {
+  review: { to: '/review', icon: FileSearch, title: 'today.reviewRow.title', body: 'today.reviewRow.body', action: 'flowAction.do.decide' },
+  drafts: { to: '/outreach?view=approve', icon: Send, title: 'today.draftsRow.title', body: 'today.draftsRow.body', action: 'today.draftsRow.do' },
+} as const satisfies Record<'review' | 'drafts', { to: string; icon: LucideIcon; title: StringKey; body: StringKey; action: StringKey }>;
 
 interface RowProps {
   item: TodayItem;
@@ -46,7 +52,7 @@ function Row({ item, section, first, onTaskDone }: RowProps) {
         </span>
         <span className="min-w-0 flex-1">
           <span dir="auto" className="block truncate text-sm font-medium text-fg">{task.description}</span>
-          {task.company && <Link to={`/companies/${task.company.id}`} className="block truncate text-xs text-subtle hover:text-fg"><bdi>{task.company.name}</bdi></Link>}
+          {task.company && <Link to={`/companies/${task.company.id}`} dir="auto" className="block truncate text-xs text-subtle hover:text-fg">{task.company.name}</Link>}
         </span>
         <When day={item.day} section={section} />
       </li>
@@ -73,15 +79,16 @@ function Row({ item, section, first, onTaskDone }: RowProps) {
     );
   }
 
-  if (item.kind === 'review') {
+  if (item.kind === 'review' || item.kind === 'drafts') {
+    const { to, icon: Icon, title, body, action } = QUEUES[item.kind];
     return (
       <li className={row}>
-        <span className={`${TILE} ${TILE_TONES.you}`}><FileSearch aria-hidden="true" size={16} /></span>
-        <Link data-today-row to="/review" className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-fg">{t('today.reviewRow.title')}</span>
-          <span className="block truncate text-xs text-muted">{t('today.reviewRow.body', { count: item.count })}</span>
+        <span className={`${TILE} ${TILE_TONES.you}`}><Icon aria-hidden="true" size={16} /></span>
+        <Link data-today-row to={to} className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-fg">{t(title)}</span>
+          <span className="block truncate text-xs text-muted">{t(body, { count: item.count })}</span>
         </Link>
-        <ButtonLink to="/review" size="sm" variant={first ? 'primary' : 'secondary'}>{t('flowAction.do.decide')}</ButtonLink>
+        <ButtonLink to={to} size="sm" variant={first ? 'primary' : 'secondary'}>{t(action)}</ButtonLink>
       </li>
     );
   }
@@ -124,7 +131,7 @@ export function TodaySections({ lists, onTaskDone }: TodaySectionsProps) {
             <div className={`mb-2.5 flex min-h-7 items-center gap-2 ${tone}`}>
               <Icon aria-hidden="true" size={16} />
               <h2 id={`today-${section}`} className="text-sm font-semibold">{t(title)}</h2>
-              <CountBadge tone={section === 'overdue' ? 'hot' : 'quiet'} count={items.length} label={t('today.sectionCount', { count: items.length })} />
+              <CountBadge tone="quiet" count={items.length} label={t('today.sectionCount', { count: items.length })} />
             </div>
             <ul className="divide-y divide-line rounded-card border border-line bg-surface">
               {items.map((item) => <Row key={item.key} item={item} section={section} first={item.key === firstKey} onTaskDone={onTaskDone} />)}

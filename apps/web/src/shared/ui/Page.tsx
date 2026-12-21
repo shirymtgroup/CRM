@@ -8,12 +8,14 @@
 // The body is centred and padded by default. A screen that needs the whole sheet (a table, a split view, a record
 // with a rail) wraps its content in <PageBody layout="flush">.
 
-import { createContext, useContext, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 import { useI18n } from '@/shared/i18n/index.ts';
+import { IconButton } from './Button.tsx';
 import { usePageTitle } from './hooks.ts';
+import { InlineEdit } from './InlineEdit.tsx';
 import { ResizeHandle, paneWidthStyle, usePaneWidth } from './Resizer.tsx';
 
 export interface PageSlots {
@@ -42,6 +44,8 @@ export interface PageHeaderProps {
   /** One quiet line after the title (wide screens only). */
   subtitle?: ReactNode;
   actions?: ReactNode;
+  /** The page shows its own title (<RecordTitle>), so the bar has only the way back. */
+  record?: boolean;
   /** Kept for older screens: shown as a quiet label before the title. Prefer `breadcrumb`. */
   eyebrow?: ReactNode;
 }
@@ -52,25 +56,26 @@ function Separator() {
   return <Icon aria-hidden="true" size={14} className="shrink-0 text-subtle" />;
 }
 
-function Title({ title, breadcrumb = [], subtitle, eyebrow }: PageHeaderProps) {
+function Title({ title, breadcrumb = [], subtitle, eyebrow, record = false }: PageHeaderProps) {
   const { dir } = useI18n();
   const back = breadcrumb.at(-1);
   const BackIcon = dir === 'rtl' ? ChevronRight : ChevronLeft;
   return (
     <div className="flex min-w-0 items-center gap-1.5 text-sm text-subtle">
       {back && (
-        <Link to={back.to} aria-label={back.label} className="-ms-2 flex h-10 w-9 shrink-0 items-center justify-center rounded-control text-muted md:hidden">
-          <BackIcon aria-hidden="true" size={20} />
+        <Link to={back.to} aria-label={back.label} className={`-ms-2 flex h-10 min-w-9 items-center rounded-control text-muted md:hidden ${record ? 'gap-1 pe-2 text-md font-medium' : 'shrink-0 justify-center'}`}>
+          <BackIcon aria-hidden="true" size={20} className="shrink-0" />
+          {record && <span className="truncate">{back.label}</span>}
         </Link>
       )}
-      {breadcrumb.map((crumb) => (
+      {breadcrumb.map((crumb, index) => (
         <span key={crumb.to} className="flex shrink-0 items-center gap-1.5 max-md:hidden">
-          <Link to={crumb.to} className="rounded-xs transition-colors transition-ui hover:text-fg">{crumb.label}</Link>
-          <Separator />
+          <Link to={crumb.to} className={`rounded-xs transition-colors transition-ui hover:text-fg ${record ? 'font-medium' : ''}`}>{crumb.label}</Link>
+          {(!record || index < breadcrumb.length - 1) && <Separator />}
         </span>
       ))}
       {eyebrow && <span className="shrink-0 max-md:hidden">{eyebrow}</span>}
-      <h1 className="truncate text-lg font-semibold text-fg md:text-md">{typeof title === 'string' ? <bdi>{title}</bdi> : title}</h1>
+      {!record && <h1 className="truncate text-lg font-semibold text-fg md:text-md">{typeof title === 'string' ? <bdi>{title}</bdi> : title}</h1>}
       {subtitle && <span className="ms-2 truncate max-wide:hidden">{subtitle}</span>}
     </div>
   );
@@ -122,6 +127,40 @@ export function PageBody({ layout = 'page', children, className = '' }: PageBody
   return <div data-page={layout} className={`${LAYOUTS[layout]} ${className}`}>{children}</div>;
 }
 
+interface RecordTitleProps {
+  /** The tile or picture before the title. */
+  mark: ReactNode;
+  title: string;
+  /** Makes the title editable in place. A rejected `onSave` means it was refused. */
+  edit?: { label: string; onSave: (next: string | null) => Promise<unknown>; onError: (message: string) => void };
+  /** The quiet line under the title: what the record belongs to, its state. */
+  children?: ReactNode;
+}
+
+/** The title block of a record page, and its only title: use it with `<PageHeader record>`. */
+export function RecordTitle({ mark, title, edit, children }: RecordTitleProps) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <div className="flex items-start gap-3.5">
+      {mark}
+      <div className="min-w-0 flex-1">
+        {editing && edit
+          ? <InlineEdit type="title" className="!text-xl !font-bold" startEditing placeholder="" value={title} label={edit.label} onSave={edit.onSave} onError={edit.onError} onClose={() => setEditing(false)} />
+          : (
+            <div className="group/title flex items-start gap-1.5">
+              <h1 dir="auto" className="tight min-w-0 text-2xl font-bold [overflow-wrap:anywhere]"><bdi>{title}</bdi></h1>
+              {edit && (
+                <IconButton icon={Pencil} size="sm" label={edit.label} onClick={() => setEditing(true)}
+                  className="shrink-0 transition-opacity md:opacity-0 md:focus-visible:opacity-100 md:group-hover/title:opacity-100" />
+              )}
+            </div>
+          )}
+        {children && <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted">{children}</div>}
+      </div>
+    </div>
+  );
+}
+
 interface RecordLayoutProps {
   /** Title block, tracker, next step, tabs, content. */
   children: ReactNode;
@@ -153,16 +192,19 @@ interface SectionProps {
   /** A count or badge right after the title. */
   badge?: ReactNode;
   actions?: ReactNode;
+  /** Makes the block a named region that a screen reader can jump to. Only for the few main blocks of a screen. */
+  landmark?: boolean;
   children: ReactNode;
   className?: string;
 }
 
 /** A titled block of a page body: 13px/600 title, no box of its own. */
-export function Section({ title, badge, actions, children, className = '' }: SectionProps) {
+export function Section({ title, badge, actions, landmark = false, children, className = '' }: SectionProps) {
+  const titleId = useId();
   return (
-    <section className={className}>
+    <section aria-labelledby={landmark ? titleId : undefined} className={className}>
       <div className="mb-2.5 flex min-h-7 items-center gap-2">
-        <h2 className="text-sm font-semibold text-fg">{title}</h2>
+        <h2 id={titleId} className="text-sm font-semibold text-fg">{title}</h2>
         {badge}
         {actions && <div className="ms-auto flex items-center gap-1.5">{actions}</div>}
       </div>

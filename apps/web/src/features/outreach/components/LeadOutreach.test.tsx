@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { answerTables, failed, ok } from '@/test/fakeQuery.ts';
@@ -20,7 +20,7 @@ describe('LeadOutreach', () => {
       draft({ id: 32, kind: 'approach_followup', status: 'pending', subject: null, content: 'Following up\nMore', sent_at: null, reviewed_at: null, via_agent: true }),
       draft({}),
     ]) });
-    renderWithProviders(<LeadOutreach lead={OPEN} />);
+    renderWithProviders(<LeadOutreach leadId={12} />);
     const list = await screen.findByRole('list', { name: 'Outreach' });
     const rows = within(list).getAllByRole('link');
     expect(rows[0]).toHaveAttribute('href', '/outreach?view=approve&draft=32');
@@ -31,19 +31,18 @@ describe('LeadOutreach', () => {
     expect(rows[1]).toHaveTextContent('Water in India');
     expect(rows[1]).toHaveTextContent('To Noa Levi');
     expect(drafts[0]?.calls).toContainEqual(['eq', 'lead_id', 12]);
-    expect(screen.getByRole('button', { name: 'Write first approach' })).toBeInTheDocument();
   });
 
-  it('says when nothing was written, and offers no button on a closed lead', async () => {
-    answerTables({ drafts: ok([]) });
-    renderWithProviders(<LeadOutreach lead={{ ...OPEN, status: 'lost' }} />);
-    expect(await screen.findByText('Nothing was written to this lead.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Write first approach' })).not.toBeInTheDocument();
+  it('takes no room when nothing was written', async () => {
+    const { drafts } = answerTables({ drafts: ok([]) });
+    renderWithProviders(<LeadOutreach leadId={12} />);
+    await waitFor(() => expect(drafts).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Outreach' })).not.toBeInTheDocument());
   });
 
   it('shows a failed read', async () => {
     answerTables({ drafts: failed('permission denied for table drafts') });
-    renderWithProviders(<LeadOutreach lead={OPEN} />);
+    renderWithProviders(<LeadOutreach leadId={12} />);
     expect(await screen.findByText('permission denied for table drafts')).toBeInTheDocument();
   });
 });

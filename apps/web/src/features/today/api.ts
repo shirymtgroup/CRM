@@ -6,31 +6,16 @@ import { supabase } from '@/shared/supabase/client.ts';
 import { unwrap } from '@/shared/supabase/index.ts';
 import type { Tables } from '@/shared/supabase/index.ts';
 
-/** How many items a short list shows. */
-export const SHORT_LIST_LENGTH = 5;
+/** More than one person can have waiting; the list only needs to know which leads they are about. */
+const DRAFTS_LIMIT = 200;
 
-/** A count with the first few items, for a tile with a short list under it. */
-export interface ShortList<Item> {
-  count: number;
-  items: Item[];
-}
-
-export type PendingDraft = Pick<Tables<'drafts'>, 'id' | 'kind' | 'channel' | 'subject' | 'created_at' | 'lead_id'> & {
-  company: Pick<Tables<'companies'>, 'id' | 'name'> | null;
-  contact: Pick<Tables<'contacts'>, 'id' | 'full_name'> | null;
-};
+export type PendingDraft = Pick<Tables<'drafts'>, 'id' | 'lead_id'>;
 
 /** The drafts this person wrote (or their agent wrote for them) that wait for approval, oldest first. */
 export function myPendingDraftsQuery({ userId }: { userId: string }) {
   return queryOptions({
     queryKey: ['drafts', 'pending', userId],
-    queryFn: async (): Promise<ShortList<PendingDraft>> => {
-      const answer = await supabase.from('drafts')
-        .select('id, kind, channel, subject, created_at, lead_id, company:companies(id, name), contact:contacts(id, full_name)', { count: 'exact' })
-        .eq('status', 'pending').eq('created_by', userId)
-        .order('created_at').limit(SHORT_LIST_LENGTH);
-      const items: PendingDraft[] = unwrap(answer);
-      return { count: answer.count ?? items.length, items };
-    },
+    queryFn: async (): Promise<PendingDraft[]> => unwrap(await supabase.from('drafts')
+      .select('id, lead_id').eq('status', 'pending').eq('created_by', userId).order('created_at').limit(DRAFTS_LIMIT)),
   });
 }

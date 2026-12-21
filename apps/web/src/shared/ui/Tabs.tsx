@@ -7,6 +7,8 @@ export interface Tab<Key extends string = string> {
   key: Key;
   label: ReactNode;
   count?: number;
+  /** Something among the counted ones waits for the person: the count is amber. */
+  attention?: boolean;
 }
 
 interface TabsProps<Key extends string> {
@@ -17,9 +19,11 @@ interface TabsProps<Key extends string> {
   label: string;
   children: ReactNode;
   sticky?: boolean;
+  /** On a flush page: keeps the tabs off the edge of the sheet, in line with the filter bar. */
+  inset?: boolean;
 }
 
-export function Tabs<Key extends string>({ tabs, active, onChange, label, children, sticky = false }: TabsProps<Key>) {
+export function Tabs<Key extends string>({ tabs, active, onChange, label, children, sticky = false, inset = false }: TabsProps<Key>) {
   const { dir } = useI18n();
   const baseId = useId();
   const buttons = useRef(new Map<string, HTMLButtonElement>());
@@ -44,9 +48,9 @@ export function Tabs<Key extends string>({ tabs, active, onChange, label, childr
   }
 
   return (
-    <>
+    <div className="min-w-0">
       {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- focus sits on the tabs (roving tabindex); their key presses bubble up to here */}
-      <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={`no-print no-scrollbar mb-4 flex gap-5 relative overflow-x-auto border-b border-line ${sticky ? 'sticky top-0 z-10 bg-surface' : ''}`}>
+      <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={`no-print no-scrollbar mb-4 flex gap-5 relative overflow-x-auto border-b border-line ${sticky ? 'sticky top-0 z-10 bg-surface' : ''} ${inset ? 'px-3 md:px-5' : ''}`}>
         {tabs.map((tab) => {
           const selected = tab.key === active;
           return (
@@ -66,7 +70,7 @@ export function Tabs<Key extends string>({ tabs, active, onChange, label, childr
               className={`-mb-px inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 text-sm transition-colors transition-ui ${selected ? 'border-primary font-semibold text-fg' : 'border-transparent font-medium text-muted hover:text-fg'}`}
             >
               {tab.label}
-              {tab.count !== undefined && tab.count > 0 && <span className="tabular h-[18px] min-w-5 rounded-full bg-sunken px-1.5 text-center text-2xs font-semibold leading-[18px] text-muted ring-1 ring-inset ring-line">{tab.count}</span>}
+              {tab.count !== undefined && tab.count > 0 && <span className={`tabular h-[18px] min-w-5 rounded-full px-1.5 text-center text-2xs font-semibold leading-[18px] ring-1 ring-inset ${tab.attention ? 'bg-signal-soft text-signal-fg ring-signal-line' : 'bg-sunken text-muted ring-line'}`}>{tab.count}</span>}
             </button>
           );
         })}
@@ -74,6 +78,6 @@ export function Tabs<Key extends string>({ tabs, active, onChange, label, childr
       <div role="tabpanel" id={`${baseId}-panel`} aria-labelledby={`${baseId}-tab-${active}`} tabIndex={0} className="animate-fade focus-visible:outline-offset-4">
         {children}
       </div>
-    </>
+    </div>
   );
 }

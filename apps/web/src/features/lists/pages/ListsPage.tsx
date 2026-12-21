@@ -38,7 +38,7 @@ function WatchLists() {
   const columns: DataColumn<WatchListRow>[] = [
     { key: 'name', label: t('lists.column.list'), render: (row) => (
       <span className="min-w-0">
-        <span className="block truncate font-semibold text-fg"><bdi>{row.name}</bdi></span>
+        <span dir="auto" className="block truncate font-semibold text-fg">{row.name}</span>
         {(row.source_note || row.source_url) && <span dir="auto" className="block truncate text-xs text-subtle">{row.source_note ?? row.source_url}</span>}
       </span>
     ) },
@@ -170,7 +170,7 @@ export function ListsPage() {
   return (
     <PageBody layout="flush">
       <PageHeader title={t('nav.lists')} actions={action} />
-      <Tabs tabs={tabs} active={tab} label={t('nav.lists')} onChange={(key) => setParams(key === 'watch' ? {} : { tab: key }, { replace: true })}>
+      <Tabs inset tabs={tabs} active={tab} label={t('nav.lists')} onChange={(key) => setParams(key === 'watch' ? {} : { tab: key }, { replace: true })}>
         {tab === 'watch' && <WatchLists />}
         {tab === 'excluded' && <ExcludedCompanies />}
         {tab === 'shepha' && <ShephaList />}

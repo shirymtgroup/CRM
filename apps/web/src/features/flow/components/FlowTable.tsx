@@ -45,6 +45,8 @@ export function FlowTable({ cards, today, sort, onSort, selectedId, onOpen, empt
   const { t } = useI18n();
   const text = useFlowText();
   const showLast = useMediaQuery(LAST_ACTIVITY_FROM);
+  // Amber tells the leads that wait for a person from the others; when every row does, it would tell nothing.
+  const mixed = cards.some((card) => !needsYou(card));
 
   const columns: DataColumn<LeadFlowBoardCard>[] = [
     {
@@ -68,7 +70,7 @@ export function FlowTable({ cards, today, sort, onSort, selectedId, onOpen, empt
         const Icon = ACTION_ICONS[card.flow.next.kind];
         return (
           <span className="block min-w-0">
-            <span data-needs-you={needsYou(card) || undefined} className={`flex min-w-0 items-center gap-1.5 ${needsYou(card) ? 'font-medium text-signal-fg' : 'text-subtle'}`}>
+            <span data-needs-you={needsYou(card) || undefined} className={`flex min-w-0 items-center gap-1.5 ${!needsYou(card) ? 'text-subtle' : mixed ? 'font-medium text-signal-fg' : 'font-medium text-fg'}`}>
               <Icon aria-hidden="true" size={15} className="shrink-0" />
               <span className="truncate">{text.actionLabel(card)}</span>
             </span>
@@ -98,7 +100,7 @@ export function FlowTable({ cards, today, sort, onSort, selectedId, onOpen, empt
           <>
             {text.groupLabel(FLOW_GROUPS.find((item) => item === group) ?? ('review' satisfies FlowGroup))}
             <span className="tabular font-medium text-subtle">{rows.length}</span>
-            {waiting > 0 && <span className="font-medium text-signal-fg">· {t('flow.group.needYou', { count: waiting })}</span>}
+            {waiting > 0 && waiting < rows.length && <span className="font-medium text-signal-fg">· {t('flow.group.needYou', { count: waiting })}</span>}
           </>
         );
       }}

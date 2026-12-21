@@ -24,7 +24,8 @@ const INVALIDATES = [['meetings'], ['leads'], ['activities'], ['contacts']] as c
 export type ScheduleFrom =
   | { kind: 'lead'; lead: { id: number; company_id: number; company_name: string; business_need: string } }
   | { kind: 'company'; company: CompanyChoice }
-  | { kind: 'anywhere' };
+  /** From the Meetings screen; `start` is the empty time chosen in the week. */
+  | { kind: 'anywhere'; start?: { date: string; time: string } };
 
 const PROBLEM_KEYS: Record<MeetingProblem, StringKey> = {
   title: 'meetings.form.titleNeeded', titleLong: 'meetings.form.titleLong', time: 'meetings.form.timeNeeded', duration: 'meetings.form.durationInvalid',
@@ -122,7 +123,7 @@ function MeetingForm({ mode, onClose, onSaved }: MeetingFormProps) {
   const formId = useId();
   const existing = mode.kind === 'change' ? mode.meeting : null;
   const from = mode.kind === 'new' ? mode.from : null;
-  const start = existing ? localParts(existing.scheduled_at) : defaultStart();
+  const start = existing ? localParts(existing.scheduled_at) : (from?.kind === 'anywhere' && from.start) || defaultStart();
 
   const fixedCompany: CompanyChoice | null = existing
     ? (existing.company ?? null)

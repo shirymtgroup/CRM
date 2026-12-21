@@ -3,8 +3,8 @@
 
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { Briefcase, CalendarPlus, Ellipsis, ListRestart, MessageSquareReply, RotateCcw, TriangleAlert, Trophy } from 'lucide-react';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { Briefcase, CalendarPlus, CircleSlash, Ellipsis, ListRestart, ListTodo, MessageSquareReply, PenLine, RotateCcw, TriangleAlert, Trophy } from 'lucide-react';
 import { ACCEPTED_STATUSES, LEAD_STAGES } from '@ymt/domain';
 import { ActivityComposer } from '@/features/activities/components/ActivityComposer.tsx';
 import { ActivityTimeline, parseSystemNote } from '@/features/activities/components/ActivityTimeline.tsx';
@@ -13,20 +13,21 @@ import { companyContactsQuery } from '@/features/contacts/index.ts';
 import { ScheduleMeetingDialog } from '@/features/meetings/components/MeetingDialog.tsx';
 import { MeetingPanel } from '@/features/meetings/components/MeetingPanel.tsx';
 import { MeetingRows } from '@/features/meetings/components/MeetingRows.tsx';
-import { leadMeetingsQuery } from '@/features/meetings/index.ts';
+import { leadMeetingsQuery, type MeetingItem } from '@/features/meetings/index.ts';
+import { FirstApproachDialog } from '@/features/outreach/components/ComposeDialog.tsx';
 import { LeadOutreach } from '@/features/outreach/components/LeadOutreach.tsx';
 import { outreachSettingsQuery } from '@/features/outreach/index.ts';
 import { useRememberRecord } from '@/features/search/index.ts';
 import { TaskDialog } from '@/features/tasks/components/TaskDialog.tsx';
 import { TaskList } from '@/features/tasks/components/TaskList.tsx';
-import { companyTasksQuery, peopleQuery } from '@/features/tasks/index.ts';
+import { companyTasksQuery, peopleQuery, type TaskWithAssignee } from '@/features/tasks/index.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { daysSince } from '@/shared/lib/days.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { useAddressSwitch } from '@/shared/lib/useAddressSwitch.ts';
 import {
-  AgentMark, Badge, Button, ButtonLink, CountBadge, EmptyState, Loaded, Menu, PageBody, PageHeader, RecordLayout, ScoreRing, Section, Skeleton, SkeletonRows,
-  StatusBadge, StepTracker, buttonClasses, statusTone, useHotkeys, useToast, type StepState, type TrackerStep,
+  AgentMark, Badge, Button, ButtonLink, CountBadge, EmptyState, Loaded, Menu, PageBody, PageHeader, RecordLayout, RecordTitle, Section, Skeleton, SkeletonRows,
+  StepTracker, buttonClasses, useHotkeys, useToast, type MenuItem, type StepState, type TrackerStep,
 } from '@/shared/ui/index.ts';
 import { leadDetailQuery, leadEvidenceQuery, offeringsQuery, updateLead, type LeadChanges, type LeadDecision, type LeadDetail } from '../api.ts';
 import { CloseDialog } from '../components/CloseDialog.tsx';
@@ -39,7 +40,7 @@ import { REPLY_STATUSES, ReplyDialog, StepDialog, type StepLead } from '../compo
 import { isDecidable, type AskedDecision, type DecisionKind } from '../decision.ts';
 import { useDecideLead } from '../hooks/useDecideLead.ts';
 import { LEAD_CHANGE, useLeadProgress } from '../hooks/useLeadProgress.ts';
-import { leadStageLabel, leadStatusLabel } from '../labels.ts';
+import { leadStageLabel } from '../labels.ts';
 import { leadScore } from '../score.ts';
 
 /** An open lead without activity for this many days is marked stale, until the setting is read (Settings › Outreach). */
@@ -78,7 +79,30 @@ function useStageSteps(lead: LeadDetail, entries: readonly TimelineEntry[]): Tra
   });
 }
 
-type OpenDialog = 'close' | 'step' | 'reply' | 'task';
+type OpenDialog = 'close' | 'step' | 'reply' | 'task' | 'approach';
+
+/** The open tasks of the company; nothing when there are none (a new one is made from "Add"). */
+function LeadTasks({ query }: { query: UseQueryResult<TaskWithAssignee[]> }) {
+  const { t } = useI18n();
+  const open = (query.data ?? []).filter((task) => !task.done);
+  if (open.length === 0 && !query.error) return null;
+  return (
+    <Section title={t('tasks.open')} badge={<CountBadge tone="quiet" count={open.length} label={t('tasks.openCount', { count: open.length })} />}>
+      <Loaded query={query}>{() => <TaskList tasks={open} label={t('tasks.open')} empty="" />}</Loaded>
+    </Section>
+  );
+}
+
+/** The meetings of the lead; nothing when there are none. */
+function LeadMeetings({ query, onOpen }: { query: UseQueryResult<MeetingItem[]>; onOpen: (id: number) => void }) {
+  const { t } = useI18n();
+  if ((query.data ?? []).length === 0 && !query.error) return null;
+  return (
+    <Section title={t('meetings.lead.section')}>
+      <Loaded query={query}>{(list) => <MeetingRows meetings={list} label={t('meetings.lead.section')} onOpen={(meeting) => onOpen(meeting.id)} />}</Loaded>
+    </Section>
+  );
+}
 
 function LeadRecord({ lead }: { lead: LeadDetail }) {
   useRememberRecord({ kind: 'lead', id: lead.id, title: lead.business_need, detail: lead.company.name, to: `/leads/${lead.id}` });
@@ -110,10 +134,9 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
   const steps = useStageSteps(lead, entries);
   const evidence = evidenceQuery.data ?? undefined;
   const score = useMemo(() => (evidence && !offerings.isPending ? leadScore(evidence, offerings.data ?? []) : null), [evidence, offerings.data, offerings.isPending]);
-  const researched = evidence !== undefined && (evidence.origin === 'research' || evidence.evidence_quote !== null);
+  const reasoned = evidence !== undefined && [evidence.evidence_quote, evidence.reason_to_act, evidence.proposed_service].some(Boolean);
   const idleDays = daysSince(lead.last_activity_at ?? lead.created_at);
   const stale = open && idleDays >= (settings.data?.stale_days ?? DEFAULT_STALE_DAYS);
-  const openTasks = (tasks.data ?? []).filter((task) => !task.done);
 
   async function sendDecision(choice: LeadDecision) {
     setAsking(null);
@@ -150,63 +173,73 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
   const closeDialog = () => setDialog(null);
   const company = { id: lead.company_id, name: lead.company.name };
   const stepLead: StepLead = { id: lead.id, company_name: lead.company.name, status: lead.status, owner_id: lead.owner_id, replied_at: lead.replied_at };
-  const corrections = (
-    <Menu
-      label={t('leads.correct')}
-      align="end"
-      trigger={(props) => (
-        <button type="button" {...props} aria-label={t('leads.correct')} className={buttonClasses({ variant: 'ghost' })}>
-          <Ellipsis aria-hidden="true" size={16} />
-        </button>
-      )}
-      items={[
-        { key: 'step', label: t('leads.step.menu'), icon: ListRestart, onSelect: () => setDialog('step') },
-        ...(REPLY_STATUSES.includes(lead.status)
-          ? [{ key: 'reply', label: lead.replied_at ? t('leads.reply.change') : t('leads.reply.menu'), icon: MessageSquareReply, onSelect: () => setDialog('reply') }]
-          : []),
-      ]}
-    />
-  );
+  const hasReply = REPLY_STATUSES.includes(lead.status);
+  const add: MenuItem[] = [
+    { key: 'meeting', label: t('meetings.lead.meeting'), icon: CalendarPlus, onSelect: () => setScheduling(true) },
+    { key: 'task', label: t('tasks.task'), icon: ListTodo, onSelect: () => setDialog('task') },
+    { key: 'approach', label: t('outreach.kind.first_approach'), icon: PenLine, onSelect: () => setDialog('approach') },
+  ];
+  const more: MenuItem[] = [
+    { key: 'step', label: t('leads.step.menu'), icon: ListRestart, onSelect: () => setDialog('step') },
+    ...(hasReply ? [{ key: 'reply', label: lead.replied_at ? t('leads.reply.change') : t('leads.reply.menu'), icon: MessageSquareReply, onSelect: () => setDialog('reply') }] : []),
+  ];
 
   return (
     <>
       <PageHeader
+        record
         title={lead.business_need}
-        breadcrumb={[{ label: t('nav.flow'), to: '/flow' }, { label: lead.company.name, to: `/companies/${lead.company.id}` }]}
+        breadcrumb={[{ label: t('nav.flow'), to: '/flow' }]}
         actions={(
           <>
-            {corrections}
-            {open ? (
+            {decidable && <ButtonLink to="/review" variant="ghost">{t('leads.goReview')}</ButtonLink>}
+            {open && (
               <>
-                {/* On a phone the Meetings section below has the same button, and the header keeps room for the closing ones. */}
-                <Button variant="secondary" icon={CalendarPlus} className="max-md:hidden" onClick={() => setScheduling(true)}>{t('meetings.lead.meeting')}</Button>
-                <Button variant="danger" onClick={() => setDialog('close')}>{t('leads.closeLost')}</Button>
-                <Button variant="success" icon={Trophy} kbd="W" loading={progress.winning} onClick={() => { void progress.markWon(); }}>{t('leads.markWon')}</Button>
+                <Menu label={t('leads.addMenu')} align="end" items={add} />
+                <Menu
+                  label={t('leads.closeMenu')}
+                  align="end"
+                  items={[
+                    { key: 'won', label: t('leads.markWon'), icon: Trophy, onSelect: () => { void progress.markWon(); } },
+                    { key: 'lost', label: t('leads.closeLost'), icon: CircleSlash, danger: true, onSelect: () => setDialog('close') },
+                  ]}
+                />
               </>
-            ) : accepted ? <Button variant="secondary" icon={RotateCcw} loading={progress.reopening} onClick={() => { void progress.reopen(); }}>{t('leads.reopen')}</Button> : null}
+            )}
+            {accepted && !open && <Button variant="secondary" icon={RotateCcw} loading={progress.reopening} onClick={() => { void progress.reopen(); }}>{t('leads.reopen')}</Button>}
+            <Menu
+              label={t('leads.correct')}
+              align="end"
+              trigger={(props) => (
+                <button type="button" {...props} aria-label={t('leads.correct')} className={buttonClasses({ variant: 'ghost' })}><Ellipsis aria-hidden="true" size={16} /></button>
+              )}
+              items={more}
+            />
           </>
         )}
       />
       <RecordLayout
         railLabel={t('leads.rail')}
-        rail={<LeadRail lead={lead} accepted={accepted} evidence={evidence} score={score} entries={entries} contacts={contacts.data ?? []} onSave={save} onError={onError} />}
+        rail={<LeadRail lead={lead} accepted={accepted} evidence={evidence} score={score} entries={entries} contacts={contacts.data ?? []} onError={onError} />}
       >
-        <div className="flex items-start gap-3.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-primary-soft text-primary"><Briefcase aria-hidden="true" size={20} /></span>
-          <div className="min-w-0">
-            <h2 dir="auto" className="tight text-2xl font-bold">{lead.business_need}</h2>
-            <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted">
-              <Link to={`/companies/${lead.company.id}`} className="font-medium text-link hover:underline"><bdi>{lead.company.name}</bdi></Link>
-              <span aria-hidden="true">·</span>
-              <bdi>{lead.target_country}</bdi>
-              <StatusBadge tone={statusTone('lead', lead.status)}>{leadStatusLabel(t, lead.status)}</StatusBadge>
-              {lead.via_agent && <AgentMark>{t('leads.foundByAgent')}</AgentMark>}
-              {open && lead.stage_changed_at && <span className="text-subtle">{t('leads.daysAtStage', { count: daysSince(lead.stage_changed_at) })}</span>}
-              {stale && <Badge tone="signal"><TriangleAlert aria-hidden="true" size={12} />{t('leads.stale', { count: idleDays })}</Badge>}
-            </p>
-          </div>
-          {score && <ScoreRing score={score.total} label={t('score.ring', { score: score.total })} className="ms-auto max-md:hidden" />}
-        </div>
+        <RecordTitle
+          mark={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-primary-soft text-primary"><Briefcase aria-hidden="true" size={20} /></span>}
+          title={lead.business_need}
+          edit={{
+            label: t('leads.editField', { field: t('leads.field.businessNeed') }),
+            onError,
+            onSave: async (next) => {
+              if (next === null) throw new Error(t('leads.needRequired'));
+              await save({ business_need: next });
+            },
+          }}
+        >
+          <Link to={`/companies/${lead.company.id}`} className="font-medium text-link hover:underline"><bdi>{lead.company.name}</bdi></Link>
+          <span aria-hidden="true">·</span>
+          <bdi>{lead.target_country}</bdi>
+          {lead.via_agent && <AgentMark>{t('leads.foundByAgent')}</AgentMark>}
+          {stale && <Badge tone="signal"><TriangleAlert aria-hidden="true" size={12} />{t('leads.stale', { count: idleDays })}</Badge>}
+        </RecordTitle>
 
         {accepted ? (
           <>
@@ -218,19 +251,14 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
               stateLabels={{ done: t('leads.step.done'), current: t('leads.step.current'), todo: t('leads.step.todo'), skipped: t('leads.step.skipped'), lost: t('leads.step.lost') }}
             />
             {open
-              ? <OpenStep lead={lead} progress={progress} onSchedule={() => setScheduling(true)} onOpenMeeting={setOpenMeeting} onReply={() => setDialog('reply')} />
+              ? <OpenStep lead={lead} progress={progress} onSchedule={() => setScheduling(true)} onOpenMeeting={setOpenMeeting} onReply={() => setDialog('reply')} onLost={() => setDialog('close')} />
               : <ClosedStep lead={lead} />}
             <LeadMoney lead={lead} onSave={save} onError={onError} />
-            {evidence && researched && <WhyNow lead={evidence} title={t('evidence.whyThisLead')} showNeed={false} />}
-            {evidence && (researched || evidence.company.facts.length > 0) && <CompanyFacts facts={evidence.company.facts} />}
-            <Section
-              title={t('meetings.lead.section')}
-              badge={<CountBadge tone="quiet" count={meetings.data?.length ?? 0} label={t('meetings.lead.count', { count: meetings.data?.length ?? 0 })} />}
-              actions={open ? <Button size="sm" variant="ghost" icon={CalendarPlus} onClick={() => setScheduling(true)}>{t('flowAction.do.schedule')}</Button> : undefined}
-            >
-              <Loaded query={meetings}>{(list) => <MeetingRows meetings={list} label={t('meetings.lead.section')} onOpen={(meeting) => setOpenMeeting(meeting.id)} />}</Loaded>
-            </Section>
-            <LeadOutreach lead={{ id: lead.id, status: lead.status, company_name: lead.company.name }} />
+            <LeadTasks query={tasks} />
+            <LeadMeetings query={meetings} onOpen={setOpenMeeting} />
+            <LeadOutreach leadId={lead.id} />
+            {evidence && reasoned && <WhyNow lead={evidence} title={t('evidence.whyThisLead')} showNeed={false} />}
+            {evidence && <CompanyFacts facts={evidence.company.facts} folded />}
           </>
         ) : (
           <>
@@ -243,7 +271,6 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
                 <CompanyFacts facts={evidence.company.facts} />
               </>
             )}
-            <Link to="/review" className="self-start text-sm font-medium text-link hover:underline">{t('leads.goReview')}</Link>
           </>
         )}
 
@@ -253,13 +280,7 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
             <Loaded query={timeline}>{(list) => <ActivityTimeline entries={list} label={t('leads.activity')} />}</Loaded>
           </div>
         </Section>
-        <Section
-          title={t('tasks.open')}
-          badge={<CountBadge tone="quiet" count={openTasks.length} label={t('tasks.openCount', { count: openTasks.length })} />}
-          actions={<Button size="sm" variant="ghost" onClick={() => setDialog('task')}>{t('tasks.new')}</Button>}
-        >
-          <Loaded query={tasks}>{() => <TaskList tasks={openTasks} label={t('tasks.open')} empty={t('tasks.noneOpen')} />}</Loaded>
-        </Section>
+        {!accepted && <LeadTasks query={tasks} />}
       </RecordLayout>
       <MeetingPanel meetingId={openMeeting} onClose={() => setOpenMeeting(null)} />
       <ScheduleMeetingDialog
@@ -267,6 +288,7 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
         onClose={() => setScheduling(false)}
       />
       <TaskDialog mode={dialog === 'task' ? { kind: 'new', company, leadId: lead.id } : null} onClose={closeDialog} />
+      <FirstApproachDialog lead={dialog === 'approach' && open ? { id: lead.id, company_name: lead.company.name } : null} onClose={closeDialog} />
       <CloseDialog lead={dialog === 'close' ? { id: lead.id, company_name: lead.company.name } : null} onClose={closeDialog} />
       <StepDialog lead={dialog === 'step' ? stepLead : null} onClose={closeDialog} />
       <ReplyDialog lead={dialog === 'reply' ? stepLead : null} onClose={closeDialog} />

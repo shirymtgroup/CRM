@@ -94,7 +94,7 @@ export function FlowPage() {
 
   return (
     <PageBody layout="flush">
-      <PageHeader title={t('nav.flow')} subtitle={board.data ? t('flow.total', { count: cards.length }) : undefined} />
+      <PageHeader title={t('nav.flow')} />
       <FilterBar
         end={(
           <SegmentedControl

@@ -1,5 +1,5 @@
-// Today: what waits for the signed-in person. Tiles for the two queues, then Overdue, Today and Next 7 days built
-// from their leads and tasks, and their lead flow at the side.
+// Today: what waits for the signed-in person, as one list: Overdue, Today and Next 7 days, built from their leads,
+// meetings, drafts and tasks. Their lead flow is a short summary at the side.
 
 import { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -18,11 +18,11 @@ import { useTaskDone } from '@/features/tasks/hooks/useTaskDone.ts';
 import type { TaskWithCompany } from '@/features/tasks/index.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { addDays, todayUtc } from '@/shared/lib/days.ts';
-import { Button, ButtonLink, EmptyState, ErrorBox, PageHeader, Skeleton, StatTile, useHotkeys } from '@/shared/ui/index.ts';
+import { Button, ButtonLink, EmptyState, ErrorBox, PageHeader, Skeleton, useHotkeys } from '@/shared/ui/index.ts';
 import { myPendingDraftsQuery } from '../api.ts';
 import { MyFlowCard } from '../components/MyFlowCard.tsx';
 import { TodaySections } from '../components/TodaySections.tsx';
-import { WEEK_DAYS, todayLists, todayTiles } from '../components/todayItems.ts';
+import { WEEK_DAYS, todayLists } from '../components/todayItems.ts';
 
 const NO_CARDS: readonly LeadFlowBoardCard[] = [];
 const NO_TASKS: readonly TaskWithCompany[] = [];
@@ -53,10 +53,9 @@ export function TodayPage() {
   const myMeetings = meetings.data ?? NO_MEETINGS;
   const openTasks = tasks.data ?? NO_TASKS;
   const lists = useMemo(
-    () => todayLists(cards, openTasks.filter((task) => !isDone(task)), today, myMeetings),
-    [cards, openTasks, isDone, today, myMeetings],
+    () => todayLists({ cards, tasks: openTasks.filter((task) => !isDone(task)), meetings: myMeetings, drafts: drafts.data, today }),
+    [cards, openTasks, isDone, today, myMeetings, drafts.data],
   );
-  const tiles = useMemo(() => todayTiles(cards, today, myMeetings), [cards, today, myMeetings]);
   const companies = useMemo(() => {
     const byId = new Map<number, CompanyChoice>();
     for (const card of cards) byId.set(card.company_id, { id: card.company_id, name: card.company_name });
@@ -85,7 +84,7 @@ export function TodayPage() {
   return (
     <div ref={body}>
       <PageHeader title={t('today.title')} actions={<Button variant="secondary" icon={Plus} kbd="T" onClick={() => setNewTask(true)}>{t('today.newTask')}</Button>} />
-      <div className="grid grid-cols-1 items-start gap-7 min-[1041px]:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 items-start gap-7 min-[1041px]:grid-cols-[minmax(0,1fr)_260px]">
         <div className="flex min-w-0 flex-col gap-6">
           <div>
             <h2 className="tight text-2xl font-bold text-fg md:text-3xl"><bdi>{t(greetingKey(new Date().getHours()), { name: profile.display_name })}</bdi></h2>
@@ -95,29 +94,6 @@ export function TodayPage() {
                 : lists.needsMe === 0 ? t('today.summaryClear', { date }) : t('today.summary', { date, count: lists.needsMe, overdue: lists.overdue.length })}
             </p>
           </div>
-
-          <section aria-label={t('today.tiles')} className="grid grid-cols-2 gap-3 rail:grid-cols-4">
-            {board.data === undefined && !board.error
-              ? Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-[98px] rounded-card" />)
-              : (
-                <>
-                  <StatTile label={t('today.tile.review')} value={tiles.review} to="/review" attention={tiles.review > 0} />
-                  <StatTile label={t('today.tile.drafts')} value={drafts.data?.count ?? 0} to="/outreach?view=approve" attention={(drafts.data?.count ?? 0) > 0} />
-                  <StatTile
-                    label={t('today.tile.waiting')}
-                    value={tiles.waiting}
-                    to="/flow?step=waiting&needs=all"
-                    detail={tiles.followupsDue > 0 ? t('today.tile.waitingDetail', { count: tiles.followupsDue }) : undefined}
-                  />
-                  <StatTile
-                    label={t('today.tile.meetings')}
-                    value={tiles.meetings}
-                    to="/meetings"
-                    detail={tiles.nextMeetingAt === null ? undefined : t('today.tile.meetingsDetail', { when: `${text.day(tiles.nextMeetingAt)} ${format.time(tiles.nextMeetingAt)}` })}
-                  />
-                </>
-              )}
-          </section>
 
           <ErrorBox
             message={drafts.error?.message ?? meetings.error?.message ?? doneError}
@@ -154,7 +130,7 @@ export function TodayPage() {
                         ? t('today.clear.body')
                         : t('today.clear.next', {
                           what: later.kind === 'task' ? later.task.description : later.kind === 'card' ? `${later.card.company_name}: ${text.actionLabel(later.card)}`
-                            : later.kind === 'meeting' ? later.meeting.title : t('today.reviewRow.title'),
+                            : later.kind === 'meeting' ? later.meeting.title : '',
                           date: text.day(later.day),
                         })}
                     </EmptyState>
@@ -169,8 +145,8 @@ export function TodayPage() {
           )}
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-5">
-          {board.data === undefined ? (!board.error && <Skeleton className="h-[320px] rounded-card" />) : <MyFlowCard cards={cards} />}
+        <aside className="flex min-w-0 flex-col gap-5 min-[1041px]:pt-1">
+          {board.data === undefined ? (!board.error && <Skeleton className="h-[200px] rounded-card" />) : <MyFlowCard cards={cards} />}
         </aside>
       </div>
       <TaskDialog mode={newTask ? { kind: 'new' } : null} onClose={() => setNewTask(false)} suggestions={companies} />

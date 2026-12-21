@@ -1,17 +1,17 @@
-// Meetings: upcoming, waiting for a summary and past, grouped by day, the person's own or everyone's. A row opens the
-// meeting panel (?meeting=<id>): its details, or the summary form when its time has passed. The view, the filter and
-// the open meeting live in the address.
+// Meetings: upcoming, waiting for a summary and past, grouped by day, or a week as a calendar; the person's own or
+// everyone's. A meeting opens its panel (?meeting=<id>): its details, or the summary form when its time has passed. The
+// view, the week, the filter and the open meeting live in the address.
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarPlus, CalendarX, NotebookPen, SearchX } from 'lucide-react';
+import { CalendarPlus, CalendarX, ChevronLeft, ChevronRight, NotebookPen, SearchX } from 'lucide-react';
 import { useProfile } from '@/features/auth/index.ts';
-import { useFormat, useI18n } from '@/shared/i18n/index.ts';
-import { localDay } from '@/shared/lib/days.ts';
+import { shortDay, useFormat, useI18n } from '@/shared/i18n/index.ts';
+import { addDays, localDay } from '@/shared/lib/days.ts';
 import { useAddressSwitch } from '@/shared/lib/useAddressSwitch.ts';
 import {
-  Button, DataTable, EmptyState, FilterBar, Notice, PageBody, PageHeader, SearchField, SegmentedControl, StatusBadge, useHotkeys, type DataColumn,
+  Button, DataTable, EmptyState, FilterBar, IconButton, Notice, PageBody, PageHeader, SearchField, SegmentedControl, StatusBadge, useHotkeys, type DataColumn,
 } from '@/shared/ui/index.ts';
 import {
   MEETING_LIST_LIMIT, isMeetingView, meetingState, meetingsQuery, toSummarizeCountQuery, type MeetingItem, type MeetingView,
@@ -19,6 +19,9 @@ import {
 import { MeetingPanel } from '../components/MeetingPanel.tsx';
 import { ScheduleMeetingDialog, type ScheduleFrom } from '../components/MeetingDialog.tsx';
 import { STATE_TONES, isLink, useMeetingText } from '../components/meetingText.ts';
+import { MeetingsWeek } from '../components/MeetingsWeek.tsx';
+import type { MeetingSlot } from '../components/WeekCalendar.tsx';
+import { readDay, weekStartOf } from '../week.ts';
 
 const NO_MEETINGS: readonly MeetingItem[] = [];
 const ANYWHERE: ScheduleFrom = { kind: 'anywhere' };
@@ -32,20 +35,24 @@ function matches(meeting: MeetingItem, query: string): boolean {
 }
 
 export function MeetingsPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const format = useFormat();
   const text = useMeetingText();
   const profile = useProfile();
   const [params, setParams] = useSearchParams();
   const [scheduling, setScheduling] = useAddressSwitch('new');
+  const [slot, setSlot] = useState<MeetingSlot | null>(null);
 
   const viewParam = params.get('view');
   const view: MeetingView = isMeetingView(viewParam) ? viewParam : 'upcoming';
+  const calendar = viewParam === 'week';
+  const thisWeek = weekStartOf(localDay(new Date()));
+  const week = weekStartOf(readDay(params.get('week')) ?? thisWeek);
   const mine = params.get('who') !== 'all';
   const query = params.get('q') ?? '';
   const openId = Number(params.get('meeting'));
 
-  const list = useQuery(meetingsQuery({ view, mine, userId: profile.id }));
+  const list = useQuery({ ...meetingsQuery({ view, mine, userId: profile.id }), enabled: !calendar });
   const toSummarize = useQuery(toSummarizeCountQuery(profile.id));
   const meetings = list.data ?? NO_MEETINGS;
   const visible = useMemo(() => meetings.filter((meeting) => matches(meeting, query)), [meetings, query]);
@@ -61,8 +68,11 @@ export function MeetingsPage() {
     }, { replace: true });
   }
 
+  const goToWeek = (start: string) => change({ week: start === thisWeek ? null : start });
+
   useHotkeys({
     n: () => setScheduling(true),
+    ...(calendar ? { '[': () => goToWeek(addDays(week, -7)), ']': () => goToWeek(addDays(week, 7)) } : {}),
   });
 
   const columns: DataColumn<MeetingItem>[] = [
@@ -116,7 +126,7 @@ export function MeetingsPage() {
   const waiting = toSummarize.data ?? 0;
 
   return (
-    <PageBody layout="flush">
+    <PageBody layout="flush" className={calendar ? 'md:flex md:flex-col' : ''}>
       <PageHeader
         title={t('nav.meetings')}
         actions={<Button icon={CalendarPlus} kbd="N" onClick={() => setScheduling(true)}>{t('meetings.schedule')}</Button>}
@@ -133,18 +143,28 @@ export function MeetingsPage() {
       >
         <SegmentedControl
           label={t('meetings.view')}
-          value={view}
-          onChange={(next) => change({ view: next === 'upcoming' ? null : next })}
+          value={calendar ? 'week' : view}
+          onChange={(next) => change({ view: next === 'upcoming' ? null : next, week: null })}
           options={[
             { key: 'upcoming', label: t('meetings.view.upcoming') },
+            { key: 'week', label: t('meetings.view.week') },
             { key: 'summarize', label: t('meetings.view.summarize'), count: waiting },
             { key: 'past', label: t('meetings.view.past') },
           ]}
         />
-        <SearchField label={t('meetings.search')} value={query} onChange={(next) => change({ q: next })} />
+        {calendar ? (
+          <div className="flex items-center gap-1">
+            <IconButton icon={ChevronLeft} label={t('meetings.week.previous')} className="rtl:-scale-x-100" onClick={() => goToWeek(addDays(week, -7))} />
+            <span aria-live="polite" className="tabular min-w-28 text-center text-sm font-semibold"><bdi>{shortDay(week, language)} – {shortDay(addDays(week, 6), language)}</bdi></span>
+            <IconButton icon={ChevronRight} label={t('meetings.week.next')} className="rtl:-scale-x-100" onClick={() => goToWeek(addDays(week, 7))} />
+            {week !== thisWeek && <Button size="sm" variant="ghost" onClick={() => goToWeek(thisWeek)}>{t('meetings.week.current')}</Button>}
+          </div>
+        ) : <SearchField label={t('meetings.search')} value={query} onChange={(next) => change({ q: next })} />}
       </FilterBar>
       {meetings.length >= MEETING_LIST_LIMIT && <Notice className="mx-3 mt-3 md:mx-5">{t('meetings.limit', { count: MEETING_LIST_LIMIT })}</Notice>}
-      <DataTable
+      {calendar ? (
+        <MeetingsWeek start={week} mine={mine} onOpen={(meeting) => change({ meeting: String(meeting.id) })} onSlot={setSlot} />
+      ) : <DataTable
         caption={t('meetings.caption')}
         columns={columns}
         rows={visible}
@@ -167,9 +187,10 @@ export function MeetingsPage() {
         loading={list.data === undefined && !list.error}
         error={list.data === undefined ? (list.error?.message ?? null) : null}
         onRetry={() => { void list.refetch(); }}
-      />
+      />}
       <MeetingPanel meetingId={openId > 0 ? openId : null} onClose={() => change({ meeting: null })} />
-      <ScheduleMeetingDialog from={scheduling ? ANYWHERE : null} onClose={() => setScheduling(false)} onSaved={(meeting) => change({ meeting: String(meeting.id) })} />
+      <ScheduleMeetingDialog from={slot ? { kind: 'anywhere', start: slot } : scheduling ? ANYWHERE : null}
+        onClose={() => { setSlot(null); if (scheduling) setScheduling(false); }} onSaved={(meeting) => change({ meeting: String(meeting.id) })} />
     </PageBody>
   );
 }

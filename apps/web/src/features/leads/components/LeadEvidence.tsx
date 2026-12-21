@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { CircleHelp, CircleOff, Radio, TriangleAlert } from 'lucide-react';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
-import { Badge, Button, ErrorBox, EvidenceFact, EvidenceList, Notice, Quote, Section, SourceLink, StatusBadge, statusTone } from '@/shared/ui/index.ts';
+import { Badge, Button, CountBadge, ErrorBox, EvidenceFact, EvidenceList, Notice, Quote, Section, SourceLink, StatusBadge, statusTone } from '@/shared/ui/index.ts';
 import { LIVE_TRIGGER_KINDS, setTriggerLive, type CompanyFact, type LeadEvidence } from '../api.ts';
 import { evidenceCheckLabel, factFieldLabel, flagLabel } from '../labels.ts';
 
@@ -131,15 +131,24 @@ export function orderFacts(facts: readonly CompanyFact[]): CompanyFact[] {
   return facts.map((fact, index) => ({ fact, index })).sort((a, b) => rank(a.fact) - rank(b.fact) || a.index - b.index).map(({ fact }) => fact);
 }
 
-/** The company's cited facts: value, source and quote; the first six, then "Show all". */
-export function CompanyFacts({ facts }: { facts: readonly CompanyFact[] }) {
+/**
+ * The company's cited facts: value, source and quote; the first six, then "Show all". `folded`: only the title and the
+ * number until the person asks for them, and nothing at all when there are none.
+ */
+export function CompanyFacts({ facts, folded = false }: { facts: readonly CompanyFact[]; folded?: boolean }) {
   const { t } = useI18n();
   const [all, setAll] = useState(false);
+  const [shut, setShut] = useState(folded);
   const ordered = orderFacts(facts);
   const shown = all ? ordered : ordered.slice(0, FACTS_SHOWN);
+  if (folded && ordered.length === 0) return null;
   return (
-    <Section title={t('evidence.facts')}>
-      {ordered.length === 0 ? <p className="text-sm text-subtle">{t('evidence.noFacts')}</p> : (
+    <Section
+      title={t('evidence.facts')}
+      badge={folded && <CountBadge tone="quiet" count={ordered.length} label={t('evidence.factCount', { count: ordered.length })} />}
+      actions={folded && <Button size="sm" variant="ghost" aria-expanded={!shut} onClick={() => setShut(!shut)}>{t(shut ? 'evidence.show' : 'evidence.hide')}</Button>}
+    >
+      {shut ? null : ordered.length === 0 ? <p className="text-sm text-subtle">{t('evidence.noFacts')}</p> : (
         <>
           <EvidenceList>
             {shown.map((fact) => (

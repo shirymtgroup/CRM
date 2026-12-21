@@ -29,7 +29,7 @@ export function TemplatesPage() {
     { key: 'template', label: t('templates.column.template'), render: (row) => (
       <span className="flex min-w-0 items-center gap-2.5">
         <Badge><bdi dir="ltr">{row.code}</bdi></Badge>
-        <span className="truncate font-semibold text-fg"><bdi>{row.name}</bdi></span>
+        <span dir="auto" className="truncate font-semibold text-fg">{row.name}</span>
       </span>
     ) },
     { key: 'status', label: t('templates.column.status'), width: '100px', render: (row) => (

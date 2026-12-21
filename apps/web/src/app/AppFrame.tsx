@@ -76,11 +76,12 @@ export function AppFrame({ account, children }: AppFrameProps) {
         <header className="no-print sticky top-0 z-30 flex min-h-[52px] shrink-0 flex-wrap items-center gap-x-2 border-b border-line bg-surface/90 px-3 backdrop-blur md:static md:min-h-[var(--head-h)] md:gap-x-3 md:bg-transparent md:px-5 md:backdrop-blur-none">
           <img src="/brand/ymt-mark.svg" alt="" className="brand-mark-light h-[13px] w-[34px] shrink-0 md:hidden" />
           <img src="/brand/ymt-mark-dark.svg" alt="" className="brand-mark-dark h-[13px] w-[34px] shrink-0 md:hidden" />
-          <div ref={setTitleSlot} className="min-w-0 flex-1" />
+          {/* On a phone the actions share the first row when there is room, and take a second one when there is not. */}
+          <div ref={setTitleSlot} className="min-w-0 flex-1 max-md:max-w-[calc(100%-90px)] max-md:basis-auto" />
           <button type="button" onClick={openPalette} aria-label={t('palette.title')} className="-me-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted md:hidden">
             <Search aria-hidden="true" size={19} />
           </button>
-          <div ref={setActionsSlot} className="no-scrollbar flex items-center gap-2 empty:hidden max-md:order-last max-md:basis-full relative max-md:overflow-x-auto max-md:pb-2" />
+          <div ref={setActionsSlot} className="no-scrollbar flex items-center gap-2 empty:hidden relative max-md:max-w-full max-md:overflow-x-auto max-md:py-1.5" />
         </header>
 
         {!online && (

@@ -1,7 +1,7 @@
 // Design-system primitives. Feature code imports from here and never hard-codes colours or sizes.
 export { Button, ButtonLink, IconButton, buttonClasses, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button.tsx';
 export { Card, DefinitionList, type DefinitionItem } from './Card.tsx';
-export { PageBody, PageHeader, PageSlotsProvider, RecordLayout, Section, type Crumb, type PageHeaderProps, type PageLayout, type PageSlots } from './Page.tsx';
+export { PageBody, PageHeader, PageSlotsProvider, RecordLayout, RecordTitle, Section, type Crumb, type PageHeaderProps, type PageLayout, type PageSlots } from './Page.tsx';
 export { Kbd } from './Kbd.tsx';
 export { Badge, CountBadge, STATUS_TONES, StatusBadge, statusTone, type StatusDomain, type Tone } from './Badge.tsx';
 export { EmptyState, ErrorBox, Notice, Skeleton, SkeletonRows } from './Feedback.tsx';
@@ -39,7 +39,7 @@ export { Checkbox, FIELD_CLASS, FieldLabel, Select, TextInput, Textarea } from '
 export { CheckList, type CheckItem } from './CheckList.tsx';
 
 // Lists and queues: table, filters, split view, panel, board.
-export { DataTable, type DataColumn, type DataSort } from './DataTable.tsx';
+export { DataTable, PHONE_QUERY, type DataColumn, type DataSort } from './DataTable.tsx';
 export { FilterBar, FilterChip, SearchField, type FilterOption } from './Filters.tsx';
 export { Menu, type MenuItem, type MenuTriggerProps } from './Menu.tsx';
 export { SegmentedControl, type SegmentOption } from './SegmentedControl.tsx';

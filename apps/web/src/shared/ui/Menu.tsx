@@ -33,12 +33,14 @@ interface MenuProps {
   trigger?: (props: MenuTriggerProps, open: boolean) => ReactNode;
   /** Which edge of the trigger the menu lines up with. */
   align?: 'start' | 'end';
+  /** Opens above the trigger, for one at the bottom of the window. */
+  above?: boolean;
   className?: string;
 }
 
 const TYPE_AHEAD_RESET_MS = 600;
 
-export function Menu({ label, items, trigger, align = 'start', className = '' }: MenuProps) {
+export function Menu({ label, items, trigger, align = 'start', above = false, className = '' }: MenuProps) {
   const menuId = useId();
   const root = useRef<HTMLSpanElement>(null);
   // The trigger is kept in state, not in a ref object: it is handed to the owner's render function.
@@ -129,7 +131,7 @@ export function Menu({ label, items, trigger, align = 'start', className = '' }:
           aria-label={label}
           tabIndex={-1}
           onKeyDown={onMenuKeyDown}
-          className={`animate-fade absolute top-full z-40 mt-1 min-w-44 max-w-72 rounded-card border border-line bg-raised p-1 shadow-e2 ${align === 'end' ? 'end-0' : 'start-0'}`}
+          className={`animate-fade absolute z-40 min-w-44 max-w-72 rounded-card border border-line bg-raised p-1 shadow-e2 ${align === 'end' ? 'end-0' : 'start-0'} ${above ? 'bottom-full mb-1' : 'top-full mt-1'}`}
         >
           {items.map((item) => {
             const Icon = item.icon;

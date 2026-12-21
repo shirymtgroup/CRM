@@ -1,23 +1,19 @@
 // Pieces of the sidebar that the phone's top bar and "More" sheet reuse.
 
-import { Keyboard, LogOut, Monitor, Moon, ChevronLeft, ChevronRight, Search, Sun, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronsUpDown, Keyboard, Languages, LogOut, Moon, Search, Sun, UserRound } from 'lucide-react';
 import { useI18n } from '@/shared/i18n/index.ts';
-import { Kbd, Tooltip, useTheme, type ThemePreference } from '@/shared/ui/index.ts';
+import { Kbd, Menu, Tooltip, useTheme } from '@/shared/ui/index.ts';
 import { NavItemLink } from './NavGroups.tsx';
 import { SETTINGS_ITEM } from './navigation.ts';
 
-const THEME_ICONS: Record<ThemePreference, LucideIcon> = { system: Monitor, light: Sun, dark: Moon };
-const FOOTER_BUTTON = 'flex h-8 min-w-8 items-center justify-center rounded-control px-1.5 text-muted transition-colors transition-ui hover:bg-fg/5 hover:text-fg';
 
 export function Brand({ rail }: { rail: boolean }) {
-  const { t } = useI18n();
   return (
     <div className={`flex items-center gap-2.5 px-2 pb-3 pt-1 ${rail ? 'icon-rail:justify-center icon-rail:px-0' : ''}`}>
       <img src="/brand/ymt-mark.svg" alt="" className="brand-mark-light h-[14px] w-9 shrink-0" />
       <img src="/brand/ymt-mark-dark.svg" alt="" className="brand-mark-dark h-[14px] w-9 shrink-0" />
       <div className={rail ? 'icon-rail:hidden' : ''}>
         <div className="tight text-md font-bold leading-5 text-fg">YMT Group</div>
-        <div className="text-2xs leading-[14px] text-subtle">{t('app.tagline')}</div>
       </div>
     </div>
   );
@@ -59,35 +55,6 @@ export function SearchButton({ onSearch }: { onSearch: () => void }) {
   );
 }
 
-/** Cycles system → light → dark. */
-function ThemeSwitch() {
-  const { t } = useI18n();
-  const { preference, choose, preferences } = useTheme();
-  const next = preferences[(preferences.indexOf(preference) + 1) % preferences.length] ?? 'system';
-  const Icon = THEME_ICONS[preference];
-  const label = t('theme.current', { theme: t(`theme.${preference}`) });
-  return (
-    <Tooltip label={label}>
-      {(id) => (
-        <button type="button" aria-describedby={id} aria-label={label} onClick={() => choose(next)} className={FOOTER_BUTTON}>
-          <Icon aria-hidden="true" size={15} />
-        </button>
-      )}
-    </Tooltip>
-  );
-}
-
-/** Switches between Hebrew and English; it shows the language it switches to. */
-export function LanguageButton() {
-  const { language, setLanguage } = useI18n();
-  const other = language === 'he' ? 'en' : 'he';
-  return (
-    <button type="button" lang={other} onClick={() => setLanguage(other)} className={`${FOOTER_BUTTON} text-xs font-semibold`}>
-      {language === 'he' ? 'EN' : 'עב'}
-    </button>
-  );
-}
-
 function initials(name: string): string {
   return name.trim().split(/\s+/).slice(0, 2).map((word) => [...word][0] ?? '').join('').toUpperCase();
 }
@@ -101,45 +68,37 @@ export interface Account {
   onSignOut: () => void;
 }
 
-/** Settings, the signed-in person, and the small switches: theme, language, shortcuts, sign out. */
+/** Settings, and the signed-in person with the menu of what is theirs: language, theme, shortcuts, sign out. */
 export function SidebarFooter({ variant, account, onShortcuts, onNavigate }: { variant: 'rail' | 'full'; account: Account; onShortcuts?: () => void; onNavigate?: () => void }) {
-  const { t } = useI18n();
+  const { t, language, setLanguage } = useI18n();
+  const { resolved, choose } = useTheme();
   const { person, onSignOut } = account;
   const rail = variant === 'rail';
-  const shortcuts = onShortcuts && (
-    <Tooltip label={t('shortcuts.title')} kbd="?">
-      {(id) => (
-        <button type="button" onClick={onShortcuts} aria-describedby={id} aria-label={t('shortcuts.title')} className={`${FOOTER_BUTTON} max-md:hidden`}>
-          <Keyboard aria-hidden="true" size={15} />
-        </button>
-      )}
-    </Tooltip>
-  );
+  const dark = resolved === 'dark';
   return (
-    <div className="mt-auto flex flex-col gap-1.5 pt-2">
-      <div className={`flex items-center gap-0.5 ${rail ? 'icon-rail:flex-col' : ''}`}>
-        <div className={`min-w-0 flex-1 ${rail ? 'icon-rail:w-full icon-rail:flex-none' : ''}`}><NavItemLink item={SETTINGS_ITEM} variant={variant} onNavigate={onNavigate} /></div>
-        <ThemeSwitch />
-        <LanguageButton />
-        {shortcuts}
-      </div>
-      <div className={`flex items-center gap-2 border-t border-line pt-2 ps-1 ${rail ? 'icon-rail:flex-col icon-rail:ps-0' : ''}`}>
-        {person && (
-          <>
-            <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-2xs font-bold text-primary">{initials(person)}</span>
-            <bdi className={`min-w-0 flex-1 truncate text-sm font-medium text-fg ${rail ? 'icon-rail:sr-only' : ''}`}>{person}</bdi>
-          </>
+    <div className="mt-auto flex flex-col gap-1 pt-2">
+      <NavItemLink item={SETTINGS_ITEM} variant={variant} onNavigate={onNavigate} />
+      <Menu
+        label={t('account.menu')}
+        above
+        className="w-full border-t border-line pt-2"
+        trigger={(props) => (
+          <button type="button" {...props}
+            className={`flex min-h-9 w-full items-center gap-2 rounded-control px-1.5 text-start transition-colors transition-ui hover:bg-fg/5 ${rail ? 'icon-rail:justify-center icon-rail:px-0' : ''}`}>
+            <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-2xs font-bold text-primary">{person ? initials(person) : <UserRound size={13} />}</span>
+            <span className="sr-only">{person ? t('account.menuOf', { name: person }) : t('account.menu')}</span>
+            <bdi aria-hidden="true" className={`min-w-0 flex-1 truncate text-sm font-medium text-fg ${rail ? 'icon-rail:hidden' : ''}`}>{person}</bdi>
+            <ChevronsUpDown aria-hidden="true" size={14} className={`shrink-0 text-subtle ${rail ? 'icon-rail:hidden' : ''}`} />
+          </button>
         )}
-        <span className={person ? '' : 'ms-auto'}>
-          <Tooltip label={t('auth.logout')}>
-            {(id) => (
-              <button type="button" onClick={onSignOut} aria-describedby={id} aria-label={t('auth.logout')} className={FOOTER_BUTTON}>
-                <LogOut aria-hidden="true" size={15} className="rtl:-scale-x-100" />
-              </button>
-            )}
-          </Tooltip>
-        </span>
-      </div>
+        items={[
+          // Named in the language it switches to, so a person who cannot read the current one finds it.
+          { key: 'language', label: language === 'he' ? 'English' : 'עברית', icon: Languages, onSelect: () => setLanguage(language === 'he' ? 'en' : 'he') },
+          { key: 'theme', label: t(dark ? 'theme.switchLight' : 'theme.switchDark'), icon: dark ? Sun : Moon, onSelect: () => choose(dark ? 'light' : 'dark') },
+          ...(onShortcuts ? [{ key: 'shortcuts', label: t('shortcuts.title'), icon: Keyboard, onSelect: onShortcuts }] : []),
+          { key: 'signOut', label: t('auth.logout'), icon: LogOut, onSelect: onSignOut },
+        ]}
+      />
     </div>
   );
 }

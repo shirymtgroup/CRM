@@ -16,7 +16,7 @@ const TASKS = [task(50, 'Send the deck', '2026-12-09'), task(51, 'Check the pric
 const MY_ROWS = FLOW_ROWS.filter((row) => row.owner_id === 'u1');
 
 const answers = (changes: Partial<Record<'leads' | 'settings' | 'tasks' | 'drafts' | 'meetings', ReturnType<typeof ok>>> = {}) => answerTables({
-  leads: ok(MY_ROWS), settings: ok(FLOW_SETTINGS), tasks: ok(TASKS), drafts: ok([{ id: 1 }, { id: 2 }], 2), meetings: ok([]), ...changes,
+  leads: ok(MY_ROWS), settings: ok(FLOW_SETTINGS), tasks: ok(TASKS), drafts: ok([{ id: 1, lead_id: null }, { id: 2, lead_id: 99 }]), meetings: ok([]), ...changes,
 });
 
 const section = (name: string) => within(screen.getByRole('region', { name }));
@@ -63,7 +63,7 @@ describe('TodayPage', () => {
     expect(section('Next 7 days').getByText('Check the price list')).toBeInTheDocument();
     // A card that waits on someone else, a closed card and a task without a date are not listed.
     expect(screen.queryByText(/Galil|Carmel|No date yet/)).not.toBeInTheDocument();
-    expect(screen.getByText(/4 waiting for you, 1 overdue$/)).toBeInTheDocument();
+    expect(screen.getByText(/6 waiting for you, 1 overdue$/)).toBeInTheDocument();
   });
 
   it('lists my meetings that no card shows, with the summary to write as overdue', async () => {
@@ -79,25 +79,24 @@ describe('TodayPage', () => {
     expect(section('Next 7 days').getByRole('link', { name: /Negev Water.*Second call/ })).toHaveAttribute('href', '/meetings?meeting=71');
   });
 
-  it('counts the queues on tiles that lead to them, amber when something waits', async () => {
+  it('says each thing once: the drafts no card asks for are one row, and there are no tiles', async () => {
     answers();
     renderWithProviders(<TodayPage />);
-    const tiles = within(await screen.findByRole('region', { name: 'At a glance' }));
-    await waitFor(() => expect(tiles.getByRole('link', { name: /Drafts to approve/ })).toHaveTextContent(/2$/));
-    expect(tiles.getByRole('link', { name: /Leads to review/ })).toHaveAttribute('href', '/review');
-    expect(tiles.getByRole('link', { name: /Leads to review/ })).toHaveTextContent(/1$/);
-    expect(tiles.getByRole('link', { name: /Drafts to approve/ })).toHaveAttribute('href', '/outreach?view=approve');
-    expect(tiles.getByRole('link', { name: /Waiting for reply/ })).toHaveAttribute('href', '/flow?step=waiting&needs=all');
-    expect(tiles.getByRole('link', { name: /Meetings this week/ })).toHaveAttribute('href', '/meetings');
+    await screen.findByRole('region', { name: 'Today' });
+    const today = section('Today');
+    expect(await today.findByRole('link', { name: /Drafts to approve.*2/ })).toHaveAttribute('href', '/outreach?view=approve');
+    expect(screen.getAllByText('Leads to review')).toHaveLength(1);
+    expect(screen.queryByRole('region', { name: 'At a glance' })).not.toBeInTheDocument();
   });
 
-  it('shows my lead flow by step, each row leading to the flow filtered by it', async () => {
+  it('shows the steps of my lead flow that have leads, each row leading to the flow filtered by it', async () => {
     answers();
     renderWithProviders(<TodayPage />);
     const flow = within(await screen.findByRole('region', { name: 'My lead flow' }));
-    expect(flow.getByRole('link', { name: /^To review\s*1\s*, waiting for you: 1$/ })).toHaveAttribute('href', '/flow?step=review&needs=all');
+    expect(flow.getByRole('link', { name: /^To review\s*1/ })).toHaveAttribute('href', '/flow?step=review&needs=all');
     expect(flow.getByRole('link', { name: /^Waiting for reply\s*1$/ })).toBeInTheDocument();
-    expect(flow.getByRole('link', { name: /^Quote\s*0$/ })).toBeInTheDocument();
+    // A step without leads takes no room.
+    expect(flow.queryByRole('link', { name: /^Quote/ })).not.toBeInTheDocument();
   });
 
   it('ticks a task at once, saves it, and offers Undo', async () => {
@@ -150,7 +149,7 @@ describe('TodayPage', () => {
   });
 
   it('says so when nothing is due, with the next dated thing', async () => {
-    answers({ leads: ok([]), tasks: ok([task(60, 'Renew the contract', '2027-01-20')]), drafts: ok([], 0) });
+    answers({ leads: ok([]), tasks: ok([task(60, 'Renew the contract', '2027-01-20')]), drafts: ok([]) });
     renderWithProviders(<TodayPage />);
     expect(await screen.findByText('You are clear for today')).toBeInTheDocument();
     expect(screen.getByText('Next: Renew the contract · 20 Jan 2027')).toBeInTheDocument();

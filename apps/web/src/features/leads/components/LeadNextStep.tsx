@@ -103,6 +103,8 @@ interface OpenStepProps {
   onOpenMeeting: (id: number) => void;
   /** Record that the company answered. */
   onReply: () => void;
+  /** Close the lead without a deal. */
+  onLost: () => void;
 }
 
 /** The parts of the block that differ from one kind of next step to another. */
@@ -112,7 +114,7 @@ interface StepParts {
   secondary?: ReactNode;
 }
 
-function useStepParts({ lead, progress, onSchedule, onOpenMeeting, onReply }: OpenStepProps): (card: LeadFlowBoardCard) => StepParts {
+function useStepParts({ lead, progress, onSchedule, onOpenMeeting, onReply, onLost }: OpenStepProps): (card: LeadFlowBoardCard) => StepParts {
   const { t } = useI18n();
   const text = useFlowText();
   const { nextStage, moveTo, markWon, moving } = progress;
@@ -152,8 +154,8 @@ function useStepParts({ lead, progress, onSchedule, onOpenMeeting, onReply }: Op
       case 'close':
         return {
           help: t(nextStage === undefined ? 'leads.nextCloseHelp' : 'leads.next.closeHeld'),
-          action: <Button size="lg" variant="success" icon={Trophy} onClick={() => { void markWon(); }}>{t('leads.markWon')}</Button>,
-          secondary: moveButton(nextStage),
+          action: <Button size="lg" variant="success" icon={Trophy} loading={progress.winning} onClick={() => { void markWon(); }}>{t('leads.markWon')}</Button>,
+          secondary: moveButton(nextStage) ?? <Button size="lg" variant="secondary" onClick={onLost}>{t('leads.closeLost')}</Button>,
         };
       default: return {};
     }

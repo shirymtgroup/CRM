@@ -20,3 +20,26 @@ test('hands a lead over to another person', async ({ page, backend }) => {
   await expect(page.getByRole('status')).toContainText('Yossi Peretz is the owner now');
   expect(backend.db.get('leads', IDS.leads.arava)).toMatchObject({ owner_id: YOSSI.id });
 });
+
+test('renames the lead in its title: Enter saves', async ({ page, backend }) => {
+  await page.goto(`/leads/${IDS.leads.arava}`);
+  await page.getByRole('heading', { level: 1 }).hover();
+  await page.getByRole('button', { name: 'Edit: Business need' }).click();
+  await page.getByRole('textbox', { name: 'Edit: Business need' }).fill('Two distributors for greenhouse controllers');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Two distributors for greenhouse controllers' })).toBeVisible();
+  expect(backend.db.get('leads', IDS.leads.arava)).toMatchObject({ business_need: 'Two distributors for greenhouse controllers' });
+});
+
+test('schedules a meeting and closes the lead from the menus of the header', async ({ page, backend }) => {
+  await page.goto(`/leads/${IDS.leads.arava}`);
+  await page.getByRole('button', { name: 'Add', exact: true }).first().click();
+  await page.getByRole('menuitem', { name: 'Meeting' }).click();
+  await expect(page.getByRole('dialog', { name: 'Schedule a meeting' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Close lead' }).click();
+  await page.getByRole('menuitem', { name: /^Mark as won/ }).click();
+  await page.getByRole('dialog', { name: 'Mark the lead as won?' }).getByRole('button', { name: 'Mark as won' }).click();
+  await expect(page.getByRole('status')).toContainText('The lead was won');
+  expect(backend.db.get('leads', IDS.leads.arava)).toMatchObject({ status: 'won' });
+});

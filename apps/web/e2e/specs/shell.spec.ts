@@ -11,12 +11,33 @@ test.describe('Hebrew', () => {
   test('switching the language turns the page right-to-left and keeps it after a reload', async ({ page }) => {
     await page.goto('/today');
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-    await page.getByRole('button', { name: 'עב' }).click();
+    await page.getByRole('button', { name: 'Shir Cohen: your account' }).click();
+    await page.getByRole('menuitem', { name: 'עברית' }).click();
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(page.locator('html')).toHaveAttribute('lang', 'he');
     await expect(page.getByRole('navigation', { name: 'ניווט ראשי' })).toBeVisible();
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  });
+
+  test.describe('names in Latin letters', () => {
+    test.use({ language: 'he' });
+    /** How far the text of an element ends from the start (right) edge of its box. */
+    const gapAtStart = (page: Page, text: string) => page.getByText(text, { exact: true }).first().evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return Math.abs(element.getBoundingClientRect().right - range.getBoundingClientRect().right);
+    });
+
+    test('line up with the Hebrew text around them', async ({ page }) => {
+      await page.goto('/today');
+      await expect(page.getByText('Golan Water', { exact: true }).first()).toBeVisible();
+      expect(await gapAtStart(page, 'Golan Water')).toBeLessThan(2);
+      expect(await gapAtStart(page, 'Call Dana about the controller price list')).toBeLessThan(2);
+      await page.goto(`/leads/${IDS.leads.arava}`);
+      await expect(page.getByText('Dana Levi', { exact: true }).first()).toBeVisible();
+      expect(await gapAtStart(page, 'Dana Levi')).toBeLessThan(2);
+    });
   });
 
   test.describe('every main area renders in Hebrew', () => {

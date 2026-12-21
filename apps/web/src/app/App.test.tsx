@@ -339,27 +339,30 @@ describe('keyboard', () => {
   });
 });
 
-describe('sidebar footer', () => {
+describe('account menu', () => {
+  const choose = async (item: string) => {
+    await userEvent.click(screen.getAllByRole('button', { name: 'Shir: your account' })[0] as HTMLElement);
+    await userEvent.click(screen.getByRole('menuitem', { name: item }));
+  };
+
   it('shows who is signed in and signs out', async () => {
     await renderSignedIn();
     expect(screen.getAllByText('Shir').length).toBeGreaterThan(0);
-    await userEvent.click(screen.getAllByRole('button', { name: 'Sign out' })[0] as HTMLElement);
+    await choose('Sign out');
     expect(authApi.signOut).toHaveBeenCalledOnce();
   });
 
-  it('cycles the theme and switches the language', async () => {
+  it('switches the theme and the language', async () => {
     await renderSignedIn();
-    await userEvent.click(screen.getAllByRole('button', { name: 'Theme: System' })[0] as HTMLElement);
-    expect(screen.getAllByRole('button', { name: 'Theme: Light' }).length).toBeGreaterThan(0);
-    expect(window.localStorage.getItem('ymt.theme')).toBe('light');
-    await userEvent.click(screen.getAllByRole('button', { name: 'עב' })[0] as HTMLElement);
-    expect(screen.getAllByRole('button', { name: 'EN' }).length).toBeGreaterThan(0);
+    await choose('Switch to dark theme');
+    expect(window.localStorage.getItem('ymt.theme')).toBe('dark');
+    await choose('עברית');
     expect(screen.getAllByRole('navigation', { name: 'ניווט ראשי' }).length).toBeGreaterThan(0);
   });
 
-  it('opens the shortcuts from its button', async () => {
+  it('opens the keyboard shortcuts', async () => {
     await renderSignedIn();
-    await userEvent.click(screen.getAllByRole('button', { name: 'Keyboard shortcuts' })[0] as HTMLElement);
+    await choose('Keyboard shortcuts');
     expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
   });
 });

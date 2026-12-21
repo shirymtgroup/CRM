@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTables, failed, ok, type FakeAnswer } from '@/test/fakeQuery.ts';
 import { fakeSupabase } from '@/test/fakeSupabase.ts';
 import { answerMeetings, meetingDetail, meetingRow } from '@/test/meetings.ts';
+import { setMediaQuery } from '@/test/matchMedia.ts';
 import { renderWithProviders } from '@/test/render.tsx';
 import { MeetingsPage } from './MeetingsPage.tsx';
 
@@ -14,9 +15,9 @@ const COMING = meetingRow();
 const LATER = meetingRow({ id: 42, title: 'Quote walk-through', scheduled_at: '2026-12-16T13:00:00+00:00', location: 'Their office, Pune',
   company: { id: 8, name: 'Blue River' }, lead: null, lead_id: null, company_id: 8 });
 
-type Table = 'meetings' | 'contacts' | 'profiles' | 'leads' | 'companies';
+type Table = 'meetings' | 'contacts' | 'profiles' | 'leads' | 'companies' | 'tasks' | 'activities';
 const answers = (changes: Partial<Record<Table, FakeAnswer>> = {}) => answerTables<Table>({
-  meetings: ok([COMING, LATER], 1), contacts: ok([]), profiles: ok([SHIR]), leads: ok([]), companies: ok([]), ...changes,
+  meetings: ok([COMING, LATER], 1), contacts: ok([]), profiles: ok([SHIR]), leads: ok([]), companies: ok([]), tasks: ok([]), activities: ok([]), ...changes,
 });
 const renderPage = (route = '/meetings', language: 'en' | 'he' = 'en') => renderWithProviders(<MeetingsPage />, { route, language });
 const listCalls = (queries: { calls: unknown[][] }[]) => queries.filter((query) => query.calls.some(([method]) => method === 'limit'));
@@ -181,5 +182,86 @@ describe('MeetingsPage', () => {
     renderPage('/meetings', 'he');
     expect(await screen.findByRole('heading', { level: 1, name: 'פגישות' })).toBeInTheDocument();
     expect(await screen.findByText('מחר')).toBeInTheDocument();
+  });
+
+  describe('the week', () => {
+    const TASK = { id: 71, description: 'Send the deck', company_id: 7, lead_id: null, assignee_id: 'u1', due_date: '2026-12-10', done: false, is_client_commitment: false, via_agent: false,
+      created_at: '2026-12-01T09:00:00+00:00', company: { id: 7, name: 'AquaPure Systems' }, lead: null, assignee: SHIR };
+    const blockOf = (company: string) => screen.findByRole('button', { name: new RegExp(`${company}.*Scheduled`) });
+
+    it('shows my meetings on their day with the tasks due, and goes a week back and forth', async () => {
+      const user = userEvent.setup();
+      const { meetings } = answers({ tasks: ok([TASK]) });
+      renderPage('/meetings?view=week');
+      expect(await blockOf('AquaPure Systems')).toBeInTheDocument();
+      expect(within(screen.getByRole('list', { name: 'Friday 11 December' })).getByRole('button', { name: /AquaPure Systems/ })).toBeInTheDocument();
+      expect(within(screen.getByRole('list', { name: 'Tasks due: Today' })).getByRole('button', { name: 'Send the deck' })).toBeInTheDocument();
+      // The meeting of the 16th is in the next week: the database leaves it out, and so does the grid.
+      expect(screen.queryByRole('button', { name: /Blue River/ })).not.toBeInTheDocument();
+      expect(screen.getByText('6 Dec – 12 Dec')).toBeInTheDocument();
+      const week = listCalls(meetings).at(-1);
+      expect(week?.calls).toContainEqual(['in', 'status', ['scheduled', 'done']]);
+      expect(week?.calls).toContainEqual(['or', 'organizer_id.eq.u1,attendee_person_ids.cs.{u1}']);
+
+      await user.click(screen.getByRole('button', { name: 'Next week' }));
+      expect(await blockOf('Blue River')).toBeInTheDocument();
+      expect(screen.getByText('13 Dec – 19 Dec')).toBeInTheDocument();
+      fireEvent.keyDown(window, { key: '[' });
+      expect(await screen.findByText('6 Dec – 12 Dec')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'This week' })).not.toBeInTheDocument();
+    });
+
+    it('an empty half hour starts a new meeting there', async () => {
+      const user = userEvent.setup();
+      answers();
+      const { container } = renderPage('/meetings?view=week');
+      await blockOf('AquaPure Systems');
+      await user.click(container.querySelector('[data-slot="2026-12-09T14:30"]') as HTMLElement);
+      const dialog = within(screen.getByRole('dialog', { name: 'Schedule a meeting' }));
+      expect(dialog.getByLabelText(/^Date/)).toHaveValue('2026-12-09');
+      expect(dialog.getByLabelText(/^Time/)).toHaveValue('14:30');
+    });
+
+    it('opens a task to edit', async () => {
+      const user = userEvent.setup();
+      answers({ tasks: ok([TASK]) });
+      renderPage('/meetings?view=week');
+      await user.click(await screen.findByRole('button', { name: 'Send the deck' }));
+      expect(screen.getByRole('dialog', { name: 'Edit task' })).toBeInTheDocument();
+    });
+
+    it('is a list by day on a phone', async () => {
+      setMediaQuery('(max-width: 767px)', true);
+      answers({ tasks: ok([TASK]) });
+      renderPage('/meetings?view=week', 'he');
+      expect(await screen.findByRole('region', { name: 'מחר' })).toHaveTextContent('AquaPure Systems');
+      expect(screen.getByRole('region', { name: 'היום' })).toHaveTextContent('Send the deck');
+    });
+
+    it('says what the database reports', async () => {
+      answers({ meetings: failed('permission denied for table meetings') });
+      renderPage('/meetings?view=week');
+      expect(await screen.findByText(/permission denied for table meetings/)).toBeInTheDocument();
+    });
+  });
+
+  it('prepares for a coming meeting: how to reach them, what is open with them, and what happened last', async () => {
+    const user = userEvent.setup();
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    answers({
+      contacts: ok([{ id: 5, full_name: 'Noa Levi', job_title: 'VP Sales', email: 'noa@aquapure.example', phone: null, linkedin_url: null }, { id: 6, full_name: 'Not Coming', job_title: null }]),
+      tasks: ok([{ id: 1, description: 'Send us the price list', done: false, is_client_commitment: true, due_date: '2026-12-08', assignee: null }, { id: 2, description: 'Old one', done: true, due_date: null }]),
+      activities: ok([{ id: 1, channel: 'call', summary: 'Short intro call', occurred_at: '2026-12-08T09:00:00+00:00', via_agent: false, user: SHIR, contact: null }]),
+    });
+    answerMeetings([COMING]);
+    renderPage('/meetings?meeting=40');
+    const panel = within(await screen.findByRole('complementary', { name: 'AquaPure Systems' }));
+    expect(await panel.findByRole('link', { name: 'Write an e-mail to Noa Levi' })).toHaveAttribute('href', 'mailto:noa@aquapure.example');
+    expect(panel.queryByText('Not Coming')).not.toBeInTheDocument();
+    expect(within(panel.getByRole('list', { name: 'Still open with them' })).getAllByRole('listitem')).toHaveLength(1);
+    expect(await panel.findByText('Short intro call')).toBeInTheDocument();
+    await user.click(panel.getByRole('button', { name: 'Add to my calendar' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Google Calendar' }));
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('dates=20261211T100000Z%2F20261211T110000Z'), '_blank', 'noopener,noreferrer');
   });
 });

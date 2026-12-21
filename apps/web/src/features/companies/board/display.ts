@@ -1,19 +1,13 @@
 // How the board shows its values: the words for a status, an approach-again choice and a group, and the colour
-// tokens of each (tokens.css, "Companies board"). Colour never stands alone: every coloured cell also carries its label.
+// tokens of each (tokens.css, "Companies board"). Colour never stands alone: it is a dot (on a light tint of itself in a cell) beside the label.
 
 import type { BoardStatus, Reapproach } from '@ymt/domain';
 import type { StringKey, Translate } from '@/shared/i18n/index.ts';
 import { NONE_KEY, type GroupBy, type SortKey } from './model.ts';
 
-/** A fill and the colour of a label written on it, as CSS values. */
-export interface Swatch {
-  fill: string;
-  ink: string;
-}
+const tracker = (name: string): string => `var(--tracker-${name})`;
 
-const tracker = (name: string): Swatch => ({ fill: `var(--tracker-${name})`, ink: `var(--on-tracker-${name})` });
-
-const STATUS_SWATCHES: Record<BoardStatus, Swatch> = {
+const STATUS_COLORS: Record<BoardStatus, string> = {
   not_started: tracker('not-started'),
   linkedin_sent: tracker('linkedin'),
   email_sent: tracker('email'),
@@ -32,19 +26,19 @@ const STATUS_SWATCHES: Record<BoardStatus, Swatch> = {
   closed_other: tracker('no-answer'),
 };
 
-const REAPPROACH_SWATCHES: Record<Reapproach, Swatch> = {
+const REAPPROACH_COLORS: Record<Reapproach, string> = {
   approach: tracker('proposal'),
   check_first: tracker('reminder'),
   do_not_approach: tracker('not-interested'),
 };
 
-export const NONE_SWATCH: Swatch = tracker('none');
+const NONE_COLOR = tracker('none');
 
 /** People take these in the order of their names; "unassigned" is the quiet one. Not violet: that colour means an agent. */
 const PERSON_FILLS = ['var(--primary)', 'var(--chart-2)', 'var(--chart)', 'var(--signal)', 'var(--success-fg)', 'var(--muted)'];
 
-export const statusSwatch = (status: BoardStatus): Swatch => STATUS_SWATCHES[status];
-export const reapproachSwatch = (value: Reapproach | null): Swatch => (value === null ? NONE_SWATCH : REAPPROACH_SWATCHES[value]);
+export const statusColor = (status: BoardStatus): string => STATUS_COLORS[status];
+export const reapproachColor = (value: Reapproach): string => REAPPROACH_COLORS[value];
 export function personFill(order: readonly string[], id: string | null): string {
   if (id === null) return 'var(--line-strong)';
   const index = order.indexOf(id);
@@ -74,14 +68,14 @@ export function groupLook(
   t: Translate, by: GroupBy, key: string, personName: (id: string) => string, personOrder: readonly string[],
 ): { label: string; color: string } {
   switch (by) {
-    case 'status': return { label: statusLabel(t, key as BoardStatus), color: statusSwatch(key as BoardStatus).fill };
+    case 'status': return { label: statusLabel(t, key as BoardStatus), color: statusColor(key as BoardStatus) };
     case 'owner': return key === NONE_KEY
       ? { label: t('companies.board.unassigned'), color: personFill(personOrder, null) }
       : { label: personName(key), color: personFill(personOrder, key) };
     case 'reapproach': return key === NONE_KEY
-      ? { label: t('companies.board.noReapproach'), color: NONE_SWATCH.fill }
-      : { label: reapproachLabel(t, key as Reapproach), color: reapproachSwatch(key as Reapproach).fill };
-    case 'mandate': return { label: key === NONE_KEY ? t('companies.board.noMandate') : key, color: key === NONE_KEY ? NONE_SWATCH.fill : 'var(--primary)' };
-    case 'segment': return { label: key === NONE_KEY ? t('companies.board.noSegment') : key, color: key === NONE_KEY ? NONE_SWATCH.fill : 'var(--primary)' };
+      ? { label: t('companies.board.noReapproach'), color: NONE_COLOR }
+      : { label: reapproachLabel(t, key as Reapproach), color: reapproachColor(key as Reapproach) };
+    case 'mandate': return { label: key === NONE_KEY ? t('companies.board.noMandate') : key, color: key === NONE_KEY ? NONE_COLOR : 'var(--primary)' };
+    case 'segment': return { label: key === NONE_KEY ? t('companies.board.noSegment') : key, color: key === NONE_KEY ? NONE_COLOR : 'var(--primary)' };
   }
 }

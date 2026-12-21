@@ -72,7 +72,7 @@ describe('TemplatePage', () => {
   it('shows the template, its prompt, its figures, criteria, searches, versions and settings', async () => {
     answer();
     renderPage();
-    expect(await screen.findByRole('heading', { level: 1, name: 'JP1 · Japan water' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Japan water' })).toBeInTheDocument();
     expect(screen.getByText('Ask your Claude to run this template')).toBeInTheDocument();
     expect(screen.getByText(/Run the YMT search template JP1/)).toBeInTheDocument();
     expect(await screen.findByText('2 of 8 reviewed')).toBeInTheDocument();

@@ -48,7 +48,7 @@ function SessionBody({ session }: { session: TemplateSession }) {
             <ul className="divide-y divide-line rounded-card border border-line">
               {list.map((lead) => (
                 <li key={lead.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-                  <Link to={`/leads/${lead.id}`} className="min-w-0 flex-1 truncate font-medium text-link hover:underline"><bdi>{lead.company?.name ?? lead.business_need}</bdi></Link>
+                  <Link to={`/leads/${lead.id}`} dir="auto" className="min-w-0 flex-1 truncate font-medium text-link hover:underline">{lead.company?.name ?? lead.business_need}</Link>
                   <StatusBadge tone={statusTone('lead', lead.status)}>{leadStatusLabel(t, lead.status)}</StatusBadge>
                 </li>
               ))}

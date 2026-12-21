@@ -4,6 +4,8 @@
 
 import { queryOptions } from '@tanstack/react-query';
 import type { LeadStage } from '@ymt/domain';
+import { TASK_DESCRIPTION_MAX } from '@/features/tasks/index.ts';
+import { addDays } from '@/shared/lib/days.ts';
 import { supabase } from '@/shared/supabase/client.ts';
 import { unwrap, unwrapCount } from '@/shared/supabase/index.ts';
 import type { Tables } from '@/shared/supabase/index.ts';
@@ -13,7 +15,6 @@ export const TITLE_MAX = 200;
 export const LOCATION_MAX = 200;
 export const SUMMARY_MAX = 10_000;
 export const DECISIONS_MAX = 5_000;
-export const TASK_DESCRIPTION_MAX = 500;
 export const CANCEL_REASON_MAX = 1_000;
 export const DURATION_MIN = 5;
 export const DURATION_MAX = 720;
@@ -100,6 +101,21 @@ export function meetingsQuery(args: MeetingListArgs) {
   return queryOptions({
     queryKey: ['meetings', 'list', { view: args.view, mine: args.mine, userId: args.mine ? args.userId : null }],
     queryFn: () => fetchMeetings(args),
+  });
+}
+
+/** The meetings of a week, from local midnight of its first day: planned and held ones, those running into it included. */
+export function weekMeetingsQuery({ start, mine, userId }: { start: string; mine: boolean; userId: string }) {
+  return queryOptions({
+    queryKey: ['meetings', 'week', { start, mine, userId: mine ? userId : null }],
+    queryFn: async (): Promise<MeetingItem[]> => {
+      const from = new Date(new Date(`${start}T00:00:00`).getTime() - DURATION_MAX * 60_000);
+      const until = new Date(`${addDays(start, 7)}T00:00:00`);
+      let query = supabase.from('meetings').select(ITEM_COLUMNS).in('status', ['scheduled', 'done'])
+        .gte('scheduled_at', from.toISOString()).lt('scheduled_at', until.toISOString());
+      if (mine) query = query.or(mineFilter(userId));
+      return asItems(unwrap(await query.order('scheduled_at').order('id').limit(MEETING_LIST_LIMIT)));
+    },
   });
 }
 

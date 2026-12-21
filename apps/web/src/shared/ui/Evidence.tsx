@@ -39,7 +39,7 @@ interface QuoteProps {
 export function Quote({ children, source, className = '' }: QuoteProps) {
   return (
     <figure className={`border-s-[3px] border-brand-sky px-3.5 py-1 ${className}`}>
-      <blockquote dir="auto" className="align-parent text-md text-fg">{children}</blockquote>
+      <blockquote dir="auto" className="text-md text-fg">{children}</blockquote>
       {source && <figcaption className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-subtle">{source}</figcaption>}
     </figure>
   );

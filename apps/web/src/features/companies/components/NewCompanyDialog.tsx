@@ -11,8 +11,7 @@ import { useAction } from '@/shared/lib/useAction.ts';
 import { Button, Dialog, ErrorBox, FieldLabel, Notice, TextInput, useToast } from '@/shared/ui/index.ts';
 import { companyDuplicatesQuery, createCompany } from '../api.ts';
 import { parseRange } from '../labels.ts';
-
-export const COMPANY_LIMITS = { name: 200, industry: 120, country: 80, notes: 5000 } as const;
+import { COMPANY_LIMITS } from '../types.ts';
 
 type Name = 'name' | 'industry' | 'country' | 'website' | 'employees' | 'revenue' | 'registry_number';
 const EMPTY: Record<Name, string> = { name: '', industry: '', country: 'Israel', website: '', employees: '', revenue: '', registry_number: '' };

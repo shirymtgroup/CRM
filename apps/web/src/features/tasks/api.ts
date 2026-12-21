@@ -12,6 +12,7 @@ export const DONE_LIST_LIMIT = 100;
 
 export type Task = Tables<'tasks'>;
 export type Person = Pick<Tables<'profiles'>, 'id' | 'display_name'>;
+export const TASK_DESCRIPTION_MAX = 500;
 /** A task with the name of the person it is assigned to. */
 export type TaskWithAssignee = Task & { assignee: Person | null };
 /** A task as the lists of several companies show it: with its company and, if it is about one, its lead. */

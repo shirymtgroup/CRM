@@ -10,8 +10,7 @@ import { useI18n } from '@/shared/i18n/index.ts';
 import { addDays, todayUtc } from '@/shared/lib/days.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { Button, Checkbox, Dialog, ErrorBox, FieldLabel, Select, TextInput, Textarea, useToast } from '@/shared/ui/index.ts';
-import { createTask, peopleQuery, updateTask, type Task, type TaskWithCompany } from '../api.ts';
-import { TASK_DESCRIPTION_MAX } from './AddTaskForm.tsx';
+import { TASK_DESCRIPTION_MAX, createTask, peopleQuery, updateTask, type Task, type TaskWithCompany } from '../api.ts';
 
 const INVALIDATES = [['tasks'], ['leads']] as const;
 

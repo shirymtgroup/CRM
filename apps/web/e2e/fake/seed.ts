@@ -101,7 +101,7 @@ export function scenario(): Seed {
       search_sessions: [
         { id: 1, search_template_id: 2, search_template_version_id: 4, status: 'finished', requested_by: SHIR.id, via_agent: true, batch_size: 10,
           companies_checked: 14, candidates_found: 5, cards_created: 3, duplicates: 1, filtered: 2, summary: 'Three leads from the water list.',
-          skipped: [{ company_name: 'Hula Pumps', website: 'hula.example', reason: 'no_israel_connection', detail: null, source_url: null, at: days(-1), via_agent: true }],
+          skipped: [{ company_name: 'Hula Pumps', website: 'hula.example', reason: 'no_israeli_connection', detail: null, source_url: null, at: days(-1), via_agent: true }],
           created_at: days(-1, 6), started_at: days(-1, 6), finished_at: days(-1, 7) },
       ],
       companies: [

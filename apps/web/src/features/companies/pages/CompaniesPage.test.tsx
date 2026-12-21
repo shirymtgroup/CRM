@@ -102,8 +102,12 @@ describe('CompaniesPage: the board', () => {
     expect(aqua.getByRole('button', { name: 'Approach again: Approach' })).toBeInTheDocument();
     expect(within(rowOf('Galil Foods')).getByText('Client')).toBeInTheDocument();
     expect(within(rowOf('Tavor Dairy')).getByRole('button', { name: 'Owner: Unassigned' })).toBeInTheDocument();
-    expect(screen.getByText('4 of 4')).toBeInTheDocument();
-    expect(linkedin.getByRole('img', { name: 'Owner: Omer Levi 1, Shir Cohen 1' })).toBeInTheDocument();
+    // "x of y" is said only while something filters.
+    expect(screen.queryByText('4 of 4')).not.toBeInTheDocument();
+    // The column titles show once, over the first group; the others keep theirs for screen readers.
+    expect(linkedin.getByRole('button', { name: 'Company' })).toBeInTheDocument();
+    expect(within(group('No lead')).getByRole('columnheader', { name: 'Company' })).toBeInTheDocument();
+    expect(within(group('No lead')).queryByRole('button', { name: 'Company' })).not.toBeInTheDocument();
   });
 
   it('a closed company is not overdue', async () => {
@@ -119,10 +123,10 @@ describe('CompaniesPage: the board', () => {
     answerTables(TABLES(ok([...ROWS, long])));
     renderPage();
     await screen.findByRole('button', { name: 'AquaPure Systems' });
-    const headers = within(group('LinkedIn sent')).getAllByRole('columnheader').slice(1).map((th) => th.textContent);
+    const headers = within(group('LinkedIn sent')).getAllByRole('columnheader').map((th) => th.textContent);
     expect(headers).toEqual(['Company', 'Status', 'Owner', 'Next step', 'Next step date', 'Approach again', 'Contact', 'Last touch', 'Mandate', 'Segment']);
     const widths = [...(within(group('LinkedIn sent')).getByRole('table').querySelectorAll('col'))].map((col) => col.style.width);
-    expect(widths).toEqual(['36px', '210px', '130px', '110px', '250px', '105px', '105px', '160px', '90px', '100px', '150px']);
+    expect(widths).toEqual(['36px', '210px', '150px', '130px', '240px', '105px', '130px', '160px', '90px', '100px', '150px']);
     expect(screen.getByRole('button', { name: long.name })).toHaveAttribute('title', long.name);
     expect(within(rowOf(long.name)).getByTitle('Water treatment, desalination and irrigation systems')).toBeInTheDocument();
     expect(within(rowOf('AquaPure Systems')).getByTitle('Send the price list')).toBeInTheDocument();
@@ -169,21 +173,6 @@ describe('CompaniesPage: the board', () => {
     await act(async () => answer({ data: { id: 99 }, error: null }));
   });
 
-  it('leaves out of the summary row the spread of the field the board is grouped by', async () => {
-    const user = userEvent.setup();
-    answerTables(TABLES());
-    renderPage();
-    await screen.findByRole('button', { name: 'AquaPure Systems' });
-    const footer = () => group('LinkedIn sent').querySelector('tfoot') as HTMLElement;
-    expect(within(footer()).queryByRole('img', { name: /^Status:/ })).not.toBeInTheDocument();
-    expect(within(footer()).getByRole('img', { name: /^Owner:/ })).toBeInTheDocument();
-    expect(within(footer()).getByRole('img', { name: /^Approach again:/ })).toBeInTheDocument();
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Group by' }), 'owner');
-    const shir = screen.getByRole('button', { name: 'Shir Cohen', expanded: true }).closest('section')?.querySelector('tfoot') as HTMLElement;
-    expect(within(shir).getByRole('img', { name: /^Status:/ })).toBeInTheDocument();
-    expect(within(shir).queryByRole('img', { name: /^Owner:/ })).not.toBeInTheDocument();
-  });
-
   it('regroups by owner and by segment, and remembers the choice', async () => {
     const user = userEvent.setup();
     answerTables(TABLES());
@@ -201,7 +190,7 @@ describe('CompaniesPage: the board', () => {
     answerTables(TABLES());
     renderPage();
     await screen.findByRole('button', { name: 'AquaPure Systems' });
-    const names = () => within(group('LinkedIn sent')).getAllByRole('row').slice(1, -1).map((tr) => tr.querySelector('[data-focus-key^="open-"]')?.textContent);
+    const names = () => within(group('LinkedIn sent')).getAllByRole('row').slice(1).map((tr) => tr.querySelector('[data-focus-key^="open-"]')?.textContent);
     expect(names()).toEqual(['AquaPure Systems', 'Galil Foods']);
     await user.click(within(group('LinkedIn sent')).getByRole('button', { name: 'Company' }));
     expect(names()).toEqual(['Galil Foods', 'AquaPure Systems']);
@@ -669,7 +658,7 @@ describe('CompaniesPage: the side panel', () => {
 });
 
 describe('CompaniesPage: new company', () => {
-  it('opens the new-company dialog from the button, the N key, a group and /companies?new=1', async () => {
+  it('opens the new-company dialog from the button, the N key and /companies?new=1', async () => {
     const user = userEvent.setup();
     answerTables(TABLES());
     const first = renderPage();
@@ -677,7 +666,7 @@ describe('CompaniesPage: new company', () => {
     await user.keyboard('n');
     expect(screen.getByRole('dialog', { name: 'New company' })).toBeInTheDocument();
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
-    await user.click(within(group('LinkedIn sent')).getByRole('button', { name: 'Add company' }));
+    await user.click(screen.getByRole('button', { name: /^New company/ }));
     expect(screen.getByRole('dialog', { name: 'New company' })).toBeInTheDocument();
     first.unmount();
     answerTables(TABLES());

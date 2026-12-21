@@ -182,7 +182,6 @@ export function ReviewPage() {
             <QueueList label={t('review.queue')} selectedKey={String(lead.id)} onSelect={(key) => select(Number(key))}>
               {visible.map((entry) => <ReviewItem key={entry.lead.id} entry={entry} />)}
             </QueueList>
-            <p className="px-3 py-3 text-xs text-subtle">{t('review.endOfQueue')}</p>
           </>
         )}
         detail={(
@@ -197,7 +196,7 @@ export function ReviewPage() {
 
   return (
     <PageBody layout="flush" className="flex flex-col">
-      <PageHeader title={t('review.title')} subtitle={ready ? t('review.subtitle', { count: visible.length }) : undefined} />
+      <PageHeader title={t('review.title')} />
       <FilterBar
         end={(
           <SegmentedControl

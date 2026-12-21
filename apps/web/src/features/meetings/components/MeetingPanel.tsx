@@ -10,8 +10,10 @@ import {
   Badge, Button, EmptyState, ExternalLink, Loaded, Notice, PropertyList, Section, SidePanel, SkeletonRows, StatusBadge, type PropertyItem,
 } from '@/shared/ui/index.ts';
 import { endOf, meetingDetailQuery, meetingState, type MeetingDetail } from '../api.ts';
+import { AddToCalendar } from './AddToCalendar.tsx';
 import { CancelMeetingDialog } from './CancelMeetingDialog.tsx';
 import { ChangeMeetingDialog } from './MeetingDialog.tsx';
+import { MeetingPrep } from './MeetingPrep.tsx';
 import { STATE_TONES, isLink, useMeetingText } from './meetingText.ts';
 import { SummaryForm } from './SummaryForm.tsx';
 
@@ -24,46 +26,39 @@ function Details({ meeting }: { meeting: MeetingDetail }) {
   const state = meetingState(meeting);
   const scheduled = meeting.status === 'scheduled';
 
+  // The people who come are listed with their details before a meeting (MeetingPrep), so their names are not said twice.
+  const listed = state === 'scheduled' && meeting.attendee_contact_ids.length > 0;
+  const attendees = listed ? null : meeting.attendees ?? meeting.contact?.full_name ?? null;
   const items: PropertyItem[] = [
-    { key: 'when', label: t('meetings.field.when'), value: <span><bdi>{text.when(meeting.scheduled_at)}</bdi>–<bdi>{format.time(endOf(meeting))}</bdi></span> },
-    { key: 'duration', label: t('meetings.field.duration'), value: meeting.duration_minutes == null ? null : t('meetings.minutes', { count: meeting.duration_minutes }) },
-    {
-      key: 'where',
-      label: t('meetings.field.where'),
-      value: meeting.location === null ? null : isLink(meeting.location)
-        ? <ExternalLink href={meeting.location}>{meeting.location}</ExternalLink>
-        : meeting.location,
-    },
-    {
-      key: 'company',
-      label: t('meetings.field.company'),
-      value: meeting.company ? <Link to={`/companies/${meeting.company.id}`} className="font-medium text-link hover:underline"><bdi>{meeting.company.name}</bdi></Link> : null,
-    },
-    {
-      key: 'lead',
-      label: t('meetings.field.lead'),
-      value: meeting.lead ? <Link to={`/leads/${meeting.lead.id}`} className="font-medium text-link hover:underline"><bdi>{meeting.lead.business_need}</bdi></Link> : null,
-    },
-    { key: 'with', label: t('meetings.field.attendees'), value: meeting.attendees ?? meeting.contact?.full_name ?? null },
-    { key: 'organizer', label: t('meetings.field.organizer'), value: meeting.organizer?.display_name ?? null },
+    { key: 'when', label: t('meetings.field.when'), value: <span className="font-medium"><bdi>{text.when(meeting.scheduled_at)}</bdi>–<bdi>{format.time(endOf(meeting))}</bdi></span> },
+    ...(meeting.location === null ? [] : [{
+      key: 'where', label: t('meetings.field.where'), value: isLink(meeting.location) ? <ExternalLink href={meeting.location}>{meeting.location}</ExternalLink> : meeting.location,
+    }]),
+    ...(meeting.lead ? [{
+      key: 'lead', label: t('meetings.field.lead'), value: <Link to={`/leads/${meeting.lead.id}`} className="font-medium text-link hover:underline"><bdi>{meeting.lead.business_need}</bdi></Link>,
+    }] : []),
+    ...(attendees === null ? [] : [{ key: 'with', label: t('meetings.field.attendees'), value: attendees }]),
+    ...(meeting.organizer ? [{ key: 'organizer', label: t('meetings.field.organizer'), value: meeting.organizer.display_name }] : []),
   ];
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge tone={STATE_TONES[state]}>{text.stateLabel(state)}</StatusBadge>
+      <h3 dir="auto" className="text-lg font-semibold text-fg">{meeting.title}</h3>
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
+        {state !== 'scheduled' && <StatusBadge tone={STATE_TONES[state]}>{text.stateLabel(state)}</StatusBadge>}
         {scheduled && (
-          <span className="ms-auto flex gap-2">
+          <span className="flex flex-wrap gap-2">
+            {state === 'scheduled' && <AddToCalendar meeting={meeting} />}
             <Button size="sm" variant="secondary" icon={CalendarClock} onClick={() => setChanging(true)}>{t('meetings.reschedule')}</Button>
             <Button size="sm" variant="danger" icon={CircleSlash} onClick={() => setCancelling(true)}>{t('meetings.cancelMeeting')}</Button>
           </span>
         )}
       </div>
-      <h3 dir="auto" className="text-lg font-semibold text-fg">{meeting.title}</h3>
       <PropertyList items={items} />
       {meeting.status === 'cancelled' && (
         <Notice className="mb-0">{meeting.cancel_reason ? t('meetings.cancelledBecause', { reason: meeting.cancel_reason }) : t('meetings.cancelledPlain')}</Notice>
       )}
+      {state === 'scheduled' && meeting.company_id !== null && <MeetingPrep meeting={meeting} companyId={meeting.company_id} />}
       {state === 'toSummarize' && (
         <Section title={t('meetings.summary.title')}>
           <SummaryForm meeting={meeting} onSaved={() => undefined} />
@@ -112,9 +107,9 @@ interface MeetingPanelProps {
 export function MeetingPanel({ meetingId, onClose }: MeetingPanelProps) {
   const { t } = useI18n();
   const detail = useQuery({ ...meetingDetailQuery(meetingId ?? 0), enabled: meetingId !== null });
-  const title = detail.data?.company?.name ?? detail.data?.title ?? t('meetings.panel');
+  const company = detail.data?.company;
   return (
-    <SidePanel open={meetingId !== null} onClose={onClose} title={title}>
+    <SidePanel open={meetingId !== null} onClose={onClose} title={company?.name ?? t('meetings.panel')} titleTo={company ? `/companies/${company.id}` : undefined}>
       {meetingId !== null && (
         <Loaded query={detail} skeleton={<SkeletonRows rows={6} />}>
           {(meeting) => (meeting === null

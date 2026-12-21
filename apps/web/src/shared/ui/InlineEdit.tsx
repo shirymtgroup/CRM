@@ -1,10 +1,11 @@
 // A value that turns into a field on click or Enter. Saves on Enter or on leaving the field (Ctrl/⌘+Enter in a
 // text area), cancels on Escape. A refused save puts the old value back and reports the reason.
+// The type "title" is one line of text that may be long: the field wraps and grows, and Enter saves.
 
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { LoaderCircle } from 'lucide-react';
 
-export type InlineEditType = 'text' | 'number' | 'date' | 'email' | 'url' | 'select' | 'textarea';
+export type InlineEditType = 'text' | 'number' | 'date' | 'email' | 'url' | 'select' | 'textarea' | 'title';
 
 export interface InlineEditOption {
   value: string;
@@ -28,6 +29,10 @@ interface InlineEditProps {
   /** How the value is shown while not editing. Default: the text itself (the option's label for a select). */
   display?: (value: string) => ReactNode;
   onError?: (message: string) => void;
+  /** Starts as a field, for a value that has its own edit button. */
+  startEditing?: boolean;
+  /** The field closed: saved, refused or cancelled. */
+  onClose?: () => void;
   className?: string;
 }
 
@@ -36,11 +41,11 @@ const BOX = 'min-h-[30px] w-full min-w-0 rounded-control px-1.5 py-[5px] text-st
 const FIELD = `${BOX} border border-line-strong bg-surface font-medium text-fg`;
 
 export function InlineEdit({
-  value, onSave, label, type = 'text', options = [], required = false, placeholder, readOnly = false, display, onError, className = '',
+  value, onSave, label, type = 'text', options = [], required = false, placeholder, readOnly = false, display, onError, startEditing = false, onClose, className = '',
 }: InlineEditProps) {
   const id = useId();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState(startEditing);
+  const [draft, setDraft] = useState(startEditing ? (value ?? '') : '');
   const [saving, setSaving] = useState(false);
   const ltr = LTR_TYPES.includes(type);
 
@@ -51,7 +56,8 @@ export function InlineEdit({
     return <bdi dir={ltr ? 'ltr' : undefined}>{text}</bdi>;
   }
 
-  if (readOnly) return <span className={`${BOX} block font-medium text-fg [overflow-wrap:anywhere] ${className}`}>{shown()}</span>;
+  // `data-field`: a PropertyList leaves the padding of its value to the field.
+  if (readOnly) return <span data-field className={`${BOX} block font-medium text-fg [overflow-wrap:anywhere] ${className}`}>{shown()}</span>;
 
   function start() {
     setDraft(value ?? '');
@@ -61,7 +67,10 @@ export function InlineEdit({
   async function commit(text: string) {
     setEditing(false);
     const next = text.trim() === '' ? null : text.trim();
-    if (next === (value ?? null)) return;
+    if (next === (value ?? null)) {
+      onClose?.();
+      return;
+    }
     setSaving(true);
     try {
       await onSave(next);
@@ -69,6 +78,7 @@ export function InlineEdit({
       onError?.(error instanceof Error ? error.message : String(error));
     } finally {
       setSaving(false);
+      onClose?.();
     }
   }
 
@@ -77,6 +87,7 @@ export function InlineEdit({
       event.preventDefault();
       event.stopPropagation();
       setEditing(false);
+      onClose?.();
     }
     if (event.key === 'Enter' && (type !== 'textarea' || event.ctrlKey || event.metaKey)) {
       event.preventDefault();
@@ -86,6 +97,7 @@ export function InlineEdit({
 
   if (editing) {
     const common = {
+      'data-field': true,
       'aria-label': label,
       autoFocus: true,
       value: draft,
@@ -104,6 +116,12 @@ export function InlineEdit({
     if (type === 'textarea') {
       return <textarea {...common} dir="auto" rows={3} onChange={(event) => setDraft(event.target.value)} />;
     }
+    if (type === 'title') {
+      return (
+        <textarea {...common} dir="auto" rows={1} className={`${common.className} resize-none [field-sizing:content]`}
+          onChange={(event) => setDraft(event.target.value.replace(/\s*\n\s*/g, ' '))} />
+      );
+    }
     return <input {...common} type={type} dir={ltr ? 'ltr' : undefined} onChange={(event) => setDraft(event.target.value)} />;
   }
 
@@ -111,6 +129,7 @@ export function InlineEdit({
   return (
     <button
       type="button"
+      data-field
       aria-labelledby={`${id}-label ${id}-value`}
       aria-busy={saving ? 'true' : undefined}
       disabled={saving}

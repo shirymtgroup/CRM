@@ -74,11 +74,11 @@ function TaskRow({ task, today, showPerson, onDone, onEdit, onPostpone }: TaskRo
       <span className="min-w-0 flex-1">
         <button type="button" data-task-row onClick={onEdit} aria-label={t('tasks.edit', { task: task.description })}
           className={`block max-w-full text-start text-sm [overflow-wrap:anywhere] hover:underline ${task.done ? 'text-subtle line-through' : 'font-medium text-fg'}`}>
-          <span dir="auto" className="align-parent line-clamp-2">{task.description}</span>
+          <span dir="auto" className="line-clamp-2">{task.description}</span>
         </button>
         <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-subtle">
-          {task.company && <Link to={`/companies/${task.company.id}`} className="truncate hover:text-fg hover:underline"><bdi>{task.company.name}</bdi></Link>}
-          {task.lead && <><span aria-hidden="true" className="max-md:hidden">·</span><Link to={`/leads/${task.lead.id}`} className="max-w-80 truncate hover:text-fg hover:underline"><bdi>{task.lead.business_need}</bdi></Link></>}
+          {task.company && <Link to={`/companies/${task.company.id}`} dir="auto" className="truncate hover:text-fg hover:underline">{task.company.name}</Link>}
+          {task.lead && <><span aria-hidden="true" className="max-md:hidden">·</span><Link to={`/leads/${task.lead.id}`} dir="auto" className="max-w-80 truncate hover:text-fg hover:underline">{task.lead.business_need}</Link></>}
         </span>
       </span>
       {task.via_agent && <AgentMark className="max-md:hidden">{t('tasks.byAgent')}</AgentMark>}

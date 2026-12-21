@@ -2,19 +2,17 @@
 // (the date is edited here), and the last entries of the company's timeline.
 
 import { useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { ACTIVITY_CHANNELS, LEAD_FLOW_STEPS } from '@ymt/domain';
-import { companyTimelineQuery } from '@/features/activities/index.ts';
+import { RecentActivity } from '@/features/activities/components/RecentActivity.tsx';
 import { useProfile } from '@/features/auth/index.ts';
 import { CloseDialog } from '@/features/leads/components/CloseDialog.tsx';
 import { REPLY_STATUSES, ReplyDialog, StepDialog } from '@/features/leads/components/StepDialog.tsx';
-import { dealModelLabel, leadStageLabel, reopenLead } from '@/features/leads/index.ts';
+import { dealModelLabel, reopenLead } from '@/features/leads/index.ts';
 import { ScheduleMeetingDialog } from '@/features/meetings/components/MeetingDialog.tsx';
 import { WriteFirstApproach } from '@/features/outreach/components/LeadOutreach.tsx';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import {
-  Badge, Button, ButtonLink, ErrorBox, InlineEdit, Kbd, Loaded, NextStep, PropertyList, Section, SidePanel, SkeletonRows, Timeline, TimelineItem, useToast,
+  Button, ButtonLink, ErrorBox, InlineEdit, Kbd, NextStep, PropertyList, Section, SidePanel, useToast,
   type PropertyItem,
 } from '@/shared/ui/index.ts';
 import { needsYou, setNextStepDate } from '../api.ts';
@@ -26,33 +24,6 @@ interface FlowPeekProps {
   card: LeadFlowBoardCard | null;
   today: string;
   onClose: () => void;
-}
-
-const TIMELINE_ENTRIES = 3;
-
-function RecentActivity({ companyId }: { companyId: number }) {
-  const { t } = useI18n();
-  const text = useFlowText();
-  const timeline = useQuery(companyTimelineQuery(companyId));
-  return (
-    <Loaded query={timeline} skeleton={<SkeletonRows rows={3} />}>
-      {(entries) => (entries.length === 0
-        ? <p className="text-sm text-subtle">{t('flow.peek.noActivity')}</p>
-        : (
-          <Timeline label={t('flow.peek.activity')}>
-            {entries.slice(0, TIMELINE_ENTRIES).map((entry) => (
-              <TimelineItem
-                key={entry.id}
-                kind={entry.via_agent ? 'agent' : (ACTIVITY_CHANNELS.find((channel) => channel === entry.channel) ?? 'note')}
-                title={<span dir="auto">{entry.summary}</span>}
-                actor={entry.user?.display_name ?? undefined}
-                time={text.day(entry.occurred_at)}
-              />
-            ))}
-          </Timeline>
-        ))}
-    </Loaded>
-  );
 }
 
 function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
@@ -76,10 +47,9 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
   const writing = card.flow.next.kind === 'draft_message';
   const approachLead = { id: card.id, status: card.status, company_name: card.company_name };
   const day = nextDayOf(card);
-  const stepNumber = LEAD_FLOW_STEPS.indexOf(card.flow.step) + 1;
 
+  // What the next step above does not say already.
   const properties: PropertyItem[] = [
-    { key: 'step', label: t('flow.prop.step'), value: <Badge tone={closed ? (isWon(card) ? 'success' : 'danger') : mine ? 'signal' : 'info'} dot>{text.stepLabel(card.flow.step)}</Badge> },
     ...(closed ? [] : [{
       key: 'due',
       label: t('flow.prop.due'),
@@ -98,15 +68,10 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
     }]),
     ...(card.next_task === null ? [] : [{ key: 'task', label: t('flow.prop.task'), value: card.next_task.description }]),
     { key: 'market', label: t('flow.prop.market'), value: card.target_country },
-    { key: 'contact', label: t('flow.prop.contact'), value: card.contact === null ? null : [card.contact.full_name, card.contact.job_title].filter(Boolean).join(' · ') },
-    { key: 'stage', label: t('flow.prop.stage'), value: card.stage === null ? null : leadStageLabel(t, card.stage) },
-    {
-      key: 'deal',
-      label: t('flow.prop.deal'),
-      value: card.deal_model === null ? null : <bdi>{format.usd(card.expected_value_usd)} · {dealModelLabel(t, card.deal_model)}</bdi>,
-    },
+    ...(card.deal_model === null ? [] : [{
+      key: 'deal', label: t('flow.prop.deal'), value: <bdi>{format.usd(card.expected_value_usd)} · {dealModelLabel(t, card.deal_model)}</bdi>,
+    }]),
     { key: 'owner', label: t('flow.prop.owner'), value: card.owner_name ?? t('flow.owner.none') },
-    { key: 'last', label: t('flow.prop.last'), value: text.lastActivity(card) },
   ];
 
   let action: ReactNode;
@@ -119,7 +84,7 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
       <NextStep
         tone={closed ? (isWon(card) ? 'won' : 'wait') : mine ? 'you' : 'wait'}
         icon={ACTION_ICONS[card.flow.next.kind]}
-        eyebrow={t('flow.peek.eyebrow', { step: stepNumber, total: LEAD_FLOW_STEPS.length })}
+        eyebrow={text.stepLabel(card.flow.step)}
         title={text.actionLabel(card)}
         action={action}
         secondary={card.flow.next.kind === 'meeting_upcoming' && typeof card.flow.next.meeting_id === 'number'
@@ -130,9 +95,7 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
         {card.contact === null ? undefined : <bdi>{[card.contact.full_name, card.contact.job_title].filter(Boolean).join(', ')}</bdi>}
       </NextStep>
       <ErrorBox message={setDate.error ?? reopen.error} />
-      <Section title={t('flow.peek.properties')}>
-        <PropertyList items={properties} />
-      </Section>
+      <PropertyList items={properties} />
       <Section title={t('flow.peek.activity')}>
         <RecentActivity companyId={card.company_id} />
       </Section>

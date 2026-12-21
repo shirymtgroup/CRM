@@ -152,7 +152,7 @@ export function ReportsPage() {
   return (
     <PageBody layout="flush">
       <PageHeader title={t('nav.reports')} />
-      <Tabs tabs={tabs} active={tab} label={t('nav.reports')} onChange={(key) => setParams(key === 'research' ? {} : { tab: key }, { replace: true })}>
+      <Tabs inset tabs={tabs} active={tab} label={t('nav.reports')} onChange={(key) => setParams(key === 'research' ? {} : { tab: key }, { replace: true })}>
         {tab === 'research' ? <Research /> : <OutreachReport />}
       </Tabs>
     </PageBody>
