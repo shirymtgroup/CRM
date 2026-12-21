@@ -71,9 +71,8 @@ For each company a signal names, in this order, cheapest first:
    template (a defence prime, a multinational, a company far beyond its size limits).
 2. **Check**: `check_company` with the name, website and registry number when known. Follow its `advice`:
    excluded, on SHEPHA's list, or the same initiative already in play → `record_skipped_company` and move on. A
-   recent check or skip under **another** template is no block when this template's accept rule fits for a
-   different reason: go on and mention it in `verdict_reason`. Under the same template it is a block unless the
-   evidence is newer.
+   recent check or skip under **another** template: do not submit; list it under Unfinished with that template's
+   code, so a person decides, and move on. Under the same template it is a block unless the evidence is newer.
 3. **Screen** in a search or two:
    - **Israeli**: HQ in Israel, or an Israeli unit that decides for itself. HQ abroad with founders or R&D in Israel:
      `israel_connection` `israeli_unit`, grade at most B, and "whether the Israeli unit decides" in `unknowns`. A
@@ -110,7 +109,8 @@ For each company a signal names, in this order, cheapest first:
      unfinished.
 5. **Contacts**: up to 3 decision makers, the roles the template names (else owner, CEO, the VP or head for the
    need; in a small company, the CEO). The quote must contain the person's name and title (`said Jane Doe, CEO`);
-   their words alone do not show it. A LinkedIn link only as a personal `/in/` profile you opened; when the budget
+   their words alone do not show it. LinkedIn is read only in a browser where the person is signed in, and only read: no likes, messages or
+   connection requests. Without such a browser, leave LinkedIn out. A LinkedIn link only as a personal `/in/` profile you opened; when the budget
    is short, leave it out and put `LinkedIn profile` in `unknowns`. One well-sourced contact beats three guessed
    ones.
 6. **Grade** with the template's ladder, then map it to the verdict: A → `match`, B → `weak`, Defer → `defer`. A
