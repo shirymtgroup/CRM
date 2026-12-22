@@ -43,7 +43,7 @@ export function NextStep({ tone = 'you', icon: Icon, eyebrow, title, children, a
         {children && <p className="text-sm text-muted">{children}</p>}
       </div>
       {(action || secondary) && (
-        <div className="flex w-full shrink-0 gap-2 *:flex-1 md:ms-auto md:w-auto md:*:flex-none">
+        <div className="flex w-full shrink-0 flex-wrap gap-2 *:flex-1 md:ms-auto md:w-auto md:flex-nowrap md:*:flex-none">
           {secondary}
           {action}
         </div>

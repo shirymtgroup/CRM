@@ -54,7 +54,7 @@ export function FollowupDetail({ row, position, total, busy, onWrite, onLogged }
       <div className="flex items-start gap-3">
         <Avatar name={row.contact_name ?? '?'} size={40} />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-semibold text-fg"><bdi>{row.contact_name ?? t('outreach.noContact')}</bdi></h2>
+          <h2 dir="auto" className="truncate text-lg font-semibold text-fg">{row.contact_name ?? t('outreach.noContact')}</h2>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
             {row.company_id !== null && <Link to={`/companies/${row.company_id}`} className="font-medium text-link hover:underline"><bdi>{row.company_name}</bdi></Link>}
             {row.lead_id !== null && <Link to={`/leads/${row.lead_id}`} className="text-link hover:underline">{t('outreach.followup.openLead')}</Link>}

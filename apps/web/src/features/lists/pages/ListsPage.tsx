@@ -38,7 +38,7 @@ function WatchLists() {
   const columns: DataColumn<WatchListRow>[] = [
     { key: 'name', label: t('lists.column.list'), render: (row) => (
       <span className="min-w-0">
-        <span className="block truncate font-semibold text-fg"><bdi>{row.name}</bdi></span>
+        <span dir="auto" className="block truncate font-semibold text-fg">{row.name}</span>
         {(row.source_note || row.source_url) && <span dir="auto" className="block truncate text-xs text-subtle">{row.source_note ?? row.source_url}</span>}
       </span>
     ) },
@@ -90,7 +90,7 @@ function ExcludedCompanies() {
     ) },
     { key: 'reason', label: t('lists.column.reason'), priority: 3, render: (row) => <span dir="auto" className="line-clamp-2 text-muted">{row.reason}</span> },
     { key: 'added', label: t('lists.column.added'), width: '150px', priority: 3, render: (row) => <span className="text-muted">{format.date(row.created_at)}</span> },
-    { key: 'remove', label: <span className="sr-only">{t('lists.excluded.remove')}</span>, width: '52px', render: (row) => (
+    { key: 'remove', label: <span className="sr-only">{t('lists.excluded.remove')}</span>, width: '68px', render: (row) => (
       <IconButton icon={Trash2} size="sm" label={t('lists.excluded.removeName', { name: row.name ?? '' })} disabled={remove.busy} onClick={(event) => { event.stopPropagation(); void onRemove(row); }} />
     ) },
   ];
@@ -170,7 +170,7 @@ export function ListsPage() {
   return (
     <PageBody layout="flush">
       <PageHeader title={t('nav.lists')} actions={action} />
-      <Tabs tabs={tabs} active={tab} label={t('nav.lists')} onChange={(key) => setParams(key === 'watch' ? {} : { tab: key }, { replace: true })}>
+      <Tabs inset tabs={tabs} active={tab} label={t('nav.lists')} onChange={(key) => setParams(key === 'watch' ? {} : { tab: key }, { replace: true })}>
         {tab === 'watch' && <WatchLists />}
         {tab === 'excluded' && <ExcludedCompanies />}
         {tab === 'shepha' && <ShephaList />}

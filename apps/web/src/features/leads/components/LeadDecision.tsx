@@ -7,11 +7,12 @@ import { Check, CircleSlash, Clock, Search, UserPlus } from 'lucide-react';
 import { REJECT_REASONS } from '@ymt/domain';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFormat, useI18n, type Format, type StringKey, type Translate } from '@/shared/i18n/index.ts';
+import { todayUtc } from '@/shared/lib/days.ts';
 import { Button, Dialog, ErrorBox, FieldLabel, Select, TextInput, Textarea, useToast } from '@/shared/ui/index.ts';
 import { assignLead, type LeadDecision } from '../api.ts';
 import {
-  DECISION_NOTE_MAX, checkDecision, emptyDraft, isRejectReason, needsNote, todayUtc,
-  type AskedDecision, type DecisionDraft, type DecisionKind, type DecisionProblem,
+  DECISION_NOTE_MAX, checkDecision, emptyDraft, isRejectReason, needsNote, type AskedDecision, type DecisionDraft, type DecisionKind,
+  type DecisionProblem,
 } from '../decision.ts';
 import { rejectReasonLabel } from '../labels.ts';
 

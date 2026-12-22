@@ -339,6 +339,43 @@ describe('hooks', () => {
       expect(handlers.goFlow).toHaveBeenCalledOnce();
     });
 
+    it('the second key of a sequence is not also a key of its own, whoever bound it', async () => {
+      const goSearch = vi.fn();
+      const send = vi.fn();
+      renderHook(() => useHotkeys({ 'g s': goSearch }, { fallback: true }));
+      renderHook(() => useHotkeys({ s: send }));
+      await userEvent.keyboard('gs');
+      expect(goSearch).toHaveBeenCalledOnce();
+      expect(send).not.toHaveBeenCalled();
+      await userEvent.keyboard('s');
+      expect(send).toHaveBeenCalledOnce();
+    });
+
+    it("a screen's key wins over the same key of the frame, until the screen is gone", async () => {
+      const foldSidebar = vi.fn();
+      const stageBack = vi.fn();
+      renderHook(() => useHotkeys({ '[': foldSidebar }, { fallback: true }));
+      const page = renderHook(() => useHotkeys({ '[': stageBack }));
+      await userEvent.keyboard('[[');
+      expect([stageBack.mock.calls.length, foldSidebar.mock.calls.length]).toEqual([1, 0]);
+      page.unmount();
+      await userEvent.keyboard('[[');
+      expect([stageBack.mock.calls.length, foldSidebar.mock.calls.length]).toEqual([1, 1]);
+    });
+
+    it('forgets a first key that nothing followed for a while', async () => {
+      const handlers = setup();
+      vi.useFakeTimers({ toFake: ['Date'] });
+      try {
+        await userEvent.keyboard('g');
+        vi.setSystemTime(Date.now() + 5000);
+        await userEvent.keyboard('t');
+      } finally {
+        vi.useRealTimers();
+      }
+      expect(handlers.goToday).not.toHaveBeenCalled();
+    });
+
     it('ignores keys typed into a field and keys with a modifier', async () => {
       const handlers = setup();
       await userEvent.type(screen.getByLabelText('Search'), '/gt');

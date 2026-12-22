@@ -76,7 +76,3 @@ export function scoreLevelLabel(t: Translate, part: (typeof SCORE_PARTS)[number]
   }
 }
 
-/** Whole days from a moment until now, never negative. */
-export function daysSince(iso: string, now: number = Date.now()): number {
-  return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 86_400_000));
-}

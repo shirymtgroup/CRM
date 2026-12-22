@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as domain from '../src/index.ts';
-import { employeeBand, normalizeDomain, normalizeName, normalizeRegistry, normalizeUrl, revenueBand } from '../src/index.ts';
+import { employeeBand, normalizeDomain, normalizeName, normalizeRegistry, normalizeUrl, revenueBand, webAddress } from '../src/index.ts';
 
 describe('normalisation', () => {
   it('reduces a website to its registrable domain', () => {
@@ -10,6 +10,14 @@ describe('normalisation', () => {
     expect(normalizeDomain('www.acme.com')).toBe('acme.com');
     expect(normalizeDomain('sub.acme.io')).toBe('acme.io');
     expect([normalizeDomain(''), normalizeDomain(null), normalizeDomain('localhost'), normalizeDomain('http://[bad')]).toEqual([null, null, null, null]);
+  });
+  it('completes a web address, and refuses anything that is not one', () => {
+    expect(webAddress(' example.com/about ')).toBe('https://example.com/about');
+    expect(webAddress('http://www.example.co.il')).toBe('http://www.example.co.il');
+    expect(webAddress('HTTPS://Example.com')).toBe('HTTPS://Example.com');
+    for (const refused of [null, '', 'example', 'javascript:alert(1)', 'javascript://x.com/%0aalert(1)', 'mailto:a@example.com', 'ftp://example.com', 'two words.com', 'https://a:b@example.com']) {
+      expect(webAddress(refused), String(refused)).toBeNull();
+    }
   });
   it('strips legal suffixes, punctuation and the Hebrew company suffix from names', () => {
     expect(normalizeName('Acme Foods Ltd.')).toBe('acme foods');

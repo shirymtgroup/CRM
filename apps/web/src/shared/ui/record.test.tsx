@@ -210,6 +210,20 @@ describe('InlineEdit', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it('a title is one line, but one stored with several keeps them', async () => {
+    const onSave = vi.fn(() => Promise.resolve());
+    const { rerender } = renderWithProviders(<InlineEdit type="title" value="Negev" label="Name" placeholder="Add" onSave={onSave} />);
+    await userEvent.click(screen.getByRole('button', { name: /^Name/ }));
+    await userEvent.click(screen.getByRole('textbox'));
+    await userEvent.paste('\nWater');
+    await userEvent.keyboard('{Enter}');
+    expect(onSave).toHaveBeenLastCalledWith('Negev Water');
+    rerender(<InlineEdit key="long" type="title" value={'A distributor\nin India'} label="Name" placeholder="Add" onSave={onSave} />);
+    await userEvent.click(screen.getByRole('button', { name: /^Name/ }));
+    await userEvent.type(screen.getByRole('textbox'), '!{Enter}');
+    expect(onSave).toHaveBeenLastCalledWith('A distributor\nin India!');
+  });
+
   it('shows a spinner while saving, and after a refused save the old value with the reason', async () => {
     let refuse: (error: unknown) => void = () => undefined;
     const onSave = vi.fn(() => new Promise((_resolve, reject) => { refuse = reject; }));

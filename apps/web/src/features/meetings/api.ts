@@ -4,6 +4,8 @@
 
 import { queryOptions } from '@tanstack/react-query';
 import type { LeadStage } from '@ymt/domain';
+import { TASK_DESCRIPTION_MAX } from '@/features/tasks/index.ts';
+import { addDays } from '@/shared/lib/days.ts';
 import { supabase } from '@/shared/supabase/client.ts';
 import { unwrap, unwrapCount } from '@/shared/supabase/index.ts';
 import type { Tables } from '@/shared/supabase/index.ts';
@@ -13,7 +15,6 @@ export const TITLE_MAX = 200;
 export const LOCATION_MAX = 200;
 export const SUMMARY_MAX = 10_000;
 export const DECISIONS_MAX = 5_000;
-export const TASK_DESCRIPTION_MAX = 500;
 export const CANCEL_REASON_MAX = 1_000;
 export const DURATION_MIN = 5;
 export const DURATION_MAX = 720;
@@ -57,29 +58,9 @@ export function meetingState(meeting: Pick<Meeting, 'status' | 'scheduled_at'>, 
   return needsSummary(meeting, now) ? 'toSummarize' : 'scheduled';
 }
 
-/** The local calendar day (YYYY-MM-DD) of a date-time: meetings are grouped by the day the person sees. */
-export function localDay(value: string | Date): string {
-  const date = new Date(value);
-  const pad = (number: number) => String(number).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
 /** When the meeting ends. */
 export function endOf(meeting: Pick<Meeting, 'scheduled_at' | 'duration_minutes'>): Date {
   return new Date(Date.parse(meeting.scheduled_at) + meeting.duration_minutes * 60_000);
-}
-
-/**
- * The next meeting of a list that is still to come, and the oldest one waiting for its summary (the lead page's next
- * step and Today read these).
- */
-export function meetingsAhead<Item extends Pick<Meeting, 'status' | 'scheduled_at'>>(meetings: readonly Item[], now: Date = new Date()) {
-  const scheduled = meetings.filter((meeting) => meeting.status === 'scheduled')
-    .sort((a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at));
-  return {
-    next: scheduled.find((meeting) => !needsSummary(meeting, now)) ?? null,
-    toSummarize: scheduled.find((meeting) => needsSummary(meeting, now)) ?? null,
-  };
 }
 
 // ---------------------------------------------------------------- reading
@@ -120,6 +101,21 @@ export function meetingsQuery(args: MeetingListArgs) {
   return queryOptions({
     queryKey: ['meetings', 'list', { view: args.view, mine: args.mine, userId: args.mine ? args.userId : null }],
     queryFn: () => fetchMeetings(args),
+  });
+}
+
+/** The meetings of a week, from local midnight of its first day: planned and held ones, those running into it included. */
+export function weekMeetingsQuery({ start, mine, userId }: { start: string; mine: boolean; userId: string }) {
+  return queryOptions({
+    queryKey: ['meetings', 'week', { start, mine, userId: mine ? userId : null }],
+    queryFn: async (): Promise<MeetingItem[]> => {
+      const from = new Date(new Date(`${start}T00:00:00`).getTime() - DURATION_MAX * 60_000);
+      const until = new Date(`${addDays(start, 7)}T00:00:00`);
+      let query = supabase.from('meetings').select(ITEM_COLUMNS).in('status', ['scheduled', 'done'])
+        .gte('scheduled_at', from.toISOString()).lt('scheduled_at', until.toISOString());
+      if (mine) query = query.or(mineFilter(userId));
+      return asItems(unwrap(await query.order('scheduled_at').order('id').limit(MEETING_LIST_LIMIT)));
+    },
   });
 }
 
@@ -169,16 +165,6 @@ export function companyMeetingsQuery(companyId: number) {
     queryFn: async (): Promise<MeetingItem[]> => asItems(unwrap(await supabase.from('meetings').select(ITEM_COLUMNS).eq('company_id', companyId)
       .order('scheduled_at', { ascending: false }).order('id', { ascending: false }).limit(MEETING_LIST_LIMIT))),
   });
-}
-
-/** A company a meeting can be scheduled with, for the schedule dialog opened from the Meetings screen. */
-export type CompanyChoice = Pick<Tables<'companies'>, 'id' | 'name'>;
-
-/** Companies whose name contains the text, at most 20, by name. */
-export async function searchCompanies(text: string): Promise<CompanyChoice[]> {
-  const term = text.trim().replace(/[%_,()]/g, ' ');
-  if (term === '') return [];
-  return unwrap(await supabase.from('companies').select('id, name').ilike('name', `%${term}%`).order('name').limit(20));
 }
 
 /** The open leads of a company, to link a new meeting to one. */

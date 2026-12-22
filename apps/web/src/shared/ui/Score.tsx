@@ -54,6 +54,8 @@ export interface ScorePart {
   label: string;
   points: number;
   max: number;
+  /** Why the part got these points. */
+  reason?: string;
 }
 
 interface ScorePartsProps {
@@ -63,7 +65,7 @@ interface ScorePartsProps {
 
 export function ScoreParts({ parts, className = '' }: ScorePartsProps) {
   return (
-    <ul className={`flex flex-col gap-2 ${className}`}>
+    <ul className={`flex flex-col gap-3 ${className}`}>
       {parts.map((part) => {
         const ratio = part.max <= 0 ? 0 : Math.min(1, Math.max(0, part.points / part.max));
         return (
@@ -73,6 +75,7 @@ export function ScoreParts({ parts, className = '' }: ScorePartsProps) {
             <div role="progressbar" aria-label={part.label} aria-valuemin={0} aria-valuemax={part.max} aria-valuenow={part.points} className="col-span-2 h-1.5 overflow-hidden rounded-full bg-chart-track">
               <div className="bar-fill h-full w-full rounded-full bg-chart" style={{ transform: `scaleX(${ratio})` }} />
             </div>
+            {part.reason && <span className="col-span-2 text-subtle">{part.reason}</span>}
           </li>
         );
       })}

@@ -56,15 +56,16 @@ A signed-out visitor sees the sign-in page at every address. Signed in:
 | Path | Screen |
 |---|---|
 | `/` | redirects to `/today` |
-| `/today` | Today: what needs the person today, tiles, their tasks and their lead flow |
-| `/review` | Review: leads to decide on (`?view=` the queue or the decided ones) |
+| `/today` | Today: what needs the person, overdue first, each with its next step |
+| `/review` | Review: leads to decide on (`?view=verify`, `deferred`, `rejected`) |
 | `/flow` | Lead flow: table or board (`?view=board`), filters in the address, quick view, step, close and reopen |
 | `/outreach` | Outreach: `?view=approve`, `send`, `followups`, `sent`, `rejected`; `?draft=<id>` opens a draft |
-| `/meetings` | Meetings (`?view=summarize` or `?view=past`, `?who=all`, `?q=`, `?meeting=<id>` opens the panel) |
+| `/meetings` | Meetings (`?view=summarize`, `week` or `past`, `?week=<day>`, `?who=all`, `?q=`, `?meeting=<id>` opens the panel) |
+| `/tasks` | Tasks: `?view=all`, `client` (what clients owe us) or `done`; `?who=<person>`, `?q=` |
 | `/companies` | Companies: list with search, filters, sorting, CSV export and the new-company dialog |
 | `/search`, `/search/new` | Search templates and a new one |
 | `/lists` | Lists: `?tab=watch`, `excluded`, `shepha`, `contact` (do not contact) |
-| `/reports` | Reports: `?tab=research` and `?tab=outreach` |
+| `/reports` | Reports: the pipeline, `?tab=research` and `?tab=outreach` |
 | `/settings/:section` | Settings: `general` (language, theme), `outreach`, `people` (the allow-list, read-only), `agent`, `audit` (the audit log with filters); `/settings` opens General |
 | `/oauth/consent` | An agent's sign-in: approve or deny (outside the frame) |
 | anything else | "This page does not exist", inside the frame, with the way to Today |
@@ -123,6 +124,11 @@ A screen that shows another table live needs that table added by a later migrati
 `evidence_facts`, `search_template_versions`, `offerings`, `settings`.
 Row-level security applies to live updates as well: a signed-out or unlisted client receives nothing.
 
+### Lists longer than 1,000 rows
+
+The database answers with at most 1,000 rows. A list that may be longer is read with `readAll()`
+(`shared/supabase/readAll.ts`); every other list carries an explicit `.limit()` and says on screen when it was reached.
+
 ## Security headers
 
 `public/_headers` is read by Cloudflare's static hosting. Besides the usual headers it sets a
@@ -150,8 +156,10 @@ npm run e2e -w apps/web            # the same without building again
 npm run e2e -w apps/web -- review  # one spec file
 ```
 
+Playwright uses its own Chromium. Set `E2E_CHROMIUM` to the path of another one where it cannot be downloaded.
+
 - **Flows** (`e2e/specs/*.spec.ts`): sign-in, Review, Lead flow, company page, search templates, lists, outreach,
-  meetings, reports, settings, the consent page, Hebrew, the keyboard, addresses and the CSP.
+  meetings, tasks, reports, settings, the consent page, Hebrew, the keyboard, addresses and the CSP.
 - **Accessibility** (`a11y.spec.ts`): axe-core with the WCAG 2.1 A and AA rules on every main screen, in light and
   dark, English and Hebrew, plus the sign-in page, the consent page, a dialog and the command palette.
 - **Visual reference images** (`visual.spec.ts`, project `visual`): the main screens in light and dark, English and
@@ -173,6 +181,17 @@ Hebrew (default, right to left) and English. `strings/en.ts` defines the keys; `
 so a missing or an extra key does not compile, and a test checks that the placeholders match. `t()` throws on a
 missing placeholder value. The choice is stored in `localStorage['ymt.language']`.
 
+## Web addresses
+
+An address a person types (a company's website, a LinkedIn profile) is saved and opened through `webAddress()` of
+`@ymt/domain`: `example.com` becomes `https://example.com`, and anything that is not an http(s) address is refused. Without
+it a bare host opens as a page of the CRM.
+
+## On a phone
+
+`public/manifest.webmanifest` makes the app installable (home-screen icon, own window, shortcuts to Today, Review and
+Tasks). There is no service worker: the app needs a connection. The `theme-color` of `index.html` follows the theme.
+
 ## Design system
 
 `shared/ui` implements `design/DESIGN.md`: tokens in `tokens.css`, the Tailwind scale in `src/index.css`
@@ -185,7 +204,7 @@ Beyond the basics (Button, Badge, Card, Dialog, Tabs, Toast, EntityForm …) the
 page (`PageHeader`, `PageBody`, `RecordLayout`, `Section`), lists and queues (`DataTable`, `FilterBar`,
 `SearchField`, `FilterChip`, `Menu`, `SegmentedControl`, `SplitView`, `QueueList`, `QueueItem`, `DecisionBar`,
 `SidePanel`, `Board`) and records (`StepTracker`, `NextStep`, `Timeline`, `Composer`, `InlineEdit`, `PropertyList`,
-`Avatar`, `ScoreRing`, `TierBadge`, `EvidenceList`, `Quote`, `AgentMark`, `CheckList`, form fields).
+`BarList`, `ColumnChart`, `StatTile`, `Avatar`, `ScoreRing`, `TierBadge`, `EvidenceList`, `Quote`, `AgentMark`, `CheckList`, form fields).
 
 Status colours live in `STATUS_TONES` (`Badge.tsx`), keyed by the new vocabulary: `draft`, `meeting`, `lead`,
 `contact`, `searchSession`, `verdict`, `tier`, `searchTemplate`, `evidenceCheck`. Each map is checked by the compiler against the
@@ -193,10 +212,5 @@ value lists in `@ymt/domain`.
 
 ## Known gaps and notes for the next steps
 
-- **Navigation badges** count Review, Outreach and Meetings; the Lead flow badge is not supplied yet.
-- **Command palette** jumps to screens and switches theme and language. Searching companies, contacts and leads
-  comes with those screens.
-- **Not ported yet** (they arrive with the screens that use them): `FilePicker`, `GeneratedText`, the install
-  button and the PWA plugin.
 - **Stories run in jsdom**, not in a real browser, and without the accessibility check. The plan's Storybook
   Vitest addon (browser mode, axe) is a later step.

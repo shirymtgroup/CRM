@@ -5,12 +5,11 @@
 
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Info } from 'lucide-react';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
-import { AgentMark, Avatar, Badge, Button, CheckList, Notice, Section, StatusBadge, statusTone } from '@/shared/ui/index.ts';
+import { AgentMark, Avatar, Badge, Button, CheckList, Notice, Section } from '@/shared/ui/index.ts';
 import type { QueueDraft } from '../api.ts';
 import { blockerText, draftChecks, uncheckedBlockers } from '../blockers.ts';
-import { channelLabel, draftStatusLabel, kindLabel, kindTone, languageLabel } from '../labels.ts';
+import { channelLabel, kindLabel, kindTone, languageLabel } from '../labels.ts';
 
 const MARK = 'פרסומת';
 
@@ -81,7 +80,7 @@ export function DraftDetail({ draft, position, total, optOut, names }: DraftDeta
       <div className="flex items-start gap-3">
         <Avatar name={draft.contact_name ?? '?'} size={40} />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-semibold text-fg"><bdi>{draft.contact_name ?? t('outreach.noContact')}</bdi></h2>
+          <h2 dir="auto" className="truncate text-lg font-semibold text-fg">{draft.contact_name ?? t('outreach.noContact')}</h2>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
             {draft.contact_job_title && <bdi>{draft.contact_job_title}</bdi>}
             {draft.company_id !== null && (
@@ -95,14 +94,13 @@ export function DraftDetail({ draft, position, total, optOut, names }: DraftDeta
           </p>
           <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-subtle">
             <Badge tone={kindTone(draft.kind)}>{kindLabel(t, draft.kind)}</Badge>
-            <StatusBadge tone={statusTone('draft', draft.status)}>{draftStatusLabel(t, draft.status)}</StatusBadge>
             {draft.via_agent
               ? <AgentMark>{t('outreach.byAgent', { name: writer })}</AgentMark>
               : <span>{t('outreach.byPerson', { name: writer })}</span>}
             <span>{format.dateTime(draft.created_at)}</span>
           </p>
         </div>
-        <span className="tabular shrink-0 text-xs text-subtle">{position} / {total}</span>
+        {total > 1 && <span className="tabular shrink-0 text-xs text-subtle">{position} / {total}</span>}
       </div>
 
       <div className="grid gap-5 wide:grid-cols-[minmax(0,1fr)_250px]">
@@ -141,7 +139,7 @@ export function DraftDetail({ draft, position, total, optOut, names }: DraftDeta
               <span className="font-medium text-fg">{t('outreach.reviewNote')}</span> <bdi>{draft.review_note}</bdi>
             </Notice>
           )}
-          {waiting && <Notice className="mt-3" icon={Info}>{t('outreach.nothingSent')}</Notice>}
+          {waiting && <p className="mt-3 text-xs text-subtle">{t('outreach.nothingSent')}</p>}
         </div>
 
         <aside className="flex min-w-0 flex-col gap-4">
@@ -164,12 +162,6 @@ export function DraftDetail({ draft, position, total, optOut, names }: DraftDeta
           )}
           {draft.status === 'approved' && draft.reviewed_at && (
             <p className="text-xs text-subtle">{t('outreach.approvedBy', { name: nameOf(draft.reviewed_by), when: format.dateTime(draft.reviewed_at) })}</p>
-          )}
-          {draft.status === 'sent' && draft.sent_at && (
-            <p className="text-sm text-muted">{t('outreach.sentBy', { name: nameOf(draft.sent_by), when: format.dateTime(draft.sent_at) })}</p>
-          )}
-          {draft.status === 'rejected' && draft.reviewed_at && (
-            <p className="text-sm text-muted">{t('outreach.rejectedBy', { name: nameOf(draft.reviewed_by), when: format.dateTime(draft.reviewed_at) })}</p>
           )}
         </aside>
       </div>

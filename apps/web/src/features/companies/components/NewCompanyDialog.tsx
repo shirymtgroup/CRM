@@ -5,14 +5,13 @@ import { useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { TriangleAlert } from 'lucide-react';
-import { normalizeDomain } from '@ymt/domain';
+import { normalizeDomain, webAddress } from '@ymt/domain';
 import { useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { Button, Dialog, ErrorBox, FieldLabel, Notice, TextInput, useToast } from '@/shared/ui/index.ts';
 import { companyDuplicatesQuery, createCompany } from '../api.ts';
 import { parseRange } from '../labels.ts';
-
-export const COMPANY_LIMITS = { name: 200, industry: 120, country: 80, notes: 5000 } as const;
+import { COMPANY_LIMITS } from '../types.ts';
 
 type Name = 'name' | 'industry' | 'country' | 'website' | 'employees' | 'revenue' | 'registry_number';
 const EMPTY: Record<Name, string> = { name: '', industry: '', country: 'Israel', website: '', employees: '', revenue: '', registry_number: '' };
@@ -23,15 +22,22 @@ const LABELS: Record<Name, StringKey> = {
 const REQUIRED: readonly Name[] = ['name', 'industry', 'country'];
 const MORE: readonly Name[] = ['employees', 'revenue', 'registry_number'];
 
-export function NewCompanyDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+interface NewCompanyDialogProps {
+  open: boolean;
+  onClose: () => void;
+  /** The name to start with, e.g. what was searched for and not found. */
+  name?: string;
+}
+
+export function NewCompanyDialog({ open, onClose, name: startName = '' }: NewCompanyDialogProps) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const toast = useToast();
   const formId = useId();
-  const [values, setValues] = useState(EMPTY);
+  const [values, setValues] = useState({ ...EMPTY, name: startName });
   const [errors, setErrors] = useState<Partial<Record<Name, string>>>({});
   // What the duplicate check last looked for: it runs when the person leaves the name or the website field.
-  const [looked, setLooked] = useState({ name: '', website: '' });
+  const [looked, setLooked] = useState({ name: startName, website: '' });
   const duplicates = useQuery({ ...companyDuplicatesQuery(looked), enabled: open && (looked.name.trim().length >= 2 || normalizeDomain(looked.website) !== null) });
   const create = useAction(createCompany, { invalidates: [['companies']] });
 
@@ -49,7 +55,7 @@ export function NewCompanyDialog({ open, onClose }: { open: boolean; onClose: ()
     for (const name of ['name', 'industry', 'country'] as const) {
       if (values[name].trim().length > COMPANY_LIMITS[name]) found[name] = t('companies.tooLong', { field: t(LABELS[name]), max: COMPANY_LIMITS[name] });
     }
-    if (values.website.trim() !== '' && normalizeDomain(values.website) === null) found.website = t('companies.websiteInvalid');
+    if (values.website.trim() !== '' && webAddress(values.website) === null) found.website = t('companies.websiteInvalid');
     for (const name of ['employees', 'revenue'] as const) {
       if (parseRange(values[name]) === undefined) found[name] = t('companies.rangeInvalid');
     }
@@ -71,7 +77,7 @@ export function NewCompanyDialog({ open, onClose }: { open: boolean; onClose: ()
       name: values.name.trim(),
       industry: values.industry.trim(),
       country: values.country.trim(),
-      website: values.website.trim() === '' ? null : values.website.trim(),
+      website: webAddress(values.website),
       employees_min: employees?.min ?? null,
       employees_max: employees?.max ?? null,
       revenue_usd_min: revenue?.min ?? null,

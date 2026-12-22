@@ -6,8 +6,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Inbox, List, SearchX, SquareKanban } from 'lucide-react';
 import { useProfile } from '@/features/auth/index.ts';
-import { todayUtc } from '@/features/tasks/index.ts';
 import { localeOf, useI18n } from '@/shared/i18n/index.ts';
+import { todayUtc } from '@/shared/lib/days.ts';
 import {
   Button, ButtonLink, EmptyState, ErrorBox, FilterBar, FilterChip, Notice, PageBody, PageHeader, SearchField, SegmentedControl, SkeletonRows,
   useHotkeys, useMediaQuery,
@@ -75,9 +75,6 @@ export function FlowPage() {
     o: () => { if (peekCard) void navigate(`/leads/${peekCard.id}`); },
     b: () => change({ view: 'board', peek: null }),
     l: () => change({ view: null }),
-    // "G O" and "G L" go to other screens (the shell's shortcuts): the second key is then not ours.
-    'g o': () => undefined,
-    'g l': () => undefined,
   });
 
   const needsMeCount = cards.filter((card) => needsPerson(card, profile.id)).length;
@@ -97,7 +94,7 @@ export function FlowPage() {
 
   return (
     <PageBody layout="flush">
-      <PageHeader title={t('nav.flow')} subtitle={board.data ? t('flow.total', { count: cards.length }) : undefined} />
+      <PageHeader title={t('nav.flow')} />
       <FilterBar
         end={(
           <SegmentedControl

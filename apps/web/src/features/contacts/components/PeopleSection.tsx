@@ -3,18 +3,20 @@
 // agent suggested are a small group of their own under the list, each confirmed or set aside with a reason.
 
 import { useState } from 'react';
-import { Check, Ellipsis, Mail, Pencil, Phone, Plus, ShieldCheck, Trash2, UserRound, UserX, X } from 'lucide-react';
+import { Check, Ellipsis, Pencil, Plus, ShieldCheck, Trash2, UserX, X } from 'lucide-react';
 import { DEPARTMENTS, DISMISS_REASONS } from '@ymt/domain';
 import { useFormat, useI18n, type StringKey } from '@/shared/i18n/index.ts';
+import { DAY_MS } from '@/shared/lib/days.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { AgentMark, Avatar, Badge, Button, CountBadge, IconButton, Menu, Section, SidePanel, buttonClasses, useConfirm, usePrompt, useToast } from '@/shared/ui/index.ts';
 import { checkContactRole, confirmContact, deleteContact, dismissContact, type Contact, type DismissReason } from '../api.ts';
 import { CONTACT_LIMITS, ContactForm } from './ContactForm.tsx';
+import { ContactLinks } from './ContactLinks.tsx';
 import { OptOutDialog } from './OptOutDialog.tsx';
+import { OptOutMark } from './OptOutMark.tsx';
 
 /** A role check older than this is due again. */
 export const ROLE_CHECK_FRESH_DAYS = 30;
-const DAY_MS = 86_400_000;
 const INVALIDATES = [['contacts'], ['companies'], ['leads']] as const;
 const ICON_LINK = buttonClasses({ variant: 'ghost', size: 'sm' });
 
@@ -26,7 +28,7 @@ function isDue(verifiedAt: string | null, now: number = Date.now()): boolean {
 function RoleBadge({ contact }: { contact: Contact }) {
   const { t } = useI18n();
   const format = useFormat();
-  if (contact.opted_out_at) return <Badge tone="danger">{t('outreach.optOut.mark', { date: format.date(contact.opted_out_at) })}</Badge>;
+  if (contact.opted_out_at) return <OptOutMark contact={contact} />;
   if (!contact.verified) return <Badge tone="signal">{t('contacts.roleUnchecked')}</Badge>;
   if (isDue(contact.verified_at)) return <Badge tone="signal">{t('contacts.roleStale')}</Badge>;
   return <Badge tone="success">{contact.verified_at ? t('contacts.roleCheckedOn', { date: format.date(contact.verified_at) }) : t('contacts.roleChecked')}</Badge>;
@@ -61,8 +63,8 @@ export function SuggestedPeople({ people }: { people: readonly Contact[] }) {
           <li key={person.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-2.5 text-sm">
             <Avatar name={person.full_name} size={32} />
             <div className="min-w-0 flex-1" title={person.source_quote ?? undefined}>
-              <div className="truncate font-semibold text-fg"><bdi>{person.full_name}</bdi></div>
-              {person.job_title && <div className="truncate text-xs text-subtle"><bdi>{person.job_title}</bdi></div>}
+              <div dir="auto" className="truncate font-semibold text-fg">{person.full_name}</div>
+              {person.job_title && <div dir="auto" className="truncate text-xs text-subtle">{person.job_title}</div>}
             </div>
             {person.via_agent && <AgentMark>{t('contacts.byAgent')}</AgentMark>}
             <div className="flex w-full items-center gap-2 ps-[42px]">
@@ -157,12 +159,10 @@ export function PeopleSection({ companyId, contacts: everyone }: PeopleSectionPr
             <li key={contact.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-2.5 text-sm">
               <Avatar name={contact.full_name} size={32} />
               <div className="min-w-0 flex-1">
-                <div className="truncate font-semibold text-fg"><bdi>{contact.full_name}</bdi></div>
-                <div className="truncate text-xs text-subtle"><bdi>{contact.job_title ?? departmentLabel(contact.department)}</bdi></div>
+                <div dir="auto" className="truncate font-semibold text-fg">{contact.full_name}</div>
+                <div dir="auto" className="truncate text-xs text-subtle">{contact.job_title ?? departmentLabel(contact.department)}</div>
               </div>
-              {contact.email && <a href={`mailto:${contact.email}`} aria-label={t('contacts.mailTo', { name: contact.full_name })} title={contact.email} className={ICON_LINK}><Mail aria-hidden="true" size={14} /></a>}
-              {contact.phone && <a href={`tel:${contact.phone}`} aria-label={t('contacts.call', { name: contact.full_name })} title={contact.phone} className={ICON_LINK}><Phone aria-hidden="true" size={14} /></a>}
-              {contact.linkedin_url && <a href={contact.linkedin_url} target="_blank" rel="noreferrer" aria-label={t('contacts.linkedinOf', { name: contact.full_name })} className={ICON_LINK}><UserRound aria-hidden="true" size={14} /></a>}
+              <ContactLinks contact={contact} />
               <Menu
                 label={t('contacts.actionsFor', { name: contact.full_name })}
                 align="end"
@@ -180,7 +180,7 @@ export function PeopleSection({ companyId, contacts: everyone }: PeopleSectionPr
               />
               <div className="flex w-full flex-wrap items-center gap-2 ps-[42px]">
                 <RoleBadge contact={contact} />
-                {contact.verified_source && <span className="min-w-0 truncate text-xs text-subtle" title={contact.verified_source}><bdi>{contact.verified_source}</bdi></span>}
+                {contact.verified_source && <span dir="auto" className="min-w-0 truncate text-xs text-subtle" title={contact.verified_source}>{contact.verified_source}</span>}
               </div>
             </li>
           ))}

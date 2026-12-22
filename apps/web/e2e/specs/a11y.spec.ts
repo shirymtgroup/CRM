@@ -8,11 +8,14 @@ import { IDS } from '../fake/seed.ts';
 const SCREENS: readonly (readonly [name: string, path: string])[] = [
   ['today', '/today'],
   ['review', '/review'],
+  ['tasks', '/tasks'],
   ['flow', '/flow'],
   ['flow-board', '/flow?view=board'],
   ['outreach', '/outreach'],
   ['outreach-followups', '/outreach?view=followups'],
   ['meetings', '/meetings'],
+  ['meetings-week', '/meetings?view=week'],
+  ['meeting', '/meetings?meeting=41'],
   ['companies', '/companies'],
   ['company', `/companies/${IDS.companies.arava}`],
   ['lead', `/leads/${IDS.leads.arava}`],
@@ -23,6 +26,7 @@ const SCREENS: readonly (readonly [name: string, path: string])[] = [
   ['lists-contact', '/lists?tab=contact'],
   ['watch-list', '/lists/watch/1'],
   ['reports', '/reports'],
+  ['reports-research', '/reports?tab=research'],
   ['reports-outreach', '/reports?tab=outreach'],
   ['settings-general', '/settings/general'],
   ['settings-outreach', '/settings/outreach'],
@@ -39,6 +43,10 @@ async function settled(page: Page) {
 }
 
 async function audit(page: Page) {
+  // Text that is still fading in has less contrast than it ends with: let the entrance animations finish first.
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+    .map((animation) => animation.finished.catch(() => undefined))));
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const found = result.violations.map((violation) => ({
     rule: violation.id,
@@ -65,8 +73,17 @@ for (const language of ['en', 'he'] as const) {
       test('a dialog: closing a lead', async ({ page }) => {
         await page.goto(`/leads/${IDS.leads.golan}`);
         await settled(page);
-        await page.getByRole('button', { name: language === 'en' ? 'Close as lost' : 'סגירה בלי עסקה' }).click();
+        await page.getByRole('button', { name: language === 'en' ? 'Close lead' : 'סגירת הליד' }).click();
+        await page.getByRole('menuitem', { name: language === 'en' ? 'Close as lost' : 'סגירה בלי עסקה' }).click();
         await expect(page.getByRole('dialog')).toBeVisible();
+        await audit(page);
+      });
+
+      test('a menu: the account', async ({ page }) => {
+        await page.goto('/today');
+        await settled(page);
+        await page.getByRole('button', { name: /^Shir Cohen: / }).click();
+        await expect(page.getByRole('menu')).toBeVisible();
         await audit(page);
       });
 

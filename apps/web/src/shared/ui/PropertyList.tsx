@@ -22,7 +22,7 @@ export function PropertyList({ items, className = '' }: PropertyListProps) {
         return (
           <div key={item.key} className="contents">
             <dt className="py-[5px] text-subtle">{item.label}</dt>
-            <dd className={`min-w-0 [overflow-wrap:anywhere] ${plain || missing ? 'px-1.5 py-[5px] font-medium text-fg' : ''}`}>
+            <dd className={`min-w-0 [overflow-wrap:anywhere] not-has-[[data-field]]:px-1.5 not-has-[[data-field]]:py-[5px] ${plain || missing ? 'font-medium text-fg' : ''}`}>
               {missing ? '—' : plain ? <bdi>{item.value}</bdi> : item.value}
             </dd>
           </div>

@@ -8,11 +8,11 @@ export type {
   LeadInput, NeedType, Offering, RejectReason,
 } from './api.ts';
 export {
-  DECIDABLE_STATUSES, DECISION_NOTE_MAX, DEFER_DEFAULT_DAYS, addDays, checkDecision, emptyDraft, isDecidable, needsNote, todayUtc,
-  type AskedDecision, type DecisionDraft, type DecisionKind, type DecisionProblem,
+  DECIDABLE_STATUSES, DECISION_NOTE_MAX, DEFER_DEFAULT_DAYS, checkDecision, emptyDraft, isDecidable, needsNote, type AskedDecision,
+  type DecisionDraft, type DecisionKind, type DecisionProblem,
 } from './decision.ts';
 export { leadScore, scoreInputFor, scoredPeople } from './score.ts';
 export {
-  FACT_FIELDS, closeReasonLabel, daysSince, dealModelLabel, evidenceCheckLabel, factFieldLabel, flagLabel, leadStageLabel, leadStatusLabel, needTypeLabel,
+  FACT_FIELDS, closeReasonLabel, dealModelLabel, evidenceCheckLabel, factFieldLabel, flagLabel, leadStageLabel, leadStatusLabel, needTypeLabel,
   rejectReasonLabel, scoreLevelLabel, scorePartLabel, triggerLabel, verdictLabel,
 } from './labels.ts';

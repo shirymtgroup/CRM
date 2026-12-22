@@ -59,7 +59,7 @@ function renderPage(route = '/companies/7', language: 'en' | 'he' = 'en') {
     { route, language },
   );
 }
-const ready = () => screen.findByRole('heading', { level: 2, name: 'AquaPure Systems' });
+const ready = () => screen.findByRole('heading', { level: 1, name: 'AquaPure Systems' });
 
 describe('CompanyPage', () => {
   it('shows a skeleton while the company loads', () => {
@@ -112,12 +112,14 @@ describe('CompanyPage', () => {
     expect(rail.getAllByText('Noa Levi')).toHaveLength(1);
     expect(rail.getByRole('button', { name: /^Edit market: India/ })).toHaveTextContent('Exploring · Tender in Q1');
 
+    await userEvent.click(screen.getByRole('tab', { name: /^Tasks/ }));
     const openTasks = within(await screen.findByRole('list', { name: 'Open tasks' }));
     expect(openTasks.getByText('Send the partners deck')).toBeInTheDocument();
     expect(openTasks.getByText('Overdue')).toBeInTheDocument();
     expect(openTasks.getByText(/Shir/)).toBeInTheDocument();
     expect(openTasks.queryByText('Old task')).not.toBeInTheDocument();
 
+    await userEvent.click(screen.getByRole('tab', { name: /^Activity/ }));
     const timeline = within(await screen.findByRole('list', { name: 'Timeline' }));
     expect(timeline.getByText('WhatsApp · Incoming')).toBeInTheDocument();
     expect(timeline.getByText('Thanks, good timing.')).toBeInTheDocument();
@@ -161,18 +163,19 @@ describe('CompanyPage', () => {
     expect(tasks.find((query) => query.argsOf('insert'))?.argsOf('insert')?.[0]).toMatchObject({ company_id: 7, description: 'Call the distributor', assignee_id: 'u1' });
   });
 
-  it('adds a task for someone else from the Tasks tab', async () => {
+  it('adds a task for someone else from the T key', async () => {
     const user = userEvent.setup();
     const { tasks } = answers();
     renderPage();
     await ready();
     await user.keyboard('2');
-    const form = within((await screen.findByRole('button', { name: 'Add the task' })).closest('form') as HTMLElement);
+    await user.keyboard('t');
+    const form = within(screen.getByRole('dialog', { name: 'New task' }));
     await user.type(form.getByRole('textbox', { name: /^What needs doing/ }), ' Ask for the tender documents ');
     expect(form.getByRole('combobox', { name: /^Assignee/ })).toHaveValue('u1');
     await user.selectOptions(form.getByRole('combobox', { name: /^Assignee/ }), 'Dana');
-    await user.click(form.getByRole('checkbox', { name: /Promised to the client/ }));
-    await user.click(form.getByRole('button', { name: 'Add the task' }));
+    await user.click(form.getByRole('checkbox', { name: /The client owes us this/ }));
+    await user.click(form.getByRole('button', { name: 'Create task' }));
     await waitFor(() => expect(tasks.some((query) => query.argsOf('insert'))).toBe(true));
     expect(tasks.find((query) => query.argsOf('insert'))?.argsOf('insert')?.[0]).toEqual({
       company_id: 7, lead_id: null, description: 'Ask for the tender documents', assignee_id: 'u2', due_date: null, is_client_commitment: true,
@@ -183,6 +186,7 @@ describe('CompanyPage', () => {
     const user = userEvent.setup();
     const { tasks } = answers();
     renderPage();
+    await user.click(await screen.findByRole('tab', { name: /^Tasks/ }));
     await user.click(await screen.findByRole('checkbox', { name: 'Mark as done: Send the partners deck' }));
     await waitFor(() => expect(tasks.some((query) => query.argsOf('update'))).toBe(true));
     expect(tasks.find((query) => query.argsOf('update'))?.calls.slice(0, 2)).toEqual([['update', { done: true }], ['eq', 'id', 50]]);
@@ -345,6 +349,31 @@ describe('CompanyPage', () => {
     await user.keyboard('{Enter}');
     expect(await screen.findByText('Name cannot be empty.')).toBeInTheDocument();
     expect(companies.filter((query) => query.argsOf('update'))).toHaveLength(updatesBefore);
+  });
+
+  it('names the empty fields behind one button, and shows them when asked', async () => {
+    const user = userEvent.setup();
+    answers();
+    renderPage();
+    await ready();
+    expect(screen.queryByRole('button', { name: /^Edit: Registry no/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /more fields?$/ }));
+    expect(screen.getByRole('button', { name: /^Edit: Registry no/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Hide empty fields' }));
+    expect(screen.queryByRole('button', { name: /^Edit: Registry no/ })).not.toBeInTheDocument();
+  });
+
+  it('adds a lead, a meeting or a task from the one Add menu', async () => {
+    const user = userEvent.setup();
+    answers({ contacts: ok([NOA, AVI]) });
+    renderPage();
+    await ready();
+    for (const [item, dialog] of [['Lead', 'New lead'], ['Meeting', 'Schedule a meeting'], ['Task', 'New task']] as const) {
+      await user.click(screen.getByRole('button', { name: 'Add' }));
+      await user.click(screen.getByRole('menuitem', { name: new RegExp(`^${item}`) }));
+      await user.click(within(await screen.findByRole('dialog', { name: dialog })).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    }
   });
 
   it('edits what is known about a market, keeping the other markets', async () => {

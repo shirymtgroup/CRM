@@ -7,8 +7,11 @@ import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Download, Plus } from 'lucide-react';
-import { peopleQuery, todayUtc } from '@/features/tasks/index.ts';
+import { peopleQuery } from '@/features/tasks/index.ts';
 import { useI18n } from '@/shared/i18n/index.ts';
+import { downloadText } from '@/shared/lib/download.ts';
+import { todayUtc } from '@/shared/lib/days.ts';
+import { useAddressSwitch } from '@/shared/lib/useAddressSwitch.ts';
 import {
   Button, Checkbox, CountBadge, EmptyState, ErrorBox, FilterBar, IconButton, Notice, PageBody, PageHeader, SearchField, Select, SkeletonRows, useHotkeys,
 } from '@/shared/ui/index.ts';
@@ -17,7 +20,7 @@ import { BoardGroupSection } from '../board/BoardGroup.tsx';
 import { BulkBar } from '../board/BulkBar.tsx';
 import { CompanyDrawer } from '../board/CompanyDrawer.tsx';
 import { groupByLabel, groupLook } from '../board/display.ts';
-import { boardCsv, downloadCsv } from '../board/exportCsv.ts';
+import { boardCsv } from '../board/exportCsv.ts';
 import { GROUP_BYS, filterRows, groupRows, sortRows, type BoardPeople, type GroupBy, type OwnerFilter, type SortKey } from '../board/model.ts';
 import { collapsedId, useBoardPrefs } from '../board/prefs.ts';
 import { useBoardEdits } from '../board/useBoardEdits.ts';
@@ -50,7 +53,7 @@ export function CompaniesPage() {
   const [openId, setOpenId] = useState<number | null>(null);
   // The old address of the new-company form arrives here as /companies?new=1.
   const [params] = useSearchParams();
-  const [creating, setCreating] = useState(() => params.get('new') === '1');
+  const [creating, setCreating] = useAddressSwitch('new', ['name']);
   useHotkeys({ n: () => setCreating(true) });
   const today = todayUtc();
 
@@ -123,6 +126,7 @@ export function CompaniesPage() {
   else if (total === 0) body = <EmptyState icon={Building2} title={t('companies.empty')} action={newButton}>{t('companies.emptyHint')}</EmptyState>;
   else if (groups.length === 0) body = <EmptyState icon={Building2} title={t('companies.noMatch')} />;
   else {
+    const firstOpen = groups.find((group) => !isCollapsed(group.key))?.key;
     body = groups.map((group) => {
       const look = groupLook(t, prefs.groupBy, group.key, people.name, people.order);
       return (
@@ -140,7 +144,7 @@ export function CompaniesPage() {
           onSelect={onSelect}
           openId={openId}
           onOpen={setOpenId}
-          onAdd={() => setCreating(true)}
+          titled={group.key === firstOpen}
           people={people}
           mandates={mandates}
           onEdit={edit}
@@ -158,7 +162,7 @@ export function CompaniesPage() {
         actions={(
           <>
             <IconButton icon={Download} label={t('companies.export')} disabled={shownRows.length === 0}
-              onClick={() => downloadCsv(boardCsv(shownRows, t, people), 'companies.csv')} />
+              onClick={() => downloadText('companies.csv', boardCsv(shownRows, t, people), 'text/csv')} />
             {newButton}
           </>
         )}
@@ -166,7 +170,7 @@ export function CompaniesPage() {
       <FilterBar
         wrap
         className="sticky top-0 z-10 bg-surface"
-        end={list.data && <span className="text-xs text-subtle">{t('companies.shown', { shown: shownRows.length, total })}</span>}
+        end={list.data && shownRows.length < total && <span className="text-xs text-subtle">{t('companies.shown', { shown: shownRows.length, total })}</span>}
       >
         <label className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm text-muted">
           {t('companies.board.groupBy')}
@@ -223,7 +227,7 @@ export function CompaniesPage() {
           void editMany(ids, change);
         }}
       />
-      <NewCompanyDialog open={creating} onClose={() => setCreating(false)} />
+      {creating && <NewCompanyDialog open name={params.get('name') ?? ''} onClose={() => setCreating(false)} />}
     </PageBody>
   );
 }

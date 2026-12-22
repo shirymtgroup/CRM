@@ -95,7 +95,9 @@ Screen labels in Hebrew and English are added to this file when the translation 
 | Meeting (`meetings`) | A scheduled talk with its summary and decisions. Status: scheduled, done, cancelled. May point at a lead. Written only through `schedule_meeting`, `change_meeting`, `cancel_meeting` and `complete_meeting`. | |
 | Task (`tasks`) | Something to do, for a listed person (`assignee_id`), with an optional due date and an optional lead. Many are marked done at once with `complete_tasks`. | (the assignee was a typed name, `assignee`) |
 | Client commitment | A task the client owes, not YMT. Left out of "my tasks". | `is_client_commitment` |
-| Stale lead | An open lead with no activity for more than `stale_days`. | stale deal |
+| Stale lead | An open lead with no activity for `stale_days` days or more (14 unless Settings › Outreach says otherwise). "Gone quiet" on screen. | stale deal |
+| Win rate | Won leads ÷ all leads closed (won or lost), over this month and the eleven before it. Not shown below ten closed leads. | |
+| Open value | The expected values (`expected_value_usd`) of the open leads, added up. Revenue is what won leads brought in (`actual_revenue_usd`). | pipeline value |
 | Current lead | The lead the companies board reads for a company: its newest open lead, else its newest lead (`currentLead`). | (new) |
 | Approach step (`leads.approach_step`) | How far the first approach got while the lead is open at stage `approach`: `not_started`, `linkedin_sent`, `email_sent`, `reminder_sent`. Empty reads as `not_started`. | tracker sheet status |
 | Board status | What the companies board shows for a company, the status of the tracker sheet. Computed, see below. Set with `set_tracker_status`. | tracker sheet status |

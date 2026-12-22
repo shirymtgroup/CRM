@@ -99,3 +99,6 @@ export type CompanyDetail = Omit<Company, 'markets'> & {
 export type CompanyInput = Pick<TablesInsert<'companies'>, 'name' | 'industry' | 'country' | 'website' | 'employees_min' | 'employees_max'
   | 'revenue_usd_min' | 'revenue_usd_max' | 'other_names' | 'export_proof' | 'is_client' | 'notes' | 'description' | 'general_email'
   | 'general_phone' | 'linkedin_page_url' | 'contact_page_url' | 'registry_number'>;
+
+/** The longest text each field takes. */
+export const COMPANY_LIMITS = { name: 200, industry: 120, country: 80, notes: 5000 } as const;

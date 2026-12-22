@@ -40,7 +40,7 @@ describe('FlowPage', () => {
     answers();
     renderWithProviders(<FlowPage />, { route: '/flow' });
     await screen.findByText('Arava');
-    expect(groups()).toEqual(['To review1· 1 need you', 'Approved1· 1 need you']);
+    expect(groups()).toEqual(['To review1', 'Approved1']);
     expect(companies()).toEqual(['NNegevIndia', 'AAravaIndia']);
     expect(screen.getByRole('button', { name: /^Needs me: ?2$/ })).toBeInTheDocument();
     // The date of Arava's next step passed two days ago.
@@ -51,7 +51,7 @@ describe('FlowPage', () => {
     answers();
     renderWithProviders(<FlowPage />, { route: '/flow' });
     await userEvent.click(await screen.findByRole('button', { name: /^Needs me: ?2$/ }));
-    expect(groups()).toEqual(['To review1· 1 need you', 'Approved1· 1 need you', 'First message1· 1 need you', 'Waiting for reply1', 'Became clients1']);
+    expect(groups()).toEqual(['To review1', 'Approved1', 'First message1', 'Waiting for reply1', 'Became clients1']);
     const galil = within(screen.getByRole('row', { name: /Galil/ }));
     expect(galil.getByText('Waiting for a reply')).toBeInTheDocument();
     expect(galil.getByText('Itai Golan')).toBeInTheDocument();
@@ -94,8 +94,8 @@ describe('FlowPage', () => {
     await userEvent.click(await screen.findByRole('row', { name: /Arava/ }));
     const panel = within(screen.getByRole('complementary', { name: 'Arava' }));
     expect(panel.getByRole('heading', { name: 'Write the first message' })).toBeInTheDocument();
-    expect(panel.getByText('Next step · step 2 of 8')).toBeInTheDocument();
-    expect(panel.getByRole('link', { name: 'Write message' })).toHaveAttribute('href', '/leads/1');
+    expect(panel.getByText('Approved')).toBeInTheDocument();
+    expect(panel.getAllByRole('button', { name: 'Write first approach' })).toHaveLength(1);
     expect(panel.getByRole('link', { name: /Open the lead/ })).toHaveAttribute('href', '/leads/1');
     expect(panel.getByText('Call Dana')).toBeInTheDocument();
     expect(await panel.findByText('First approach sent')).toBeInTheDocument();
@@ -219,10 +219,10 @@ describe('FlowPage', () => {
     answers();
     renderWithProviders(<FlowPage />, { route: '/flow?peek=1', language: 'he' });
     expect(await screen.findByRole('button', { name: /^מחכה לי: ?2$/ })).toBeInTheDocument();
-    expect(groups()).toEqual(['לסקירה1· 1 מחכים לך', 'אושרו1· 1 מחכים לך']);
+    expect(groups()).toEqual(['לסקירה1', 'אושרו1']);
     const panel = within(screen.getByRole('complementary', { name: 'Arava' }));
     expect(panel.getByRole('heading', { name: 'לכתוב הודעה ראשונה' })).toBeInTheDocument();
-    expect(panel.getByText('הצעד הבא · שלב 2 מתוך 8')).toBeInTheDocument();
+    expect(panel.getByText('אושרו')).toBeInTheDocument();
     expect(panel.getByRole('button', { name: 'סגירה…' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'לוח' })).toBeInTheDocument();
   });

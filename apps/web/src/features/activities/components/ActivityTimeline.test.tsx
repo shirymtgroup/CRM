@@ -43,6 +43,6 @@ describe('ActivityTimeline', () => {
 
   it('says so when nothing happened yet, in Hebrew too', () => {
     renderWithProviders(<ActivityTimeline label="ציר זמן" entries={[]} />, { language: 'he' });
-    expect(screen.getByText('עדיין אין כאן כלום')).toBeInTheDocument();
+    expect(screen.getByText(/^שיחות, הודעות, פגישות/)).toBeInTheDocument();
   });
 });

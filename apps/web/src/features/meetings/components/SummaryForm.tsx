@@ -9,11 +9,12 @@ import { LEAD_STAGES, type LeadStage } from '@ymt/domain';
 import { useProfile } from '@/features/auth/index.ts';
 import { leadStageLabel } from '@/features/leads/index.ts';
 import { peopleQuery } from '@/features/tasks/index.ts';
+import { TASK_DESCRIPTION_MAX } from '@/features/tasks/index.ts';
 import { useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { Button, Checkbox, ErrorBox, FieldLabel, IconButton, Select, TextInput, Textarea, useToast } from '@/shared/ui/index.ts';
 import {
-  DECISIONS_MAX, SUMMARY_MAX, TASK_DESCRIPTION_MAX, completeMeeting, summaryProblems, type MeetingItem, type SummaryProblem, type SummaryTask,
+  DECISIONS_MAX, SUMMARY_MAX, completeMeeting, summaryProblems, type MeetingItem, type SummaryProblem, type SummaryTask,
 } from '../api.ts';
 
 const INVALIDATES = [['meetings'], ['tasks'], ['activities'], ['leads']] as const;

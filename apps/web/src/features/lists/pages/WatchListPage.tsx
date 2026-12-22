@@ -128,7 +128,7 @@ function ListRecord({ list }: { list: WatchListDetail }) {
     { key: 'name', label: t('lists.column.name'), render: (entry) => (
       <span className="min-w-0">
         <span className="flex items-center gap-2">
-          <span className="truncate font-semibold text-fg"><bdi>{entry.name}</bdi></span>
+          <span dir="auto" className="truncate font-semibold text-fg">{entry.name}</span>
           {excluded.has(entry.id) && <Badge tone="danger">{t('lists.watch.excludedBadge')}</Badge>}
           {entry.card_data && <Badge tone="agent">{t('lists.watch.cardData')}</Badge>}
         </span>

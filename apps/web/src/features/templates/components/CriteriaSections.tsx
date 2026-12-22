@@ -94,10 +94,20 @@ export function useCriterionValue() {
 export const VIEW_FIELDS = (section: SectionKey): CriteriaField[] => SECTIONS[section].filter((field: CriteriaField) => field !== 'employees_max' && field !== 'revenue_max_usd');
 const VIEW_LABELS: Partial<Record<CriteriaField, StringKey>> = { employees_min: 'templates.view.employees', revenue_min_usd: 'templates.view.revenue' };
 
-/** One block read-only: label (150px) and value per row. */
+/** Nobody set this criterion, so a search is not limited by it. */
+function isUnset(criteria: Criteria, field: CriteriaField): boolean {
+  const value = criteria[field];
+  if (field === 'employees_min') return criteria.employees_min === null && criteria.employees_max === null;
+  if (field === 'revenue_min_usd') return criteria.revenue_min_usd === null && criteria.revenue_max_usd === null;
+  return value === null || value === '' || (Array.isArray(value) && value.length === 0);
+}
+
+/** One block read-only: label (150px) and value per row; what is not set is named in one quiet line under them. */
 export function CriteriaBlock({ section, criteria, offerings, actions }: { section: SectionKey; criteria: Criteria; offerings: readonly Offering[]; actions?: ReactNode }) {
   const { t } = useI18n();
   const valueOf = useCriterionValue();
+  const labelOf = (field: CriteriaField) => t(VIEW_LABELS[field] ?? FIELD_LABELS[field]);
+  const unset = VIEW_FIELDS(section).filter((field) => isUnset(criteria, field));
   return (
     <section className="rounded-card border border-line" aria-label={t(SECTION_TITLES[section])}>
       <header className="flex min-h-11 items-center gap-2 border-b border-line px-3.5 py-2">
@@ -105,13 +115,14 @@ export function CriteriaBlock({ section, criteria, offerings, actions }: { secti
         {actions}
       </header>
       <dl className="divide-y divide-line">
-        {VIEW_FIELDS(section).map((field) => (
+        {VIEW_FIELDS(section).filter((field) => !unset.includes(field)).map((field) => (
           <div key={field} className="grid grid-cols-1 gap-0.5 px-3.5 py-2.5 text-sm md:grid-cols-[150px_minmax(0,1fr)] md:gap-3">
-            <dt className="text-subtle">{t(VIEW_LABELS[field] ?? FIELD_LABELS[field])}</dt>
+            <dt className="text-subtle">{labelOf(field)}</dt>
             <dd className="min-w-0">{valueOf(criteria, field, offerings)}</dd>
           </div>
         ))}
       </dl>
+      {unset.length > 0 && <p className="px-3.5 py-2.5 text-xs text-subtle [dl:not(:empty)+&]:border-t [dl:not(:empty)+&]:border-line">{t('templates.notSet', { list: unset.map(labelOf).join(' · ') })}</p>}
     </section>
   );
 }

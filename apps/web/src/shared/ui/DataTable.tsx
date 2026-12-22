@@ -73,7 +73,8 @@ function keyOf<Row>(row: Row, rowKey: DataTableProps<Row>['rowKey']): Key {
   throw new Error(`DataTable row has no usable key in "${rowKey ?? 'id'}"`);
 }
 
-const PHONE_QUERY = '(max-width: 767px)';
+/** A phone: below the width where the sidebar shows (the `md` breakpoint). */
+export const PHONE_QUERY = '(max-width: 767px)';
 
 export function DataTable<Row>({
   caption, columns: allColumns, rows, rowKey, sort, onSort, groupBy, groupLabel, selectedKey, onRowClick, rowActions: allRowActions, actionsLabel, empty,

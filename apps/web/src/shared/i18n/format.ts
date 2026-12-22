@@ -29,6 +29,11 @@ export function createFormat(locale: string) {
     usd: (value: Optional<number>) => (value === null || value === undefined
       ? EMPTY
       : new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value)),
+    /** Short, for a chart or a tile: "US$12k". */
+    usdShort: (value: number) => new Intl.NumberFormat(locale, {
+      style: 'currency', currency: 'USD', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1,
+    }).format(value),
+    percent: (value: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(value),
     number: (value: Optional<number>) => (value === null || value === undefined ? EMPTY : new Intl.NumberFormat(locale).format(value)),
   };
 }
@@ -44,12 +49,6 @@ export function shortDay(day: string, language: Language, thisYear: string = new
   const sameYear = year === thisYear;
   if (language === 'he') return `${Number(date)}.${Number(month)}${sameYear ? '' : `.${year.slice(2)}`}`;
   return new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: sameYear ? undefined : 'numeric', timeZone: 'UTC' });
-}
-
-/** The day (YYYY-MM-DD) a moment falls on, where the person is. */
-export function localDay(value: string | number | Date): string {
-  const at = new Date(value);
-  return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
 }
 
 export function useFormat(): Format {

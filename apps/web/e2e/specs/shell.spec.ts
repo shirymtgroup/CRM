@@ -11,7 +11,8 @@ test.describe('Hebrew', () => {
   test('switching the language turns the page right-to-left and keeps it after a reload', async ({ page }) => {
     await page.goto('/today');
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-    await page.getByRole('button', { name: 'עב' }).click();
+    await page.getByRole('button', { name: 'Shir Cohen: your account' }).click();
+    await page.getByRole('menuitem', { name: 'עברית' }).click();
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(page.locator('html')).toHaveAttribute('lang', 'he');
     await expect(page.getByRole('navigation', { name: 'ניווט ראשי' })).toBeVisible();
@@ -19,10 +20,30 @@ test.describe('Hebrew', () => {
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   });
 
+  test.describe('names in Latin letters', () => {
+    test.use({ language: 'he' });
+    /** How far the text of an element ends from the start (right) edge of its box. */
+    const gapAtStart = (page: Page, text: string) => page.getByText(text, { exact: true }).first().evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return Math.abs(element.getBoundingClientRect().right - range.getBoundingClientRect().right);
+    });
+
+    test('line up with the Hebrew text around them', async ({ page }) => {
+      await page.goto('/today');
+      await expect(page.getByText('Golan Water', { exact: true }).first()).toBeVisible();
+      expect(await gapAtStart(page, 'Golan Water')).toBeLessThan(2);
+      expect(await gapAtStart(page, 'Call Dana about the controller price list')).toBeLessThan(2);
+      await page.goto(`/leads/${IDS.leads.arava}`);
+      await expect(page.getByText('Dana Levi', { exact: true }).first()).toBeVisible();
+      expect(await gapAtStart(page, 'Dana Levi')).toBeLessThan(2);
+    });
+  });
+
   test.describe('every main area renders in Hebrew', () => {
     test.use({ language: 'he' });
     for (const [path, title] of [
-      ['/today', 'היום'], ['/review', 'סקירה'], ['/flow', 'תהליך לידים'], ['/outreach', 'פניות'], ['/meetings', 'פגישות'],
+      ['/today', 'היום'], ['/review', 'סקירה'], ['/tasks', 'משימות'], ['/flow', 'תהליך לידים'], ['/outreach', 'פניות'], ['/meetings', 'פגישות'],
       ['/companies', 'חברות'], [`/companies/${IDS.companies.arava}`, 'Arava Agritech'], [`/leads/${IDS.leads.arava}`, 'A distributor for greenhouse controllers in India'],
       ['/search', 'תבניות חיפוש'], ['/lists', 'רשימות'], ['/reports', 'דוחות'], ['/settings/general', 'כללי'],
     ] as const) {
@@ -40,7 +61,7 @@ test.describe('keyboard', () => {
     await page.goto('/today');
     await expect(h1(page, 'Today')).toBeVisible();
     await page.keyboard.press('Control+k');
-    const search = page.getByRole('combobox', { name: 'Search a screen or action…' });
+    const search = page.getByRole('combobox', { name: 'Search companies, people, leads or a screen…' });
     await expect(search).toBeFocused();
     await search.fill('lists');
     await page.keyboard.press('Enter');
@@ -48,11 +69,36 @@ test.describe('keyboard', () => {
     await expect(h1(page, 'Lists')).toBeVisible();
   });
 
+  test('the palette finds a company, and offers it again as a recent one', async ({ page }) => {
+    await page.goto('/today');
+    await expect(h1(page, 'Today')).toBeVisible();
+    await page.keyboard.press('Control+k');
+    const search = page.getByRole('combobox', { name: 'Search companies, people, leads or a screen…' });
+    await search.fill('arava');
+    await expect(page.getByRole('option', { name: /Arava Agritech/ }).first()).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(`/companies/${IDS.companies.arava}`);
+    await expect(h1(page, 'Arava Agritech')).toBeVisible();
+    await page.keyboard.press('Control+k');
+    await expect(page.getByRole('option', { name: /Arava Agritech/ })).toBeVisible();
+  });
+
+  test('a page shortcut and a "g" shortcut that share a letter do not both fire', async ({ page, backend }) => {
+    const before = JSON.stringify(backend.db.rows('leads'));
+    await page.goto(`/leads/${IDS.leads.arava}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.keyboard.press('g');
+    await page.keyboard.press('m');
+    await expect(page).toHaveURL('/meetings');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(JSON.stringify(backend.db.rows('leads'))).toBe(before);
+  });
+
   test('the palette switches the theme', async ({ page }) => {
     await page.goto('/today');
     await expect(h1(page, 'Today')).toBeVisible();
     await page.keyboard.press('/');
-    await page.getByRole('combobox', { name: 'Search a screen or action…' }).fill('dark');
+    await page.getByRole('combobox', { name: 'Search companies, people, leads or a screen…' }).fill('dark');
     await page.keyboard.press('Enter');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
@@ -61,7 +107,7 @@ test.describe('keyboard', () => {
     await page.goto('/today');
     await expect(h1(page, 'Today')).toBeVisible();
     for (const [keys, path, title] of [
-      ['r', '/review', 'Review'], ['f', '/flow', 'Lead flow'], ['o', '/outreach', 'Outreach'], ['m', '/meetings', 'Meetings'],
+      ['r', '/review', 'Review'], ['k', '/tasks', 'Tasks'], ['f', '/flow', 'Lead flow'], ['o', '/outreach', 'Outreach'], ['m', '/meetings', 'Meetings'],
       ['c', '/companies', 'Companies'], ['s', '/search', 'Search templates'], ['l', '/lists', 'Lists'], ['p', '/reports', 'Reports'],
       [',', '/settings/general', 'General'], ['t', '/today', 'Today'],
     ] as const) {
@@ -124,6 +170,39 @@ test.describe('addresses', () => {
     await expect(page).toHaveURL('/today');
     await page.goto('/settings/nothing-here');
     await expect(h1(page, 'This page does not exist')).toBeVisible();
+  });
+});
+
+test.describe('Installed on a phone', () => {
+  test('the manifest names icons that exist and shortcuts to real screens', async ({ page }) => {
+    await page.goto('/today');
+    const address = await page.locator('link[rel="manifest"]').getAttribute('href') ?? '';
+    const manifest = await (await page.request.get(address)).json() as { icons: { src: string; type: string }[]; shortcuts: { url: string }[] };
+    for (const icon of manifest.icons) expect((await page.request.get(icon.src)).headers()['content-type'], icon.src).toBe(icon.type);
+    for (const { url } of manifest.shortcuts) {
+      await page.goto(url);
+      await expect(page).toHaveURL(url);
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+      await expect(h1(page, 'This page does not exist')).toHaveCount(0);
+    }
+  });
+
+  test('the browser’s own bars take the colour of the app in both themes', async ({ page }) => {
+    // Both written the way the browser writes a colour, because the build shortens "#FFFFFF" to "#fff".
+    const colours = () => page.evaluate(() => {
+      const probe = document.createElement('i');
+      return [document.querySelector('meta[name="theme-color"]')?.getAttribute('content'), getComputedStyle(document.documentElement).getPropertyValue('--surface')].map((value) => {
+        probe.style.color = value ?? '';
+        return probe.style.color;
+      });
+    });
+    await page.goto('/settings/general');
+    for (const theme of ['Dark', 'Light']) {
+      await page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: theme }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme.toLowerCase());
+      const [bar, surface] = await colours();
+      expect(bar).toBe(surface);
+    }
   });
 });
 

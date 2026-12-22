@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { todayUtc } from '@/shared/lib/days.ts';
 import { answerTables, failed, ok, runQuery } from '@/test/fakeQuery.ts';
 import { fakeSupabase } from '@/test/fakeSupabase.ts';
 import {
-  companyTasksQuery, createTask, deleteTask, isOverdue, markTasksDone, openTasksQuery, peopleQuery, setTaskDone, setTaskDueDate, todayUtc,
+  clientCommitmentsQuery, companyTasksQuery, createTask, deleteTask, doneTasksQuery, isOverdue, markTasksDone, openTasksQuery, peopleQuery,
+  setTaskDone, setTaskDueDate, updateTask,
 } from './api.ts';
 
 const task = { id: 4, company_id: 7, description: 'Send the brief', assignee_id: 'u1', due_date: '2026-12-08', done: false };
-const COLUMNS = '*, company:companies(id, name), assignee:profiles(id, display_name)';
+const COLUMNS = '*, company:companies(id, name), lead:leads(id, business_need), assignee:profiles(id, display_name)';
 const BY_DUE_DATE = [['order', 'due_date', { ascending: true, nullsFirst: false }], ['order', 'id']];
 
 describe('dates', () => {
@@ -41,6 +43,30 @@ describe('openTasksQuery', () => {
       ['select', COLUMNS], ['eq', 'done', false], ['eq', 'assignee_id', 'u1'],
       ['eq', 'is_client_commitment', false], ...BY_DUE_DATE, ['limit', 500],
     ]);
+  });
+});
+
+describe('the other lists', () => {
+  it('what clients owe us: open commitments of anyone, by due date', async () => {
+    const { tasks } = answerTables({ tasks: ok([task]) });
+    await expect(runQuery(clientCommitmentsQuery())).resolves.toEqual([task]);
+    expect(tasks[0]?.calls).toEqual([['select', COLUMNS], ['eq', 'done', false], ['eq', 'is_client_commitment', true], ...BY_DUE_DATE, ['limit', 500]]);
+  });
+
+  it('the newest done tasks', async () => {
+    const { tasks } = answerTables({ tasks: ok([]) });
+    await runQuery(doneTasksQuery());
+    expect(tasks[0]?.calls).toEqual([['select', COLUMNS], ['eq', 'done', true], ['order', 'id', { ascending: false }], ['limit', 100]]);
+  });
+});
+
+describe('updateTask', () => {
+  it('saves only what changed, with the description trimmed', async () => {
+    const { tasks } = answerTables({ tasks: ok(task) });
+    await updateTask(4, { description: ' Send it ', due_date: null });
+    await updateTask(4, { assignee_id: 'u2' });
+    expect(tasks[0]?.calls).toEqual([['update', { description: 'Send it', due_date: null }], ['eq', 'id', 4], ['select'], ['single']]);
+    expect(tasks[1]?.argsOf('update')).toEqual([{ assignee_id: 'u2' }]);
   });
 });
 

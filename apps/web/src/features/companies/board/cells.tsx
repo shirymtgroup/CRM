@@ -7,34 +7,35 @@ import { CircleAlert } from 'lucide-react';
 import { TRACKER_STATUSES, REAPPROACH, type BoardStatus, type Reapproach } from '@ymt/domain';
 import { shortDay, useI18n, type Translate } from '@/shared/i18n/index.ts';
 import { Avatar, InlineEdit, useToast } from '@/shared/ui/index.ts';
-import { COMPANY_LIMITS } from '../components/NewCompanyDialog.tsx';
+import { COMPANY_LIMITS } from '../types.ts';
 import type { CompanyListRow, MandateOption } from '../types.ts';
 import { CellPicker, type PickerOption, type PickerTriggerProps } from './CellPicker.tsx';
-import { NONE_SWATCH, personFill, reapproachLabel, reapproachSwatch, statusLabel, statusSwatch, type Swatch } from './display.ts';
+import { reapproachColor, reapproachLabel, statusColor, statusLabel } from './display.ts';
 import type { BoardEdit } from './edits.ts';
 import type { EditOutcome } from './useBoardEdits.ts';
 import { mandateLabel, type BoardPeople } from './model.ts';
 
 export type EditRow = (id: number, edit: BoardEdit) => Promise<EditOutcome>;
 
-const FILL_BUTTON = 'flex h-9 w-full min-w-0 items-center justify-center gap-1 px-2 text-sm font-medium transition-[filter] transition-ui hover:brightness-95 focus-visible:outline-offset-[-2px]';
+const COLOR_BUTTON = 'flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2.5 text-sm font-medium text-fg transition-[filter] transition-ui hover:brightness-95 focus-visible:outline-offset-[-2px]';
 
-/** The trigger look shared by the coloured cells: the whole cell is the button. */
-function FillButton({ swatch, label, value, ...props }: { swatch: Swatch; label: string; value: string } & PickerTriggerProps) {
+/** The trigger look shared by the coloured cells: a dot in the value's colour and its label, on a light tint of that colour. */
+function ColorButton({ color, label, value, ...props }: { color: string; label: string; value: string } & PickerTriggerProps) {
   return (
-    <button type="button" {...props} aria-label={label} title={value} className={FILL_BUTTON} style={{ background: swatch.fill, color: swatch.ink }}>
+    <button type="button" {...props} aria-label={label} title={value} className={COLOR_BUTTON} style={{ background: `color-mix(in srgb, ${color} 14%, var(--surface))` }}>
+      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
       <span className="truncate">{value}</span>
     </button>
   );
 }
 
 export function statusOptions(t: Translate): PickerOption[] {
-  return TRACKER_STATUSES.map((status) => ({ value: status, label: statusLabel(t, status), swatch: statusSwatch(status) }));
+  return TRACKER_STATUSES.map((status) => ({ value: status, label: statusLabel(t, status), color: statusColor(status) }));
 }
 
 export function reapproachOptions(t: Translate): PickerOption[] {
   return [
-    ...REAPPROACH.map((value) => ({ value, label: reapproachLabel(t, value), swatch: reapproachSwatch(value) })),
+    ...REAPPROACH.map((value) => ({ value, label: reapproachLabel(t, value), color: reapproachColor(value) })),
     { value: '', label: t('companies.board.clear') },
   ];
 }
@@ -60,7 +61,7 @@ export function StatusCell({ row, onEdit }: { row: CompanyListRow; onEdit: EditR
         const picked = TRACKER_STATUSES.find((item) => item === status);
         if (picked && picked !== row.board_status) void onEdit(row.id, { kind: 'status', status: picked });
       }}
-      trigger={(props) => <FillButton {...props} swatch={statusSwatch(row.board_status)} label={t('companies.board.cell', { field, value })} value={value} />}
+      trigger={(props) => <ColorButton {...props} color={statusColor(row.board_status)} label={t('companies.board.cell', { field, value })} value={value} />}
     />
   );
 }
@@ -90,20 +91,10 @@ export function OwnerCell({ row, people, onEdit }: { row: CompanyListRow; people
           <span className="sr-only">{`${field}:`}</span>{' '}
           {name === null
             ? <><span aria-hidden="true" className="inline-block h-6 w-6 shrink-0 rounded-full border border-dashed border-line-strong" /><span className="truncate text-subtle">{t('companies.board.unassigned')}</span></>
-            : <><PersonDot fill={personFill(people.order, row.owner_id)} name={name} /><span className="truncate text-fg"><bdi>{name}</bdi></span></>}
+            : <><Avatar name={name} /><span dir="auto" className="truncate text-fg">{name}</span></>}
         </button>
       )}
     />
-  );
-}
-
-/** A person's initials on their board colour. */
-export function PersonDot({ fill, name }: { fill: string; name: string }) {
-  return (
-    <span aria-hidden="true" className="relative inline-flex shrink-0">
-      <Avatar name={name} />
-      <span className="absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface" style={{ background: fill }} />
-    </span>
   );
 }
 
@@ -166,7 +157,7 @@ export function ReapproachCell({ row, onEdit }: { row: CompanyListRow; onEdit: E
           <button type="button" {...props} aria-label={t('companies.board.cell', { field, value: t('companies.board.noReapproach') })}
             className="flex h-9 w-full items-center justify-center px-2 text-subtle hover:bg-hover focus-visible:outline-offset-[-2px]">—</button>
         )
-        : <FillButton {...props} swatch={reapproachSwatch(row.reapproach)} label={t('companies.board.cell', { field, value: value ?? '' })} value={value ?? ''} />)}
+        : <ColorButton {...props} color={reapproachColor(row.reapproach)} label={t('companies.board.cell', { field, value: value ?? '' })} value={value ?? ''} />)}
     />
   );
 }
@@ -289,11 +280,5 @@ export function DistributionBar({ field, parts }: { field: string; parts: readon
 }
 
 export function statusParts(t: Translate, counts: readonly [BoardStatus, number][]) {
-  return counts.map(([status, count]) => ({ label: statusLabel(t, status), count, fill: statusSwatch(status).fill }));
-}
-
-export function reapproachParts(t: Translate, counts: readonly [Reapproach | '', number][]) {
-  return counts.map(([value, count]) => ({
-    label: value === '' ? t('companies.board.noReapproach') : reapproachLabel(t, value), count, fill: value === '' ? NONE_SWATCH.fill : reapproachSwatch(value).fill,
-  }));
+  return counts.map(([status, count]) => ({ label: statusLabel(t, status), count, fill: statusColor(status) }));
 }

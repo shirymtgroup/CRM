@@ -11,7 +11,7 @@ import {
 } from '@/shared/ui/index.ts';
 import { AppFrame } from './AppFrame.tsx';
 
-const ACCOUNT = { person: 'Shir Levi', onSignOut: () => undefined };
+const ACCOUNT = { id: null, person: 'Shir Levi', onSignOut: () => undefined };
 
 interface Lead { id: string; company: string; tier: 'A' | 'B' | 'C'; market: string; step: string; next: string; mine: boolean; due: string }
 const LEADS: Lead[] = [

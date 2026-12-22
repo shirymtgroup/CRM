@@ -62,7 +62,7 @@ export function TimelineItem({ kind, title, children, time, body, actor }: Timel
           <span className="tabular shrink-0 whitespace-nowrap text-xs text-subtle">{time}</span>
         </div>
         {children && <p className="mt-0.5 text-sm text-muted">{children}</p>}
-        {body && <div dir="auto" className="align-parent mt-2 whitespace-pre-wrap rounded-card border border-line bg-sunken px-3 py-2.5 text-sm leading-[22px] text-fg">{body}</div>}
+        {body && <div dir="auto" className="mt-2 whitespace-pre-wrap rounded-card border border-line bg-sunken px-3 py-2.5 text-sm leading-[22px] text-fg">{body}</div>}
       </div>
     </li>
   );

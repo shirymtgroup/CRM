@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, checkDecision, emptyDraft, isDecidable, needsNote, todayUtc, type DecisionDraft } from './decision.ts';
+import { addDays, todayUtc } from '@/shared/lib/days.ts';
+import { checkDecision, emptyDraft, isDecidable, needsNote, type DecisionDraft } from './decision.ts';
 
 const TODAY = '2026-12-10';
 const check = (draft: Partial<DecisionDraft> & Pick<DecisionDraft, 'decision'>, hasOwner = true) =>

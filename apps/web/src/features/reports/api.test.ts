@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { todayUtc } from '@/shared/lib/days.ts';
 import { runQuery } from '@/test/fakeQuery.ts';
 import { fakeSupabase } from '@/test/fakeSupabase.ts';
-import { countsOf, periodRange, researchMetricsQuery, sumOf, todayUtc, topReason } from './api.ts';
+import { countsOf, periodRange, researchMetricsQuery, sumOf, topReason } from './api.ts';
 
 describe('researchMetricsQuery', () => {
   it('asks the database for the range and reads its counts', async () => {

@@ -121,6 +121,35 @@ describe('OutreachPage', () => {
     expect(items(await list('Drafts to approve'))).toHaveLength(3);
   });
 
+  it('opens the very draft a link names, also when it is on a colleague’s lead', async () => {
+    const user = userEvent.setup();
+    renderPage('/outreach?view=approve&draft=33');
+    expect(items(await list('Drafts to approve'))).toHaveLength(3);
+    expect(screen.getByRole('radio', { name: 'Everyone' })).toBeChecked();
+    await user.click(await screen.findByRole('button', { name: /^Approve/ }));
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('approve_draft', { p_draft_id: 33 }));
+    expect(fakeSupabase.rpc).not.toHaveBeenCalledWith('approve_draft', { p_draft_id: 31 });
+  });
+
+  it('opens the follow-up a link names, also when a colleague owns the lead', async () => {
+    answers({ followups_due: rpcOk([followupRow(), followupRow({ contact_id: 73, contact_name: 'Rina Bar', lead_owner_id: 'u2' })]) });
+    renderPage('/outreach?view=followups&person=73');
+    expect(await screen.findByRole('option', { name: /Rina Bar/, selected: true })).toBeInTheDocument();
+  });
+
+  it('never opens another draft in place of the one a link names', async () => {
+    const user = userEvent.setup();
+    renderPage('/outreach?view=approve&draft=99');
+    const box = await list('Drafts to approve');
+    expect(screen.getByText('This message no longer waits here')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Approve/ })).not.toBeInTheDocument();
+    await user.keyboard('a');
+    expect(fakeSupabase.rpc).not.toHaveBeenCalledWith('approve_draft', expect.anything());
+    await user.click(within(box).getByText('Galil Foods'));
+    expect(await screen.findByText("Written by Dana's agent")).toBeInTheDocument();
+    expect(screen.queryByText('This message no longer waits here')).not.toBeInTheDocument();
+  });
+
   it('to send: opens the message in the person’s own app, copies it, and marks it sent', async () => {
     const user = userEvent.setup();
     renderPage('/outreach?view=send');

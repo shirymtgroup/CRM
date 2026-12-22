@@ -7,7 +7,7 @@
 // and the next one opens; if the database refuses, it comes back with the reason.
 
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Inbox, SearchX } from 'lucide-react';
 import { DRAFT_CHANNELS, DRAFT_KINDS } from '@ymt/domain';
@@ -76,12 +76,21 @@ export function OutreachPage() {
   const people = useQuery(peopleQuery());
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
-  const [selectedKey, setSelectedKey] = useState<string | null>(() => {
-    const draft = params.get('draft');
-    const person = params.get('person');
-    return draft ? draft : person ? `p${person}` : null;
-  });
-  const [detailOpen, setDetailOpen] = useState(selectedKey !== null);
+  // The address may name one message (`?draft=`) or one follow-up (`?person=`): a lead's next step links here.
+  const { key: visit } = useLocation();
+  const named = params.get('draft') ?? (params.has('person') ? `p${params.get('person') ?? ''}` : null);
+  const [seenVisit, setSeenVisit] = useState(visit);
+  const [selectedKey, setSelectedKey] = useState(named);
+  /** The selected item is the one the address names, until the person moves on: then no other may take its place. */
+  const [following, setFollowing] = useState(named !== null);
+  const [detailOpen, setDetailOpen] = useState(named !== null);
+  if (visit !== seenVisit) {
+    // A link from this same screen, such as "Open the queue" after writing a follow-up.
+    setSeenVisit(visit);
+    setSelectedKey(named);
+    setFollowing(named !== null);
+    setDetailOpen(named !== null);
+  }
   const [asking, setAsking] = useState<'edit' | 'reject' | 'send' | 'logged' | 'write' | null>(null);
   const [busy, setBusy] = useState(false);
   const names = useMemo(() => new Map((people.data ?? []).map((person) => [person.id, person.display_name])), [people.data]);
@@ -96,10 +105,16 @@ export function OutreachPage() {
   const followupPasses = (row: FollowupDue, scope: Scope) => (scope === 'all' || row.lead_owner_id === me.id)
     && (filters.channel === null || row.channel === filters.channel);
 
+  const namedIsOthers = following && filters.scope === 'mine' && (view === 'followups'
+    ? (followups.data ?? NO_FOLLOWUPS).some((row) => followupKey(row) === selectedKey && !followupPasses(row, 'mine'))
+    : ofView(allDrafts, view).some((item) => String(item.id) === selectedKey && !inScope(item, 'mine')));
+  if (namedIsOthers) setFilters({ ...filters, scope: 'all' });
+
   const drafts = view === 'followups' ? NO_DRAFTS : ofView(allDrafts, view).filter((draft) => passes(draft, filters.scope) && !hidden.has(String(draft.id)));
   const due = (followups.data ?? NO_FOLLOWUPS).filter((row) => followupPasses(row, filters.scope) && !hidden.has(followupKey(row)));
   const keys = view === 'followups' ? due.map(followupKey) : drafts.map((draft) => String(draft.id));
-  const key = selectedKey !== null && keys.includes(selectedKey) ? selectedKey : keys[0] ?? null;
+  const missing = following && selectedKey !== null && !keys.includes(selectedKey);
+  const key = selectedKey !== null && keys.includes(selectedKey) ? selectedKey : missing ? null : keys[0] ?? null;
   const position = key === null ? 0 : keys.indexOf(key) + 1;
   const draft = view === 'followups' ? undefined : drafts.find((item) => String(item.id) === key);
   const followup = view === 'followups' ? due.find((row) => followupKey(row) === key) : undefined;
@@ -114,15 +129,21 @@ export function OutreachPage() {
     followups: (followups.data ?? NO_FOLLOWUPS).filter((row) => filters.scope === 'all' || row.lead_owner_id === me.id).length,
   };
 
+  /** The person's own choice (or the item after the one they decided on), no longer the address's. */
+  function choose(next: string | null) {
+    setSelectedKey(next);
+    setFollowing(false);
+  }
+
   function chooseView(next: OutreachView) {
     setParams(next === 'approve' ? {} : { view: next }, { replace: true });
-    setSelectedKey(null);
+    choose(null);
     setDetailOpen(false);
     if (next === 'followups') setFilters({ ...filters, kind: null });
   }
 
   function select(next: string) {
-    setSelectedKey(next);
+    choose(next);
     setDetailOpen(true);
   }
 
@@ -133,7 +154,7 @@ export function OutreachPage() {
     setAsking(null);
     setBusy(true);
     setHidden((list) => new Set(list).add(itemKey));
-    setSelectedKey(nextKeyAfter(keys, itemKey));
+    choose(nextKeyAfter(keys, itemKey));
     try {
       await change();
       await Promise.all(OUTREACH_INVALIDATES.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
@@ -166,7 +187,7 @@ export function OutreachPage() {
     if (asking !== null || keys.length === 0) return;
     if (document.activeElement?.getAttribute('role') === 'listbox') return;
     const next = keys[Math.min(keys.length - 1, Math.max(0, position - 1 + step))];
-    if (next) setSelectedKey(next);
+    if (next) choose(next);
   }
 
   useHotkeys({
@@ -182,7 +203,7 @@ export function OutreachPage() {
 
   const setFilter = (changes: Partial<Filters>) => {
     setFilters({ ...filters, ...changes });
-    setSelectedKey(null);
+    choose(null);
   };
   const clear = (name: string) => t('outreach.filter.clear', { filter: name });
   const query = view === 'followups' ? followups : source;
@@ -216,13 +237,12 @@ export function OutreachPage() {
         resizeKey="outreach"
         detailOpen={detailOpen}
         onBack={() => setDetailOpen(false)}
-        backLabel={t('outreach.back', { index: position, total: keys.length })}
+        backLabel={missing ? t('outreach.gone.back') : t('outreach.back', { index: position, total: keys.length })}
         master={(
           <>
             <QueueList label={t(`outreach.list.${view}` satisfies StringKey)} selectedKey={key} onSelect={select}>
               {view === 'followups' ? due.map((row) => <FollowupItem key={followupKey(row)} row={row} />) : drafts.map((item) => <DraftItem key={item.id} draft={item} />)}
             </QueueList>
-            <p className="px-4 py-4 text-xs text-subtle">{t('outreach.nothingSent')}</p>
           </>
         )}
         detail={draft ? (
@@ -234,6 +254,8 @@ export function OutreachPage() {
         ) : followup ? (
           <FollowupDetail key={followupKey(followup)} row={followup} position={position} total={keys.length} busy={busy}
             onWrite={() => setAsking('write')} onLogged={() => setAsking('logged')} />
+        ) : missing ? (
+          <EmptyState icon={Inbox} title={t('outreach.gone.title')}>{t('outreach.gone.body')}</EmptyState>
         ) : null}
       />
     );
@@ -243,7 +265,7 @@ export function OutreachPage() {
 
   return (
     <PageBody layout="flush" className="flex flex-col">
-      <PageHeader title={t('outreach.title')} subtitle={ready ? t('outreach.subtitle', { count: keys.length }) : undefined} />
+      <PageHeader title={t('outreach.title')} />
       <FilterBar end={<SegmentedControl label={t('outreach.view.label')} value={view} onChange={chooseView} options={viewOptions} />}>
         <SegmentedControl<Scope>
           label={t('outreach.scope.label')}

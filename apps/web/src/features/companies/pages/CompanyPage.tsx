@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, CalendarPlus, Ellipsis, Plus, Trash2 } from 'lucide-react';
+import { Briefcase, Building2, CalendarPlus, Ellipsis, ListTodo, Trash2 } from 'lucide-react';
 import { ActivityComposer } from '@/features/activities/components/ActivityComposer.tsx';
 import { ActivityTimeline } from '@/features/activities/components/ActivityTimeline.tsx';
 import { companyTimelineQuery } from '@/features/activities/index.ts';
@@ -15,18 +15,21 @@ import { ScheduleMeetingDialog } from '@/features/meetings/components/MeetingDia
 import { MeetingPanel } from '@/features/meetings/components/MeetingPanel.tsx';
 import { MeetingRows } from '@/features/meetings/components/MeetingRows.tsx';
 import { companyMeetingsQuery } from '@/features/meetings/index.ts';
-import { AddTaskForm } from '@/features/tasks/components/AddTaskForm.tsx';
+import { useRememberRecord } from '@/features/search/index.ts';
+import { TaskDialog } from '@/features/tasks/components/TaskDialog.tsx';
 import { TaskList } from '@/features/tasks/components/TaskList.tsx';
 import { companyTasksQuery } from '@/features/tasks/index.ts';
 import { useI18n } from '@/shared/i18n/index.ts';
+import { todayUtc } from '@/shared/lib/days.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import {
-  AgentMark, Avatar, Badge, Button, ButtonLink, CountBadge, EmptyState, Loaded, Menu, PageBody, PageHeader, RecordLayout, Section, Skeleton, SkeletonRows,
+  AgentMark, Avatar, Badge, ButtonLink, EmptyState, InlineEdit, Loaded, Menu, PageBody, PageHeader, RecordLayout, RecordTitle, Section, Skeleton, SkeletonRows,
   Tabs, buttonClasses, useConfirm, useHotkeys, useToast,
 } from '@/shared/ui/index.ts';
 import { companyDetailQuery, deleteCompany } from '../api.ts';
 import { CompanyDetails } from '../components/CompanyDetails.tsx';
 import { MarketsSection } from '../components/MarketsSection.tsx';
+import { useCompanyEdit } from '../hooks/useCompanyEdit.ts';
 import type { CompanyDetail } from '../types.ts';
 
 type TabKey = 'activity' | 'tasks' | 'meetings';
@@ -42,12 +45,17 @@ function RecordSkeleton() {
 }
 
 function CompanyRecord({ company }: { company: CompanyDetail }) {
+  useRememberRecord({ kind: 'company', id: company.id, title: company.name, detail: company.industry, to: `/companies/${company.id}` });
   const { t } = useI18n();
+  const { saveRequired, onError } = useCompanyEdit(company.id);
+  const labels = { name: t('companies.field.name'), industry: t('companies.field.industry'), country: t('companies.field.country') };
+  const editLabel = (field: string) => t('companies.editField', { field });
   const navigate = useNavigate();
   const toast = useToast();
   const confirm = useConfirm();
   const [tab, setTab] = useState<TabKey>('activity');
   const [newLead, setNewLead] = useState(false);
+  const [newTask, setNewTask] = useState(false);
   const [scheduling, setScheduling] = useState(false);
   const [openMeeting, setOpenMeeting] = useState<number | null>(null);
   // Read when the tab is first shown.
@@ -66,6 +74,7 @@ function CompanyRecord({ company }: { company: CompanyDetail }) {
     2: () => setTab('tasks'),
     3: () => setTab('meetings'),
     n: () => setNewLead(true),
+    t: () => setNewTask(true),
   });
 
   async function removeCompany() {
@@ -81,19 +90,26 @@ function CompanyRecord({ company }: { company: CompanyDetail }) {
 
   const openTasks = (tasks.data ?? []).filter((task) => !task.done);
   const doneTasks = (tasks.data ?? []).filter((task) => task.done);
-  const openCount = t('tasks.openCount', { count: openTasks.length });
   const people = company.contacts.filter((contact) => contact.status !== 'dismissed');
   const confirmed = company.contacts.filter((contact) => contact.status === 'confirmed');
 
   return (
     <>
       <PageHeader
+        record
         title={company.name}
         breadcrumb={[{ label: t('nav.companies'), to: '/companies' }]}
         actions={(
           <>
-            <Button variant="secondary" icon={CalendarPlus} onClick={() => setScheduling(true)}>{t('meetings.lead.meeting')}</Button>
-            <Button variant="secondary" icon={Plus} kbd="N" onClick={() => setNewLead(true)}>{t('leads.lead')}</Button>
+            <Menu
+              label={t('companies.addMenu')}
+              align="end"
+              items={[
+                { key: 'lead', label: t('leads.lead'), icon: Briefcase, onSelect: () => setNewLead(true) },
+                { key: 'meeting', label: t('meetings.lead.meeting'), icon: CalendarPlus, onSelect: () => setScheduling(true) },
+                { key: 'task', label: t('tasks.task'), icon: ListTodo, onSelect: () => setNewTask(true) },
+              ]}
+            />
             <Menu
               label={t('companies.more')}
               align="end"
@@ -115,17 +131,22 @@ function CompanyRecord({ company }: { company: CompanyDetail }) {
           </>
         )}
       >
-        <div className="flex items-start gap-3.5">
-          <Avatar name={company.name} shape="company" size={40} />
-          <div className="min-w-0">
-            <h2 className="tight text-2xl font-bold"><bdi>{company.name}</bdi></h2>
-            <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted">
-              <bdi>{company.industry}</bdi><span aria-hidden="true">·</span><bdi>{company.country}</bdi>
-              <Badge tone={company.is_client ? 'success' : 'neutral'}>{company.is_client ? t('companies.client') : t('companies.prospect')}</Badge>
-              {company.via_agent && <AgentMark>{t('companies.foundByAgent')}</AgentMark>}
-            </p>
-          </div>
-        </div>
+        <RecordTitle
+          mark={<Avatar name={company.name} shape="company" size={40} />}
+          title={company.name}
+          edit={{ label: editLabel(labels.name), onSave: saveRequired('name', labels.name), onError }}
+        >
+          {(['industry', 'country'] as const).map((field, index) => (
+            <span key={field} className="-ms-1.5 inline-flex max-w-full items-center">
+              {index > 0 && <span aria-hidden="true">·</span>}
+              <span>
+                <InlineEdit label={editLabel(labels[field])} placeholder={t('companies.add')} value={company[field]} onSave={saveRequired(field, labels[field])} onError={onError} />
+              </span>
+            </span>
+          ))}
+          {company.is_client && <Badge tone="success">{t('companies.client')}</Badge>}
+          {company.via_agent && <AgentMark>{t('companies.foundByAgent')}</AgentMark>}
+        </RecordTitle>
 
         {company.leads.length > 0 && (
           <section aria-label={t('companies.links')} className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -139,30 +160,20 @@ function CompanyRecord({ company }: { company: CompanyDetail }) {
           onChange={setTab}
           tabs={[
             { key: 'activity', label: t('companies.tab.activity') },
-            { key: 'tasks', label: t('companies.tab.tasks'), count: openTasks.length },
+            { key: 'tasks', label: t('companies.tab.tasks'), count: openTasks.length, attention: openTasks.some((task) => task.due_date !== null && task.due_date < todayUtc()) },
             { key: 'meetings', label: t('nav.meetings') },
           ]}
         >
           {tab === 'activity' ? (
             <div className="flex flex-col gap-5">
               <ActivityComposer id={COMPOSER_ID} companyId={company.id} contacts={confirmed} />
-              <Section title={t('tasks.open')} badge={<CountBadge tone="quiet" count={openTasks.length} label={openCount} />}>
-                <Loaded query={tasks}>{() => <TaskList tasks={openTasks} label={t('tasks.open')} empty={t('tasks.noneOpen')} />}</Loaded>
-              </Section>
-              <Section title={t('activities.title')}>
-                <Loaded query={timeline}>{(entries) => <ActivityTimeline entries={entries} label={t('activities.title')} />}</Loaded>
-              </Section>
+              <Loaded query={timeline}>{(entries) => <ActivityTimeline entries={entries} label={t('activities.title')} />}</Loaded>
             </div>
           ) : tab === 'meetings' ? (
-            <Section title={t('nav.meetings')} actions={<Button size="sm" variant="ghost" icon={CalendarPlus} onClick={() => setScheduling(true)}>{t('flowAction.do.schedule')}</Button>}>
-              <Loaded query={meetings}>{(list) => <MeetingRows meetings={list} label={t('nav.meetings')} onOpen={(meeting) => setOpenMeeting(meeting.id)} />}</Loaded>
-            </Section>
+            <Loaded query={meetings}>{(list) => <MeetingRows meetings={list} label={t('nav.meetings')} onOpen={(meeting) => setOpenMeeting(meeting.id)} />}</Loaded>
           ) : (
             <div className="flex flex-col gap-5">
-              <Section title={t('tasks.open')} badge={<CountBadge tone="quiet" count={openTasks.length} label={openCount} />}>
-                <Loaded query={tasks}>{() => <TaskList tasks={openTasks} label={t('tasks.open')} empty={t('tasks.noneOpen')} />}</Loaded>
-              </Section>
-              <Section title={t('tasks.addTitle')}><AddTaskForm companyId={company.id} /></Section>
+              <Loaded query={tasks}>{() => <TaskList tasks={openTasks} label={t('tasks.open')} empty={t('tasks.noneOpen')} />}</Loaded>
               {doneTasks.length > 0 && <Section title={t('tasks.done')}><TaskList tasks={doneTasks} label={t('tasks.done')} empty="" /></Section>}
             </div>
           )}
@@ -170,6 +181,7 @@ function CompanyRecord({ company }: { company: CompanyDetail }) {
       </RecordLayout>
       <MeetingPanel meetingId={openMeeting} onClose={() => setOpenMeeting(null)} />
       <ScheduleMeetingDialog from={scheduling ? { kind: 'company', company: { id: company.id, name: company.name } } : null} onClose={() => setScheduling(false)} />
+      <TaskDialog mode={newTask ? { kind: 'new', company: { id: company.id, name: company.name } } : null} onClose={() => setNewTask(false)} />
       <NewLeadDialog open={newLead} onClose={() => setNewLead(false)} companyId={company.id} />
     </>
   );

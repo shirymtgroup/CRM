@@ -3,10 +3,11 @@
 Status: Phase 1 complete · 2026-12-09 · Prototype: `design/prototype/index.html` · Judgement calls: `design/decisions.md`
 
 This document is the specification for the user interface of the rebuilt app (`apps/web`). It uses the vocabulary of
-`docs/GLOSSARY.md`. Where it disagrees with `docs/DESIGN_SYSTEM.md` (the old design), this document wins.
+`docs/GLOSSARY.md`. Where it disagrees with `docs/DESIGN_SYSTEM.md` (the old design), this document wins. Sections 1 to 10
+are the plan of the redesign; **where section 11 disagrees with them, section 11 wins**.
 
 Contents: 1 Audit · 2 Principles · 3 Information architecture · 4 Tokens · 5 Components · 6 Shared layouts ·
-7 Screens · 8 Keyboard · 9 States, accessibility, RTL · 10 What Phase 2 changes in code
+7 Screens · 8 Keyboard · 9 States, accessibility, RTL · 10 What Phase 2 changes in code · 11 The app today
 
 ---
 
@@ -777,7 +778,7 @@ For each screen: regions, what each width shows, the primary action, secondary a
 
 | Scope | Keys |
 |---|---|
-| Anywhere | `Ctrl K` or `/` palette · `?` shortcuts · `G` then `T` Today, `R` Review, `F` Lead flow, `O` Outreach, `M` Meetings, `C` Companies, `S` Search templates, `L` Lists, `P` Reports, `,` Settings · `N` new (company, or the screen's own "new") · `Esc` close panel, popover or dialog |
+| Anywhere | `Ctrl K` or `/` palette · `?` shortcuts · `G` then `T` Today, `R` Review, `F` Lead flow, `O` Outreach, `M` Meetings, `K` Tasks, `C` Companies, `S` Search templates, `L` Lists, `P` Reports, `,` Settings · `N` new (company, or the screen's own "new") · `Esc` close panel, popover or dialog |
 | Any list or queue | `J` / `K` or arrows move · `Enter` open · `Space` quick view · `X` select |
 | Review | `A` accept · `V` verify · `D` defer · `R` reject · `O` open full card · `U` undo |
 | Outreach | `Ctrl Enter` approve & open / mark as sent · `R` reject · `E` edit body |
@@ -822,3 +823,51 @@ Single-letter keys are ignored while typing in a field. Every shortcut is shown 
 4. Sign-in and Today pages (they already exist) move to the new layouts.
 5. Storybook, typecheck, lint, tests and both builds stay green; visual check in both languages, both themes, desktop
    and phone.
+
+---
+
+## 11. The app today: say each thing once
+
+Written on 2026-12-21, after a pass over every screen that took away what was said twice. New screens follow these rules.
+
+### 11.1 Rules
+
+1. **Say each thing once.** A fact has one place on a screen. A title is not repeated as a heading, a breadcrumb and a
+   row. A panel does not repeat what the row behind it says. Column titles show once, above the first group.
+2. **One place per action.** A record's actions are one **Add** menu in its header and, where it can end, one **Close**
+   menu. The next step is the only other button. The same action is never offered twice on one screen.
+3. **Empty is quiet.** An empty section is hidden, or is one line or one small button ("+ India"). An empty field shows
+   only while the person asks to see all fields. No box says "nothing here" beside content that matters.
+4. **Amber separates.** It marks the rows that wait for you among rows that do not. In a list where every row waits for
+   you, no row is amber.
+5. **No filler.** No subtitle that explains a screen its title already names, no counts of zero, no number that leads
+   nowhere. A figure that would mislead is left out with the reason (the win rate below ten closed leads).
+6. **Colour is a hint, words carry the meaning.** A status is its name with a dot, on a 14% tint of the dot's colour.
+
+### 11.2 What this changed
+
+- **Navigation.** Ten destinations: **Tasks** (`/tasks`, `G` then `K`) stands between Meetings and Companies.
+- **Search.** `Ctrl K` finds companies, people and open leads as well as screens, from two characters on.
+- **Record pages** (lead, company, search template). One title, `RecordTitle`: the page's `h1`, in the body,
+  edited in place, with `Enter` to save. The header bar holds only the way back and the menus.
+- **Today** has no tiles: the list itself, overdue first, then the lead flow at the side.
+- **Meetings** has a **week** view, and a meeting's panel prepares it: who comes, what was said last, open tasks. A
+  meeting is added to a calendar by link or file.
+- **The company board** has no footers or totals per group.
+- **Reports** opens on **Pipeline**: four figures, the valuable leads that went quiet, open value by stage, revenue by
+  month, and one table of where the business comes from (market, sector, owner or deal model).
+- **Phone.** The header's actions share the title's row when they fit.
+
+### 11.3 Charts
+
+- `BarList` compares amounts by name; `ColumnChart` shows one series over time. One series has one colour (`--chart`) and
+  no legend, because its title names it. Bars are at most 24px thick, rounded at the value's end and square at the base.
+- Every column carries its value on its cap, so there is no value axis. Pointing at a column gives the exact figure, and
+  the same figures are a table for screen readers. Text is never in the chart's colour.
+- Time runs left to right in both languages; bars grow from the reading start edge.
+
+### 11.4 Two scripts in one line
+
+A name may be in the other script than the screen. `dir="auto"` goes on the element that truncates (or it is a `<bdi>` with
+`block truncate`), never on a child of it, so that the ellipsis falls at the end of the name. `index.css` gives such
+elements `text-align: match-parent`, so that an English name in a Hebrew list still lines up with the rows around it.

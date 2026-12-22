@@ -6,11 +6,13 @@ import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Copy, Download, Pause, Play, Search, Sparkles, Target } from 'lucide-react';
 import { offeringsQuery } from '@/features/leads/index.ts';
-import { ALL_TIME_FROM, researchMetricsQuery, sumOf, todayUtc, topReason } from '@/features/reports/api.ts';
+import { ALL_TIME_FROM, researchMetricsQuery, sumOf, topReason } from '@/features/reports/api.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
+import { todayUtc } from '@/shared/lib/days.ts';
+import { downloadText } from '@/shared/lib/download.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import {
-  Badge, Button, ButtonLink, EmptyState, Loaded, NextStep, PageBody, PageHeader, RecordLayout, Section, Skeleton, SkeletonRows, StatTile,
+  Badge, Button, ButtonLink, EmptyState, Loaded, NextStep, PageBody, PageHeader, RecordLayout, RecordTitle, Section, Skeleton, SkeletonRows, StatTile,
   StatusBadge, statusTone, useToast,
 } from '@/shared/ui/index.ts';
 import { setTemplateStatus, templateDetailQuery, templateSessionsQuery, type TemplateDetail, type TemplateSession, type TemplateVersion } from '../api.ts';
@@ -18,6 +20,7 @@ import { CriteriaSections } from '../components/CriteriaSections.tsx';
 import { SessionPanel } from '../components/SessionPanel.tsx';
 import { TemplateSettings } from '../components/TemplateSettings.tsx';
 import { VersionPanel } from '../components/VersionPanel.tsx';
+import { useTemplateEdit } from '../hooks/useTemplateEdit.ts';
 import { sessionStatusLabel, skipReasonLabel, templateStatusLabel } from '../labels.ts';
 import { agentPrompt, promptMarkdown } from '../prompt.ts';
 
@@ -29,15 +32,6 @@ function RecordSkeleton() {
       <SkeletonRows rows={6} />
     </div>
   );
-}
-
-function download(name: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
 }
 
 function Sessions({ sessions, onOpen }: { sessions: readonly TemplateSession[]; onOpen: (session: TemplateSession) => void }) {
@@ -97,6 +91,7 @@ function TemplateRecord({ template }: { template: TemplateDetail }) {
   const metrics = useQuery(researchMetricsQuery({ from: ALL_TIME_FROM, to: todayUtc() }));
   const [openSession, setOpenSession] = useState<TemplateSession | null>(null);
   const [openVersion, setOpenVersion] = useState<TemplateVersion | null>(null);
+  const edit = useTemplateEdit(template.id);
   const status = useAction(async (next: 'active' | 'paused') => {
     try {
       return await setTemplateStatus(template.id, next);
@@ -132,7 +127,7 @@ function TemplateRecord({ template }: { template: TemplateDetail }) {
   function exportPrompt() {
     if (!current) return;
     const names = new Map(offeringList.map((offering) => [offering.code, language === 'he' ? offering.name_he : offering.name_en]));
-    download(`${template.code}-prompt.md`, promptMarkdown({
+    downloadText(`${template.code}-prompt.md`, promptMarkdown({
       template: { ...template, owner: template.owner?.display_name ?? null }, version: current.version, criteria: current.criteria, offerings: names,
     }), 'text/markdown;charset=utf-8');
   }
@@ -146,12 +141,13 @@ function TemplateRecord({ template }: { template: TemplateDetail }) {
   return (
     <>
       <PageHeader
+        record
         title={`${template.code} · ${template.name}`}
         breadcrumb={[{ label: t('nav.searchTemplates'), to: '/search' }]}
         actions={(
           <>
             <Button variant="secondary" icon={Download} disabled={current === null} disabledReason={t('templates.noCriteria')} onClick={exportPrompt}>{t('templates.export')}</Button>
-            {statusButton}
+            {!paused && statusButton}
           </>
         )}
       />
@@ -169,19 +165,14 @@ function TemplateRecord({ template }: { template: TemplateDetail }) {
           </>
         )}
       >
-        <div className="flex items-start gap-3.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-primary-soft text-primary"><Target aria-hidden="true" size={20} /></span>
-          <div className="min-w-0">
-            <h2 dir="auto" className="tight text-2xl font-bold">{template.name}</h2>
-            <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted">
-              <Badge><bdi dir="ltr">{template.code}</bdi></Badge>
-              <StatusBadge tone={statusTone('searchTemplate', template.status)}>{templateStatusLabel(t, template.status)}</StatusBadge>
-              {current && <span>{t('templates.versionUpdated', { version: current.version, date: format.date(current.created_at) })}</span>}
-              <span aria-hidden="true">·</span>
-              <span>{template.owner ? t('templates.ownerIs', { name: template.owner.display_name }) : t('templates.noOwner')}</span>
-            </p>
-          </div>
-        </div>
+        <RecordTitle
+          mark={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-primary-soft text-primary"><Target aria-hidden="true" size={20} /></span>}
+          title={template.name}
+          edit={{ label: t('templates.editField', { field: t('templates.field.name') }), onSave: (next) => edit.saveName(next), onError: edit.onError }}
+        >
+          <Badge><bdi dir="ltr">{template.code}</bdi></Badge>
+          {paused && <StatusBadge tone={statusTone('searchTemplate', template.status)}>{templateStatusLabel(t, template.status)}</StatusBadge>}
+        </RecordTitle>
 
         {paused
           ? (
@@ -197,15 +188,15 @@ function TemplateRecord({ template }: { template: TemplateDetail }) {
             </NextStep>
           )}
 
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <StatTile label={t('templates.stat.found')} value={row?.leads_created ?? 0} detail={t('templates.stat.inSessions', { count: row?.sessions ?? 0 })} />
-          <StatTile label={t('templates.stat.rate')} value={row?.acceptance_rate === null || row === undefined ? 0 : Math.round(row.acceptance_rate * 100)}
-            detail={row && row.reviewed > 0 ? t('templates.stat.rateDetail', { accepted: row.accepted, reviewed: row.reviewed }) : t('templates.stat.noneDecided')} />
-          <StatTile label={t('templates.stat.waiting')} value={row?.pending ?? 0} attention={(row?.pending ?? 0) > 0} to="/review"
-            detail={(row?.pending ?? 0) > 0 ? t('templates.stat.goReview') : undefined} />
+        {row && row.sessions + row.leads_created > 0 && <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <StatTile label={t('templates.stat.found')} value={row.leads_created} detail={t('templates.stat.inSessions', { count: row.sessions })} />
+          <StatTile label={t('templates.stat.rate')} value={row.acceptance_rate === null ? null : Math.round(row.acceptance_rate * 100)} format={(value) => format.percent(value / 100)}
+            detail={row.reviewed > 0 ? t('templates.stat.rateDetail', { accepted: row.accepted, reviewed: row.reviewed }) : t('templates.stat.noneDecided')} />
+          <StatTile label={t('templates.stat.waiting')} value={row.pending} attention={row.pending > 0} to="/review"
+            detail={row.pending > 0 ? t('templates.stat.goReview') : undefined} />
           <StatTile label={t('templates.stat.skipped')} value={skipped}
             detail={commonSkip ? t('templates.stat.mostly', { reason: skipReasonLabel(t, commonSkip) }) : undefined} />
-        </div>
+        </div>}
 
         {current
           ? <CriteriaSections key={current.id} templateId={template.id} version={current.version} criteria={current.criteria} offerings={offeringList} />

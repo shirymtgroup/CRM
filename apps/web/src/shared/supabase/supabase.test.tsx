@@ -84,9 +84,11 @@ describe('useRealtimeInvalidation', () => {
   it('also refreshes the queries assembled from the changed table', () => {
     const { queryClient, onChange } = subscribe();
     queryClient.setQueryData(['leads', 'flow', { owner: 'me' }], []);
+    queryClient.setQueryData(['leads', 'review', 'review'], []);
     queryClient.setQueryData(['leads', 'detail', 1], {});
     queryClient.setQueryData(['companies', 'detail', 7], {});
     onChange({ table: 'exclusions' });
+    expect(queryClient.getQueryState(['leads', 'review', 'review'])?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(['leads', 'flow', { owner: 'me' }])?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(['companies', 'detail', 7])?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(['leads', 'detail', 1])?.isInvalidated).toBe(false);

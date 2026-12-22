@@ -4,8 +4,9 @@ The internal CRM of YMT Group: lead research, review, outreach with legal gates,
 in Hebrew (right to left) and English. A person decides and a person sends; the system never sends anything itself.
 Each person's own Claude can work on the CRM as an **agent** that only adds and proposes.
 
-This is the rewrite (branch `rewrite`). The old app in `server/`, `client/` and `shared/` is frozen and stays until
-cut-over; its README is `docs/OLD_APP_README.md`.
+The app is live at https://ymt-crm.ymt-web.workers.dev. **A push to `main` deploys it** after the checks pass, so work on a
+branch and merge. The old app in `server/`, `client/` and `shared/` is frozen and stays until the rewrite has replaced it;
+its README is `docs/OLD_APP_README.md`.
 
 ## How it is built
 
@@ -56,6 +57,7 @@ the one Supabase project, so what you change is real data.
 | `npm test -w packages/domain` | The pure rules |
 | `npm test -w packages/mcp` | The MCP tools |
 | `npm test -w apps/web` | Components, stories, the data layer |
+| `npm run test:e2e -w apps/web` | The built app in a browser against a fake backend: flows, accessibility, both languages and themes |
 | `npm run typecheck -w apps/web`, `npm run lint -w apps/web` | Types against the generated database types; lint and import directions |
 | `npm test -w tools/import-legacy` | The copy from the old SQLite file |
 | `npm run dry-run -w tools/import-legacy -- ../../data/ymt.db` | Rehearses the import of the real data through every migration |
@@ -64,12 +66,13 @@ the one Supabase project, so what you change is real data.
 
 ## Deploy it
 
-Step by step in `docs/OPERATIONS.md`:
+A push to `main` does all of this by itself (`docs/OPERATIONS.md`, section 10): checks, a backup, pending migrations, the
+`mcp` function, the web app. By hand, step by step in `docs/OPERATIONS.md`:
 
 - **Database:** rehearse with the tests above, back up, then `npx supabase db push --remote`; regenerate the types
   (`npx supabase gen types typescript --linked > apps/web/src/shared/supabase/database.types.ts`).
 - **Functions:** `npx supabase functions deploy mcp --no-verify-jwt --project-ref znjrfzrymnwkeeffapvz`.
-- **Web app:** `npm run build -w apps/web`, then Cloudflare static hosting with `npx wrangler` (not deployed yet).
+- **Web app:** `npm run build -w apps/web`, then `npx wrangler deploy` from `apps/web`.
 
 Accounts: everything is under the `shirymtgroup` GitHub account and reached from the command line only (`CLAUDE.md`).
 Secrets (database password, Google client secret) are typed by a person, never written into tracked files.

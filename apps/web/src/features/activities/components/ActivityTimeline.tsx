@@ -2,9 +2,8 @@
 // a reopening) are shown as steps in words, not as their stored text.
 
 import { ACTIVITY_CHANNELS, ACTIVITY_DIRECTIONS, CLOSE_REASONS, LEAD_STAGES } from '@ymt/domain';
-import { History } from 'lucide-react';
 import { useFormat, useI18n, type StringKey, type Translate } from '@/shared/i18n/index.ts';
-import { AgentMark, EmptyState, Timeline, TimelineItem } from '@/shared/ui/index.ts';
+import { AgentMark, Timeline, TimelineItem } from '@/shared/ui/index.ts';
 import type { TimelineEntry } from '../api.ts';
 
 function oneOf<Value extends string>(list: readonly Value[], value: string): value is Value {
@@ -55,7 +54,7 @@ interface ActivityTimelineProps {
 export function ActivityTimeline({ entries, label }: ActivityTimelineProps) {
   const { t } = useI18n();
   const format = useFormat();
-  if (entries.length === 0) return <EmptyState icon={History} title={t('activities.empty')}>{t('activities.emptyHint')}</EmptyState>;
+  if (entries.length === 0) return <p className="text-sm text-subtle">{t('activities.emptyHint')}</p>;
   return (
     <Timeline label={label}>
       {entries.map((entry) => {

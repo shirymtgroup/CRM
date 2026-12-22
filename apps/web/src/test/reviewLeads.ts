@@ -29,7 +29,7 @@ export function reviewLead(over: Partial<LeadEvidence> & { companyName?: string 
     template: { id: 2, code: 'IN-WATER', name: 'Water in India' }, version: { id: 4, version: 3, service_codes: ['IL-1'] },
     company: {
       id: 7, name: companyName, industry: 'Water', sector: null, subsector: null, country: 'Israel', website: 'aquapure.example', employees_min: 50,
-      employees_max: 200, revenue_usd_min: null, revenue_usd_max: null, israel_connection: 'hq_israel', export_proof: 'proven', markets: {},
+      employees_max: 200, revenue_usd_min: null, revenue_usd_max: null, israel_connection: 'hq_israel', export_proof: 'proven', markets: {}, excluded: [],
       contacts: [personAt({ lead_id: id })],
       facts: [{ id: 1, field: 'employees', value: '120', quote: null, checked_at: '2026-11-25T09:00:00Z', source: { url: 'https://aquapure.example/about', published_on: null } }],
     },

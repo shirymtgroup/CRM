@@ -14,17 +14,19 @@ export function GeneralSettingsPage() {
   return (
     <>
       <PageHeader title={t('settings.general.title')} breadcrumb={[{ label: t('nav.settings'), to: '/settings' }]} subtitle={t('settings.general.subtitle')} />
-      <Card className="flex flex-col gap-5 p-5">
-        <div className="flex flex-col gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-fg"><Languages aria-hidden="true" size={16} />{t('settings.general.language')}</h2>
-          <SegmentedControl<Language> label={t('settings.general.language')} value={language} onChange={setLanguage}
-            options={LANGUAGES.map((key) => ({ key, label: <span lang={key}>{LANGUAGE_NAMES[key]}</span> }))} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-fg"><Sun aria-hidden="true" size={16} />{t('settings.general.theme')}</h2>
-          <SegmentedControl<ThemePreference> label={t('settings.general.theme')} value={theme.preference} onChange={theme.choose}
-            options={THEME_PREFERENCES.map((key) => ({ key, label: t(`theme.${key}`), icon: THEME_ICONS[key] }))} />
-          <p className="text-xs text-subtle">{t('settings.general.themeHint')}</p>
+      <Card>
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-col items-start gap-2">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-fg"><Languages aria-hidden="true" size={16} />{t('settings.general.language')}</h2>
+            <SegmentedControl<Language> label={t('settings.general.language')} value={language} onChange={setLanguage}
+              options={LANGUAGES.map((key) => ({ key, label: <span lang={key}>{LANGUAGE_NAMES[key]}</span> }))} />
+          </div>
+          <div className="flex flex-col items-start gap-2">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-fg"><Sun aria-hidden="true" size={16} />{t('settings.general.theme')}</h2>
+            <SegmentedControl<ThemePreference> label={t('settings.general.theme')} value={theme.preference} onChange={theme.choose}
+              options={THEME_PREFERENCES.map((key) => ({ key, label: t(`theme.${key}`), icon: THEME_ICONS[key] }))} />
+            <p className="text-xs text-subtle">{t('settings.general.themeHint')}</p>
+          </div>
         </div>
       </Card>
     </>

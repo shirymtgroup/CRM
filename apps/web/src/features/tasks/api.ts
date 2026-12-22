@@ -1,17 +1,25 @@
 // Every read and write of tasks.
 
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, type QueryKey } from '@tanstack/react-query';
+import { todayUtc } from '@/shared/lib/days.ts';
 import { supabase } from '@/shared/supabase/client.ts';
 import { throwIfError, unwrap } from '@/shared/supabase/index.ts';
 import type { Tables } from '@/shared/supabase/index.ts';
 
 export const TASK_LIST_LIMIT = 500;
+/** How many done tasks the Tasks screen shows. */
+export const DONE_LIST_LIMIT = 100;
 
 export type Task = Tables<'tasks'>;
 export type Person = Pick<Tables<'profiles'>, 'id' | 'display_name'>;
+export const TASK_DESCRIPTION_MAX = 500;
 /** A task with the name of the person it is assigned to. */
 export type TaskWithAssignee = Task & { assignee: Person | null };
-export type TaskWithCompany = TaskWithAssignee & { company: Pick<Tables<'companies'>, 'id' | 'name'> | null };
+/** A task as the lists of several companies show it: with its company and, if it is about one, its lead. */
+export type TaskWithCompany = TaskWithAssignee & {
+  company: Pick<Tables<'companies'>, 'id' | 'name'> | null;
+  lead: Pick<Tables<'leads'>, 'id' | 'business_need'> | null;
+};
 
 export interface TaskInput {
   /** A task made by hand belongs to a company (rule R-TASK-02). */
@@ -23,16 +31,18 @@ export interface TaskInput {
   assignee_id: string;
   /** YYYY-MM-DD */
   due_date?: string | null;
+  /** The client owes this, not YMT: it is chased, and left out of "my tasks" (rule R-TASK-05). */
   is_client_commitment?: boolean;
 }
 
-const ASSIGNEE = 'assignee:profiles(id, display_name)';
-export const TASK_COLUMNS = `*, company:companies(id, name), ${ASSIGNEE}`;
+/** What can be changed on a task by hand; whether it is done has its own function. */
+export type TaskChanges = Partial<Pick<Task, 'description' | 'assignee_id' | 'due_date' | 'is_client_commitment'>>;
 
-/** Today's date in UTC as YYYY-MM-DD, the form `due_date` is stored in. */
-export function todayUtc(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
-}
+const ASSIGNEE = 'assignee:profiles(id, display_name)';
+export const TASK_COLUMNS = `*, company:companies(id, name), lead:leads(id, business_need), ${ASSIGNEE}`;
+
+/** One type for the keys of all lists over several companies, so a screen can switch between them. */
+const listKey = (...parts: unknown[]): QueryKey => ['tasks', ...parts];
 
 /** A task is overdue when it is open and its due date is before today, in UTC (rule R-TASK-06). */
 export function isOverdue(task: Pick<Task, 'due_date' | 'done'>, today: string = todayUtc()): boolean {
@@ -45,12 +55,31 @@ export function isOverdue(task: Pick<Task, 'due_date' | 'done'>, today: string =
  */
 export function openTasksQuery({ assigneeId }: { assigneeId?: string } = {}) {
   return queryOptions({
-    queryKey: ['tasks', 'open', { assigneeId: assigneeId ?? null }],
+    queryKey: listKey('open', { assigneeId: assigneeId ?? null }),
     queryFn: async (): Promise<TaskWithCompany[]> => {
       let query = supabase.from('tasks').select(TASK_COLUMNS).eq('done', false);
       if (assigneeId !== undefined) query = query.eq('assignee_id', assigneeId).eq('is_client_commitment', false);
       return unwrap(await query.order('due_date', { ascending: true, nullsFirst: false }).order('id').limit(TASK_LIST_LIMIT));
     },
+  });
+}
+
+/** What clients owe us: the open client commitments, earliest due date first. They are nobody's own task, so they have a list of their own. */
+export function clientCommitmentsQuery() {
+  return queryOptions({
+    queryKey: listKey('commitments'),
+    queryFn: async (): Promise<TaskWithCompany[]> => unwrap(await supabase.from('tasks').select(TASK_COLUMNS)
+      .eq('done', false).eq('is_client_commitment', true)
+      .order('due_date', { ascending: true, nullsFirst: false }).order('id').limit(TASK_LIST_LIMIT)),
+  });
+}
+
+/** The newest done tasks (the database keeps no time of completion). */
+export function doneTasksQuery() {
+  return queryOptions({
+    queryKey: listKey('done'),
+    queryFn: async (): Promise<TaskWithCompany[]> => unwrap(await supabase.from('tasks').select(TASK_COLUMNS)
+      .eq('done', true).order('id', { ascending: false }).limit(DONE_LIST_LIMIT)),
   });
 }
 
@@ -80,6 +109,14 @@ export async function createTask(input: TaskInput): Promise<Task> {
     due_date: input.due_date ?? null,
     is_client_commitment: input.is_client_commitment ?? false,
   }).select().single();
+  return unwrap(answer);
+}
+
+/** Saves changes made in the task's form. */
+export async function updateTask(id: number, changes: TaskChanges): Promise<Task> {
+  const { description, ...rest } = changes;
+  const values = description === undefined ? rest : { ...rest, description: description.trim() };
+  const answer = await supabase.from('tasks').update(values).eq('id', id).select().single();
   return unwrap(answer);
 }
 

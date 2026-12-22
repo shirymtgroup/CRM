@@ -5,14 +5,13 @@ import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarDays, ListTodo, Mail, MessageCircle, Phone, StickyNote, UserRound } from 'lucide-react';
 import { useProfile } from '@/features/auth/index.ts';
-import { createTask, peopleQuery } from '@/features/tasks/index.ts';
+import { TASK_DESCRIPTION_MAX, createTask, peopleQuery } from '@/features/tasks/index.ts';
 import { useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { Checkbox, Composer, ErrorBox, Select, TextInput, useToast, type ComposerMode } from '@/shared/ui/index.ts';
 import { logActivity, type ActivityChannel, type ActivityDirection } from '../api.ts';
 
 export const ACTIVITY_SUMMARY_MAX = 5000;
-export const TASK_DESCRIPTION_MAX = 500;
 
 type Mode = ActivityChannel | 'task';
 

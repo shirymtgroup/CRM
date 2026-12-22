@@ -2,7 +2,7 @@
 // needs a source) so that the person sees a plain sentence first.
 
 import { useQueryClient } from '@tanstack/react-query';
-import { DEPARTMENTS, LANGUAGES, PREFERRED_CHANNELS } from '@ymt/domain';
+import { DEPARTMENTS, LANGUAGES, PREFERRED_CHANNELS, webAddress } from '@ymt/domain';
 import { useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { EntityForm, type Field, type StoredValues } from '@/shared/ui/index.ts';
 import { createContact, updateContact, type Contact, type ContactInput } from '../api.ts';
@@ -45,6 +45,8 @@ export function ContactForm({ companyId, contact, onDone }: ContactFormProps) {
   ];
 
   async function save(values: StoredValues<Name>) {
+    const linkedin = webAddress(text(values.linkedin_url));
+    if (linkedin === null && text(values.linkedin_url) !== null) throw new Error(t('contacts.linkedinInvalid'));
     const input: ContactInput = {
       company_id: companyId,
       full_name: text(values.full_name) ?? '',
@@ -55,7 +57,7 @@ export function ContactForm({ companyId, contact, onDone }: ContactFormProps) {
       email: text(values.email),
       phone: text(values.phone),
       country: text(values.country),
-      linkedin_url: text(values.linkedin_url),
+      linkedin_url: linkedin,
       whatsapp_consent: values.whatsapp_consent === true,
       verified: values.verified === true,
       verified_source: values.verified === true ? text(values.verified_source) : null,

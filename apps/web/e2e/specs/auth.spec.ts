@@ -44,7 +44,8 @@ test.describe('signed in with an account that is not on the list', () => {
 
 test('signing out returns to the sign-in page and stays there after a reload', async ({ page }) => {
   await page.goto('/today');
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Shir Cohen: your account' }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();

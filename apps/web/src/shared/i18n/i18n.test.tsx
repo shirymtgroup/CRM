@@ -1,8 +1,9 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { localDay } from '@/shared/lib/days.ts';
 import { I18nProvider, useI18n } from './I18nProvider.tsx';
-import { createFormat, localDay, localeOf, shortDay, useFormat } from './format.ts';
+import { createFormat, localeOf, shortDay, useFormat } from './format.ts';
 import { en } from './strings/en.ts';
 import { he } from './strings/he.ts';
 import { translate, type StringKey } from './translate.ts';
@@ -29,6 +30,16 @@ describe('translate', () => {
   it('fills the placeholders', () => {
     expect(translate('en', 'nav.countLabel', { count: 3 })).toBe('3 waiting');
     expect(translate('he', 'nav.countLabel', { count: 3 })).toBe('3 ממתינים');
+  });
+
+  it('uses the singular form for a count of one, where a string has one', () => {
+    expect(translate('en', 'flow.daysHere', { count: 1 })).toBe('1 day here');
+    expect(translate('en', 'flow.daysHere', { count: '1' })).toBe('1 day here');
+    expect(translate('en', 'flow.daysHere', { count: 2 })).toBe('2 days here');
+    expect(translate('en', 'flow.daysHere', { count: 0 })).toBe('0 days here');
+    expect(translate('he', 'flow.daysHere', { count: 1 })).toBe('יום אחד בשלב');
+    expect(translate('en', 'companies.board.caption', { count: 1, group: 'Quote' })).toBe('Quote: 1 company');
+    expect(translate('en', 'nav.countLabel', { count: 1 })).toBe('1 waiting');
   });
 
   it('fails loudly on a missing value or an unknown key', () => {

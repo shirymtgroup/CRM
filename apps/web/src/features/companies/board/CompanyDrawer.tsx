@@ -6,22 +6,27 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ChevronDown, ChevronUp, Mail, Phone, X } from 'lucide-react';
-import { localDay, shortDay, useI18n } from '@/shared/i18n/index.ts';
+import { webAddress } from '@ymt/domain';
+import { shortDay, useI18n } from '@/shared/i18n/index.ts';
+import { localDay } from '@/shared/lib/days.ts';
 import {
   Avatar, Badge, Button, ExternalLink, IconButton, ResizeHandle, TextInput, Textarea, paneWidthStyle, usePaneWidth, useToast,
 } from '@/shared/ui/index.ts';
-import { COMPANY_LIMITS } from '../components/NewCompanyDialog.tsx';
+import { COMPANY_LIMITS } from '../types.ts';
 import type { CompanyListRow, MandateOption } from '../types.ts';
 import { DateField, MandateCell, NEXT_STEP_MAX, OwnerCell, ReapproachCell, StatusCell, type EditRow } from './cells.tsx';
-import { reapproachSwatch, statusSwatch } from './display.ts';
 import { hasSavedNextStep } from './edits.ts';
 import { isNextStepOverdue, type BoardPeople } from './model.ts';
 
-const withScheme = (website: string) => (/^[a-z]+:\/\//i.test(website) ? website : `https://${website}`);
 const LOST = ['not_interested', 'no_answer', 'not_relevant', 'closed_other'];
 /** The database's limits (companies_text_limits, companies.original_disqualification, tasks_text_limits). Description has none. */
 const NOTES_MAX = COMPANY_LIMITS.notes;
 const DISQUALIFICATION_MAX = 500;
+
+function LinkedIn({ address }: { address: string | null }) {
+  const href = webAddress(address);
+  return href === null ? null : <ExternalLink href={href}>LinkedIn</ExternalLink>;
+}
 
 interface CompanyDrawerProps {
   row: CompanyListRow;
@@ -57,6 +62,7 @@ export function CompanyDrawer({ row, people, mandates, onEdit, onClose, onStep, 
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const website = webAddress(row.website);
   const save = (changes: Parameters<EditRow>[1]) => { void onEdit(row.id, changes); };
   const lostNote = LOST.includes(row.board_status) ? row.current_lead?.close_note ?? null : null;
 
@@ -72,11 +78,11 @@ export function CompanyDrawer({ row, people, mandates, onEdit, onClose, onStep, 
         <Avatar name={row.name} shape="company" size={32} />
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-2 text-xl font-semibold text-fg">
-            <span className="truncate"><bdi>{row.name}</bdi></span>
+            <span dir="auto" className="truncate">{row.name}</span>
             {row.is_client && <Badge tone="success">{t('companies.client')}</Badge>}
           </h2>
           <div className="flex flex-wrap items-center gap-x-3 text-xs">
-            {row.website ? <ExternalLink href={withScheme(row.website)}>{row.website}</ExternalLink> : <span className="text-subtle">{t('companies.drawer.noWebsite')}</span>}
+            {website ? <ExternalLink href={website}>{row.website}</ExternalLink> : <span className="text-subtle">{row.website ?? t('companies.drawer.noWebsite')}</span>}
             <Link to={`/companies/${row.id}`} className="text-link underline decoration-primary-line underline-offset-2 hover:decoration-current">
               {t('companies.drawer.openPage')}
             </Link>
@@ -90,10 +96,10 @@ export function CompanyDrawer({ row, people, mandates, onEdit, onClose, onStep, 
       <div className="relative min-h-0 flex-1 overflow-auto px-4 pb-24 pt-1">
         <DrawerSection title={t('companies.drawer.section.status')}>
           <div className="grid grid-cols-2 gap-x-2.5 gap-y-2">
-            <Slot label={t('companies.board.column.status')} fill={statusSwatch(row.board_status).fill}><StatusCell row={row} onEdit={onEdit} /></Slot>
+            <Slot label={t('companies.board.column.status')}><StatusCell row={row} onEdit={onEdit} /></Slot>
             <Slot label={t('companies.board.column.owner')}><OwnerCell row={row} people={people} onEdit={onEdit} /></Slot>
             <Slot label={t('companies.board.column.mandate')}><MandateCell row={row} mandates={mandates} onEdit={onEdit} /></Slot>
-            <Slot label={t('companies.board.column.reapproach')} fill={row.reapproach === null ? undefined : reapproachSwatch(row.reapproach).fill}>
+            <Slot label={t('companies.board.column.reapproach')}>
               <ReapproachCell row={row} onEdit={onEdit} />
             </Slot>
             <div className="col-span-2 flex flex-col gap-1">
@@ -151,8 +157,8 @@ export function CompanyDrawer({ row, people, mandates, onEdit, onClose, onStep, 
                   <li key={contact.id} className="flex items-start gap-2">
                     <Avatar name={contact.full_name} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-fg"><bdi>{contact.full_name}</bdi></p>
-                      {contact.job_title && <p className="truncate text-xs text-subtle"><bdi>{contact.job_title}</bdi></p>}
+                      <p dir="auto" className="truncate text-sm font-medium text-fg">{contact.full_name}</p>
+                      {contact.job_title && <p dir="auto" className="truncate text-xs text-subtle">{contact.job_title}</p>}
                       <div className="flex flex-wrap gap-x-3 text-xs">
                         {contact.email && (
                           <a href={`mailto:${contact.email}`} aria-label={t('companies.drawer.email', { name: contact.full_name })} className="inline-flex items-center gap-1 text-link underline decoration-primary-line underline-offset-2">
@@ -164,7 +170,7 @@ export function CompanyDrawer({ row, people, mandates, onEdit, onClose, onStep, 
                             <Phone aria-hidden="true" size={12} /><bdi dir="ltr">{contact.phone}</bdi>
                           </a>
                         )}
-                        {contact.linkedin_url && <ExternalLink href={withScheme(contact.linkedin_url)}>LinkedIn</ExternalLink>}
+                        <LinkedIn address={contact.linkedin_url} />
                       </div>
                     </div>
                   </li>
@@ -201,7 +207,7 @@ export function CompanyDrawer({ row, people, mandates, onEdit, onClose, onStep, 
             {lostNote !== null && (
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-medium text-muted">{t('companies.drawer.closeNote')}</span>
-                <p dir="auto" className="align-parent whitespace-pre-wrap text-sm text-fg">{lostNote}</p>
+                <p dir="auto" className="whitespace-pre-wrap text-sm text-fg">{lostNote}</p>
               </div>
             )}
           </div>
@@ -222,12 +228,12 @@ function DrawerSection({ title, children }: { title: string; children: ReactNode
   );
 }
 
-/** A labelled box around a board cell (status, owner, mandate, approach again), filled with the cell's colour. */
-function Slot({ label, fill, children }: { label: string; fill?: string; children: ReactNode }) {
+/** A labelled box around a board cell (status, owner, mandate, approach again). */
+function Slot({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span aria-hidden="true" className="text-xs font-medium text-muted">{label}</span>
-      <div className="overflow-hidden rounded-control border border-line-strong bg-surface" style={fill ? { background: fill } : undefined}>{children}</div>
+      <div className="overflow-hidden rounded-control border border-line-strong bg-surface">{children}</div>
     </div>
   );
 }

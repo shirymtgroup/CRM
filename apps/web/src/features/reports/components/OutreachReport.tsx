@@ -7,7 +7,7 @@ import { BarChart3 } from 'lucide-react';
 import { CLOSE_REASONS } from '@ymt/domain';
 import { closeReasonLabel } from '@/features/leads/index.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
-import { Button, DataTable, EmptyState, Notice, ProgressBar, Section, StatTile, type DataColumn } from '@/shared/ui/index.ts';
+import { BarList, Button, DataTable, EmptyState, Notice, ProgressBar, Section, StatTile, type DataColumn } from '@/shared/ui/index.ts';
 import { outreachReportQuery, type OutreachReportRow } from '../api.ts';
 import { PeriodBar, usePeriod } from './Period.tsx';
 
@@ -26,23 +26,22 @@ export function totalsOf(rows: readonly OutreachReportRow[]): Totals {
   return { ...totals, close_reasons: reasons };
 }
 
-function Bars({ label, items }: { label: string; items: { key: string; label: string; count: number; of?: number }[] }) {
-  const { t } = useI18n();
+interface OutcomeBar {
+  key: string;
+  label: string;
+  count: number;
+  /** The whole the count is a part of: its share is written after it. */
+  of?: number;
+}
+
+function Bars({ label, items }: { label: string; items: readonly OutcomeBar[] }) {
   const format = useFormat();
-  const most = Math.max(0, ...items.map((item) => item.of ?? item.count));
   return (
     <Section title={label}>
-      <ul aria-label={label} className="flex flex-col gap-2">
-        {items.map((item) => (
-          <li key={item.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
-            <span className="truncate">{item.label}</span>
-            <span className="tabular text-muted">
-              {format.number(item.count)}{item.of !== undefined && item.of > 0 ? ` · ${t('outreach.report.percent', { value: percent(item.count, item.of) })}` : ''}
-            </span>
-            <span className="col-span-2"><ProgressBar value={item.count} max={most} label={item.label} /></span>
-          </li>
-        ))}
-      </ul>
+      <BarList label={label} max={Math.max(0, ...items.map((item) => item.of ?? item.count))} items={items.map((item) => ({
+        key: item.key, label: item.label, value: item.count,
+        text: item.of !== undefined && item.of > 0 ? `${format.number(item.count)} · ${format.percent(item.count / item.of)}` : format.number(item.count),
+      }))} />
     </Section>
   );
 }
@@ -73,7 +72,7 @@ export function OutreachReport() {
     { key: 'rate', label: t('outreach.report.column.rate'), width: '120px', render: (row) => (row.response_rate === null ? <span className="text-subtle">—</span> : (
       <span className="flex items-center gap-2">
         <span className="w-12"><ProgressBar value={row.response_rate} max={100} label={t('outreach.report.column.rate')} /></span>
-        <span className="tabular text-xs">{t('outreach.report.percent', { value: row.response_rate })}</span>
+        <span className="tabular text-xs">{format.percent(row.response_rate / 100)}</span>
       </span>
     )) },
     { key: 'rejected', label: t('outreach.report.column.rejected'), numeric: true, width: '96px', priority: 3, render: (row) => format.number(row.drafts_rejected) },
@@ -86,8 +85,8 @@ export function OutreachReport() {
         {period.problem && <Notice tone="signal">{period.problem}</Notice>}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <StatTile label={t('outreach.report.tile.approached')} value={total.approached}
-            detail={t('outreach.report.tile.approachedDetail', { messages: total.messages_sent, first: total.first_approaches_sent, followups: total.followups_sent })} />
-          <StatTile label={t('outreach.report.tile.rate')} value={percent(answered, total.approached)}
+            detail={t('outreach.report.tile.approachedDetail', { messages: total.messages_sent, followups: total.followups_sent })} />
+          <StatTile label={t('outreach.report.tile.rate')} value={total.approached > 0 ? percent(answered, total.approached) : null} format={(value) => format.percent(value / 100)}
             detail={total.approached > 0 ? t('outreach.report.tile.rateDetail', { answered, approached: total.approached }) : undefined} />
           <StatTile label={t('outreach.report.tile.meetings')} value={total.meetings} detail={t('outreach.report.tile.meetingsDetail', { won: total.won })} />
           <StatTile label={t('outreach.report.tile.waiting')} value={total.drafts_waiting} to="/outreach" attention={total.drafts_waiting > 0}

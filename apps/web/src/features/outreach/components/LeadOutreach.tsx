@@ -1,12 +1,12 @@
-// The Outreach block of a lead page: the lead's drafts and where each one stands, each opening in Outreach, and for
-// an open lead "Write first approach".
+// The Outreach block of a lead page: the lead's drafts and where each one stands, each opening in Outreach. Also the
+// "Write first approach" button of an open lead, for its next step.
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { PenLine } from 'lucide-react';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
-import { AgentMark, Badge, Button, CountBadge, Loaded, Section, SkeletonRows, StatusBadge, statusTone } from '@/shared/ui/index.ts';
+import { AgentMark, Badge, Button, Loaded, Section, SkeletonRows, StatusBadge, statusTone } from '@/shared/ui/index.ts';
 import { leadDraftsQuery } from '../api.ts';
 import { draftStatusLabel, kindLabel, kindTone, viewOfStatus } from '../labels.ts';
 import { firstLine } from '../text.ts';
@@ -30,16 +30,16 @@ export function WriteFirstApproach({ lead, size = 'md', variant = 'secondary' }:
   );
 }
 
-export function LeadOutreach({ lead }: { lead: { id: number; status: string; company_name: string } }) {
+/** The drafts of a lead; nothing when there are none. */
+export function LeadOutreach({ leadId }: { leadId: number }) {
   const { t } = useI18n();
   const format = useFormat();
-  const drafts = useQuery(leadDraftsQuery(lead.id));
-  const count = drafts.data?.length ?? 0;
+  const drafts = useQuery(leadDraftsQuery(leadId));
+  if ((drafts.data ?? []).length === 0 && !drafts.error) return null;
   return (
-    <Section title={t('outreach.lead.title')} badge={<CountBadge tone="quiet" count={count} label={t('outreach.lead.count', { count })} />}
-      actions={<WriteFirstApproach lead={lead} size="sm" />}>
+    <Section title={t('outreach.lead.title')}>
       <Loaded query={drafts} skeleton={<SkeletonRows rows={2} />}>
-        {(rows) => (rows.length === 0 ? <p className="text-sm text-subtle">{lead.status === 'open' ? t('outreach.lead.none') : t('outreach.lead.noneClosed')}</p> : (
+        {(rows) => (
           <ul aria-label={t('outreach.lead.title')} className="divide-y divide-line rounded-card border border-line">
             {rows.map((draft) => {
               const when = draft.sent_at ?? draft.reviewed_at ?? draft.created_at;
@@ -61,7 +61,7 @@ export function LeadOutreach({ lead }: { lead: { id: number; status: string; com
               );
             })}
           </ul>
-        ))}
+        )}
       </Loaded>
     </Section>
   );

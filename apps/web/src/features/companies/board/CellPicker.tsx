@@ -3,16 +3,15 @@
 // Escape closes; focus goes back to the trigger, or to the trigger that replaced it when the row moved to another
 // group (found by `focusKey`). With `multiple` it stays open and each choice toggles.
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
-import type { Swatch } from './display.ts';
 
 export interface PickerOption {
   value: string;
   label: string;
-  /** A coloured choice (a status): the fill and the colour of its label. */
-  swatch?: Swatch;
+  /** The colour of the choice (a status), shown as a dot. */
+  color?: string;
   /** Something drawn before the label (an avatar). */
   lead?: ReactNode;
   disabled?: boolean;
@@ -180,7 +179,6 @@ export function CellPicker({ label, options, selected, multiple = false, onPick,
         >
           {options.map((option) => {
             const chosen = selected.includes(option.value);
-            const look: CSSProperties | undefined = option.swatch ? { background: option.swatch.fill, color: option.swatch.ink } : undefined;
             return (
               <div
                 key={option.value}
@@ -192,15 +190,13 @@ export function CellPicker({ label, options, selected, multiple = false, onPick,
                 title={option.hint}
                 onClick={() => pick(option)}
                 onKeyDown={() => undefined}
-                style={look}
-                className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-control px-2.5 text-sm font-medium md:min-h-8 ${
-                  option.swatch ? 'justify-center hover:brightness-95 focus-visible:brightness-95' : 'text-fg hover:bg-hover focus-visible:bg-hover'
-                } ${option.disabled ? 'cursor-not-allowed opacity-45' : ''}`}
+                className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-control px-2.5 text-sm font-medium text-fg hover:bg-hover focus-visible:bg-hover md:min-h-8 ${option.disabled ? 'cursor-not-allowed opacity-45' : ''}`}
               >
+                {option.color && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: option.color }} />}
                 {option.lead}
-                <span className="min-w-0 truncate"><bdi>{option.label}</bdi></span>
+                <span dir="auto" className="min-w-0 truncate">{option.label}</span>
                 {option.hint && <span className="sr-only">{`(${option.hint})`}</span>}
-                {chosen && <Check aria-hidden="true" size={14} className={option.swatch ? '' : 'ms-auto text-primary'} />}
+                {chosen && <Check aria-hidden="true" size={14} className="ms-auto text-primary" />}
               </div>
             );
           })}

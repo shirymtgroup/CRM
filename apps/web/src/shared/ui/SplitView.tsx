@@ -130,8 +130,7 @@ export function QueueItem({ itemKey, title, summary, meta, end, unread = false, 
   const element = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // jsdom has no scrollIntoView.
-    if (selected && typeof element.current?.scrollIntoView === 'function') element.current.scrollIntoView({ block: 'nearest' });
+    if (selected) element.current?.scrollIntoView({ block: 'nearest' });
   }, [selected]);
 
   return (
@@ -148,10 +147,10 @@ export function QueueItem({ itemKey, title, summary, meta, end, unread = false, 
     >
       {selected && <span aria-hidden="true" className="absolute inset-y-0 start-0 w-0.5 bg-primary" />}
       <div className="flex items-center gap-2">
-        <span dir={dense ? 'auto' : undefined} className={`min-w-0 flex-1 truncate text-fg ${dense ? 'align-parent ' : ''}${dense ? 'text-sm' : 'text-base'} ${unread ? 'font-bold' : dense ? 'font-medium' : 'font-semibold'}`}>{title}</span>
+        <span dir={dense ? 'auto' : undefined} className={`min-w-0 flex-1 truncate text-fg ${dense ? '' : ''}${dense ? 'text-sm' : 'text-base'} ${unread ? 'font-bold' : dense ? 'font-medium' : 'font-semibold'}`}>{title}</span>
         {end && <span className="flex shrink-0 items-center gap-1.5 text-xs text-subtle">{end}</span>}
       </div>
-      {summary && <p dir="auto" className="align-parent mt-[3px] line-clamp-2 text-sm text-muted">{summary}</p>}
+      {summary && <p dir="auto" className="mt-[3px] line-clamp-2 text-sm text-muted">{summary}</p>}
       {meta && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-subtle">{meta}</div>}
     </div>
   );

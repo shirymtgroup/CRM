@@ -4,7 +4,7 @@
 
 import { queryOptions } from '@tanstack/react-query';
 import { supabase } from '@/shared/supabase/client.ts';
-import { throwIfError, unwrap } from '@/shared/supabase/index.ts';
+import { readAll, throwIfError, unwrap } from '@/shared/supabase/index.ts';
 import type { Json, Tables } from '@/shared/supabase/index.ts';
 import type { ShephaRow, WatchRow } from './importRows.ts';
 
@@ -64,9 +64,6 @@ export function watchListsQuery() {
   });
 }
 
-/** Rows per page when reading the companies of a list: the server sends at most 1,000 at a time. */
-const PAGE = 1000;
-
 function textRecord(value: Json | null): Record<string, string> | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
   const result: Record<string, string> = {};
@@ -93,14 +90,10 @@ export function watchListQuery(id: number) {
       const list: ListRow | null = unwrap(await supabase.from('watch_lists')
         .select('id, name, source_url, source_note, created_at, creator:profiles!watch_lists_created_by_fkey(display_name)').eq('id', id).maybeSingle());
       if (list === null) return null;
-      const entries: WatchEntry[] = [];
-      for (let from = 0; ; from += PAGE) {
-        const page = unwrap(await supabase.from('watch_list_entries')
-          .select('id, name, name_key, website, domain, country, notes, card_data, checks, created_at, lead:leads!watch_list_entries_lead_id_fkey(id, status)')
-          .eq('watch_list_id', id).order('id').range(from, from + PAGE - 1));
-        entries.push(...page.map((entry) => ({ ...entry, card_data: textRecord(entry.card_data), checks: checksOf(entry.checks) })));
-        if (page.length < PAGE) break;
-      }
+      const rows = await readAll((from, to) => supabase.from('watch_list_entries')
+        .select('id, name, name_key, website, domain, country, notes, card_data, checks, created_at, lead:leads!watch_list_entries_lead_id_fkey(id, status)')
+        .eq('watch_list_id', id).order('id').range(from, to));
+      const entries: WatchEntry[] = rows.map((entry) => ({ ...entry, card_data: textRecord(entry.card_data), checks: checksOf(entry.checks) }));
       return { id: list.id, name: list.name, source_url: list.source_url, source_note: list.source_note, created_at: list.created_at,
         creator: list.creator?.display_name ?? null, entries };
     },
@@ -111,16 +104,9 @@ export function watchListQuery(id: number) {
 export function exclusionsQuery(kind: ExclusionKind) {
   return queryOptions({
     queryKey: ['exclusions', 'list', kind],
-    queryFn: async () => {
-      const rows: (Exclusion & { creator: { display_name: string } | null })[] = [];
-      for (let from = 0; ; from += PAGE) {
-        const page = unwrap(await supabase.from('exclusions').select('*, creator:profiles!exclusions_created_by_fkey(display_name)')
-          .eq('kind', kind).order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, from + PAGE - 1));
-        rows.push(...page);
-        if (page.length < PAGE) break;
-      }
-      return rows;
-    },
+    queryFn: () => readAll<Exclusion & { creator: { display_name: string } | null }>((from, to) => supabase.from('exclusions')
+      .select('*, creator:profiles!exclusions_created_by_fkey(display_name)')
+      .eq('kind', kind).order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to)),
   });
 }
 

@@ -1,36 +1,16 @@
-// Today's own read: the drafts the signed-in person wrote (or their agent wrote for them) that wait for approval.
-// The rest of Today comes from the lead-flow board and the person's open tasks, read by those features.
+// Today's drafts: those that wait for this person's approval, by the same rule and from the same read as the badge and
+// the "Mine" list of Outreach, so that the row, the badge and the list it opens always agree. The rest of Today comes
+// from the lead-flow board, the meetings and the person's open tasks, read by those features.
 
 import { queryOptions } from '@tanstack/react-query';
-import { supabase } from '@/shared/supabase/client.ts';
-import { unwrap } from '@/shared/supabase/index.ts';
-import type { Tables } from '@/shared/supabase/index.ts';
+import { WAITING_STATUSES, isMine, outreachQueueQuery, type QueueDraft } from '@/features/outreach/index.ts';
 
-/** How many items a short list shows. */
-export const SHORT_LIST_LENGTH = 5;
+export type PendingDraft = Pick<QueueDraft, 'id' | 'lead_id'>;
 
-/** A count with the first few items, for a tile with a short list under it. */
-export interface ShortList<Item> {
-  count: number;
-  items: Item[];
-}
-
-export type PendingDraft = Pick<Tables<'drafts'>, 'id' | 'kind' | 'channel' | 'subject' | 'created_at' | 'lead_id'> & {
-  company: Pick<Tables<'companies'>, 'id' | 'name'> | null;
-  contact: Pick<Tables<'contacts'>, 'id' | 'full_name'> | null;
-};
-
-/** The drafts this person wrote (or their agent wrote for them) that wait for approval, oldest first. */
+/** The drafts that wait for this person to approve: on a lead they own, or written by them for a lead nobody owns. */
 export function myPendingDraftsQuery({ userId }: { userId: string }) {
   return queryOptions({
-    queryKey: ['drafts', 'pending', userId],
-    queryFn: async (): Promise<ShortList<PendingDraft>> => {
-      const answer = await supabase.from('drafts')
-        .select('id, kind, channel, subject, created_at, lead_id, company:companies(id, name), contact:contacts(id, full_name)', { count: 'exact' })
-        .eq('status', 'pending').eq('created_by', userId)
-        .order('created_at').limit(SHORT_LIST_LENGTH);
-      const items: PendingDraft[] = unwrap(answer);
-      return { count: answer.count ?? items.length, items };
-    },
+    ...outreachQueueQuery(WAITING_STATUSES),
+    select: (drafts: QueueDraft[]): PendingDraft[] => drafts.filter((draft) => draft.status === 'pending' && isMine(draft, userId)),
   });
 }

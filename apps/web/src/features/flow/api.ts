@@ -134,12 +134,8 @@ function lastAction(row: FlowBoardRow, now: Date): FlowLastAction | null {
 
 const textOrNull = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
-/**
- * One board card from one row, or null when the lead is not on the board: it left the flow (rejected or deferred,
- * rule R-FLOW-01) or its company is excluded (rule R-EXC-05).
- */
-export function boardCardFor(row: FlowBoardRow, settings: FollowupSettings, now: Date = new Date()): LeadFlowBoardCard | null {
-  if (isHiddenAsExcluded(row)) return null;
+/** Where one lead stands, from its row, or null when it left the flow (rejected or deferred, rule R-FLOW-01). */
+export function flowCardFor(row: FlowBoardRow, settings: FollowupSettings, now: Date = new Date()): LeadFlowBoardCard | null {
   const flow = leadFlowFor(flowInputFor(row, settings, now));
   if (flow === null) return null;
   const task = nextTask(row.company.tasks);
@@ -166,6 +162,11 @@ export function boardCardFor(row: FlowBoardRow, settings: FollowupSettings, now:
   };
 }
 
+/** One board card from one row, or null when the lead is not on the board: out of the flow, or its company is excluded (rule R-EXC-05). */
+export function boardCardFor(row: FlowBoardRow, settings: FollowupSettings, now: Date = new Date()): LeadFlowBoardCard | null {
+  return isHiddenAsExcluded(row) ? null : flowCardFor(row, settings, now);
+}
+
 /** The board: the rows that are in the flow, in the order they were read (newest first). */
 export function assembleBoard(rows: readonly FlowBoardRow[], settings: FollowupSettings, now: Date = new Date()): LeadFlowBoardCard[] {
   return rows.flatMap((row) => boardCardFor(row, settings, now) ?? []);
@@ -179,17 +180,20 @@ export function needsYou(card: Pick<LeadFlowBoardCard, 'flow'>): boolean {
 
 // ---------------------------------------------------------------- reading
 
+/** The leads with everything their flow is derived from. */
+const flowRows = () => supabase.from('leads').select(BOARD_COLUMNS)
+  .eq('company.tasks.done', false)
+  .in('company.contacts.status', ['confirmed', 'suggested'])
+  .eq('company.excluded.kind', 'company');
+const settingRows = () => supabase.from('settings').select('key, value').in('key', FOLLOWUP_SETTING_KEYS);
+
 /** Reads the board: at most 500 leads, newest first. */
 export async function fetchLeadFlowBoard({ owner, userId }: LeadFlowBoardArgs, now: Date = new Date()): Promise<LeadFlowBoardCard[]> {
-  let cards = supabase.from('leads').select(BOARD_COLUMNS)
-    .not('status', 'in', '(rejected,deferred)')
-    .eq('company.tasks.done', false)
-    .in('company.contacts.status', ['confirmed', 'suggested'])
-    .eq('company.excluded.kind', 'company');
+  let cards = flowRows().not('status', 'in', '(rejected,deferred)');
   if (owner === 'me') cards = cards.eq('owner_id', userId);
   const [rows, settings] = await Promise.all([
     cards.order('id', { ascending: false }).limit(FLOW_BOARD_LIMIT),
-    supabase.from('settings').select('key, value').in('key', FOLLOWUP_SETTING_KEYS),
+    settingRows(),
   ]);
   const boardRows: FlowBoardRow[] = unwrap(rows);
   return assembleBoard(boardRows, followupSettings(unwrap(settings)), now);
@@ -200,6 +204,22 @@ export function leadFlowBoardQuery(args: LeadFlowBoardArgs) {
   return queryOptions({
     queryKey: ['leads', 'flow', { owner: args.owner, userId: args.owner === 'me' ? args.userId : null }],
     queryFn: () => fetchLeadFlowBoard(args),
+  });
+}
+
+/**
+ * Where one lead stands and its next step, by the same rules as the board, so that a lead's page and the board never
+ * say different things. Null when the lead is out of the flow or does not exist. A lead of an excluded company, which
+ * the board hides, still has its next step here.
+ */
+export function leadFlowCardQuery(leadId: number) {
+  return queryOptions({
+    queryKey: ['leads', 'flow', 'card', leadId],
+    queryFn: async (): Promise<LeadFlowBoardCard | null> => {
+      const [row, settings] = await Promise.all([flowRows().eq('id', leadId).maybeSingle(), settingRows()]);
+      const found: FlowBoardRow | null = unwrap(row);
+      return found === null ? null : flowCardFor(found, followupSettings(unwrap(settings)));
+    },
   });
 }
 

@@ -18,7 +18,7 @@ export class SupabaseError extends Error {
   }
 }
 
-type DataResult<Data> = { data: Data; error: null } | { data: null; error: SupabaseFailure };
+export type DataResult<Data> = { data: Data; error: null } | { data: null; error: SupabaseFailure };
 
 /** The rows of a query or the value of a database function; throws when Supabase reported an error. */
 export function unwrap<Data>(result: DataResult<Data>): Data {

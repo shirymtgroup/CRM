@@ -13,7 +13,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import { DO_NOT_CONTACT_KINDS, type DraftChannel, type DraftKind, type Language } from '@ymt/domain';
 import { supabase } from '@/shared/supabase/client.ts';
-import { unwrap, type Json, type SupabaseFailure, type Tables } from '@/shared/supabase/index.ts';
+import { readAll, unwrap, type Json, type SupabaseFailure, type Tables } from '@/shared/supabase/index.ts';
 
 // ---------------------------------------------------------------- refusals
 
@@ -293,22 +293,13 @@ export async function logSentMessage(contactId: number, sentAt?: string): Promis
 
 export type DoNotContactKind = (typeof DO_NOT_CONTACT_KINDS)[number];
 export type DoNotContactEntry = Tables<'exclusions'> & { creator: { display_name: string } | null };
-const PAGE = 1000;
 
 /** The addresses not to contact, newest first (rule R-DNC-01). */
 export function doNotContactQuery() {
   return queryOptions({
     queryKey: ['exclusions', 'dnc'],
-    queryFn: async (): Promise<DoNotContactEntry[]> => {
-      const rows: DoNotContactEntry[] = [];
-      for (let from = 0; ; from += PAGE) {
-        const page: DoNotContactEntry[] = unwrap(await supabase.from('exclusions').select('*, creator:profiles!exclusions_created_by_fkey(display_name)')
-          .in('kind', [...DO_NOT_CONTACT_KINDS]).order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, from + PAGE - 1));
-        rows.push(...page);
-        if (page.length < PAGE) break;
-      }
-      return rows;
-    },
+    queryFn: () => readAll<DoNotContactEntry>((from, to) => supabase.from('exclusions').select('*, creator:profiles!exclusions_created_by_fkey(display_name)')
+      .in('kind', [...DO_NOT_CONTACT_KINDS]).order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to)),
   });
 }
 
@@ -333,6 +324,9 @@ export interface OutreachSettings {
   opt_out_he: string;
   opt_out_en: string;
 }
+
+/** An open lead without activity for this many days has gone quiet, until the setting is read (Settings › Outreach). */
+export const DEFAULT_STALE_DAYS = 14;
 
 /** The limits the database checks (rules R-SET-01, R-FUP-11, R-ORS-01, R-ORS-02). */
 export const SETTING_LIMITS = {

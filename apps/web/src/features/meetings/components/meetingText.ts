@@ -3,20 +3,14 @@
 
 import { useMemo } from 'react';
 import { useFormat, useI18n, type StringKey } from '@/shared/i18n/index.ts';
+import { daysBetween, localDay } from '@/shared/lib/days.ts';
 import type { Tone } from '@/shared/ui/index.ts';
-import { localDay, type MeetingState } from '../api.ts';
+import type { MeetingState } from '../api.ts';
 
 export const STATE_TONES: Record<MeetingState, Tone> = { scheduled: 'info', toSummarize: 'signal', done: 'success', cancelled: 'neutral' };
 const STATE_KEYS: Record<MeetingState, StringKey> = {
   scheduled: 'meetings.state.scheduled', toSummarize: 'meetings.state.toSummarize', done: 'meetings.state.done', cancelled: 'meetings.state.cancelled',
 };
-
-const DAY_MS = 86_400_000;
-
-/** Whole days from `today` to `day` (both local YYYY-MM-DD). */
-function daysBetween(today: string, day: string): number {
-  return Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS);
-}
 
 export interface MeetingText {
   stateLabel: (state: MeetingState) => string;

@@ -17,6 +17,20 @@ export function normalizeDomain(website: string | null | undefined): string | nu
   return labels.slice(-keep).join('.');
 }
 
+/**
+ * A web address as it is stored and opened (rule R-CO-02): "example.com/about" -> "https://example.com/about". Null when it
+ * is not an http or https address of a named site, so that nothing else (a script, a mail address) becomes a link.
+ */
+export function webAddress(text: string | null | undefined): string | null {
+  const trimmed = (text ?? '').trim();
+  if (trimmed === '' || /\s/.test(trimmed)) return null;
+  const address = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  if (!URL.canParse(address)) return null;
+  const { protocol, hostname, username, password } = new URL(address);
+  const named = /[^.]\.[^.]/.test(hostname);
+  return (protocol === 'https:' || protocol === 'http:') && named && username === '' && password === '' ? address : null;
+}
+
 const LEGAL_SUFFIXES = /\b(ltd|limited|inc|incorporated|corp|corporation|llc|plc|gmbh|co|company|group|holdings|bm|b\.m)\b\.?/g;
 
 /** Company name for duplicate checks: lower case, no legal suffixes, punctuation or Hebrew "בע"מ". */

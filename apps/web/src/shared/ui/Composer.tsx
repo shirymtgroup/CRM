@@ -81,7 +81,7 @@ export function Composer<Key extends string>({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={onKeyDown}
-        className="align-parent block w-full resize-none bg-transparent px-3 py-2.5 text-sm text-fg outline-none placeholder:text-subtle"
+        className="block w-full resize-none bg-transparent px-3 py-2.5 text-sm text-fg outline-none placeholder:text-subtle"
       />
       {open && (
         <div className="flex flex-wrap items-center gap-2 border-t border-line px-2.5 py-2">
