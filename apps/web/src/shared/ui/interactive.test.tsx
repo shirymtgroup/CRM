@@ -311,7 +311,8 @@ describe('hooks', () => {
   });
 
   it('usePageTitle sets the title, and leaves it alone without one', () => {
-    const { rerender } = renderHook(({ title }: { title: string | undefined }) => usePageTitle(title), { initialProps: { title: 'Lead flow' as string | undefined } });
+    const initialProps: { title: string | undefined } = { title: 'Lead flow' };
+    const { rerender } = renderHook(({ title }) => usePageTitle(title), { initialProps });
     expect(document.title).toBe('Lead flow · YMT Group');
     rerender({ title: undefined });
     expect(document.title).toBe('Lead flow · YMT Group');

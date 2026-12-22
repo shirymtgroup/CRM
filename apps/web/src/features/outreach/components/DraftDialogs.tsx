@@ -1,7 +1,7 @@
 // The small dialogs of the outreach queue: change a pending draft's subject and text; reject with a note (required);
 // say when a message went out ("Mark as sent", "I already sent it"), now unless another time is given.
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { useI18n } from '@/shared/i18n/index.ts';
 import { Button, Dialog, ErrorBox, FieldLabel, TextInput, Textarea, useToast } from '@/shared/ui/index.ts';
 import { updateDraft, type QueueDraft } from '../api.ts';
@@ -23,7 +23,7 @@ function EditForm({ draft, onClose }: { draft: QueueDraft; onClose: () => void }
   const email = draft.channel === 'email';
   const dir = draft.language === 'he' ? 'rtl' : 'ltr';
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (content.trim() === '') return setProblem(t('outreach.edit.contentRequired'));
     if (email && subject.trim() === '') return setProblem(t('outreach.edit.subjectRequired'));
@@ -73,7 +73,7 @@ function RejectForm({ draft, onClose, onReject }: { draft: QueueDraft; onClose: 
   const [note, setNote] = useState('');
   const [missing, setMissing] = useState(false);
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     if (note.trim() === '') return setMissing(true);
     onReject(note.trim());
@@ -119,7 +119,7 @@ function SentTimeForm({ title, body, confirmLabel, busy = false, error = null, o
   const [when, setWhen] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     if (when === '') return onConfirm(undefined);
     const iso = localInputToIso(when);

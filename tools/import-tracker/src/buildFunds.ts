@@ -6,7 +6,7 @@
 // not hold it already, reapproach is set only when empty, the lead is made only when the company has none, a contact is
 // found by its name in the company, and an activity is made only when that contact has no outbound activity that day.
 // Existing leads are never changed (the companies tab owns their status).
-import { boardStatus, normalizeName, trackerFields, type BoardStatus, type TrackerStatus } from '@ymt/domain';
+import { normalizeName, trackerFields, type BoardStatus, type TrackerStatus } from '@ymt/domain';
 import {
   DEFAULT_OWNERS, NOTES_LIMIT, cleanEmail, cleanLinkedin, dayInIsrael, lower, noonUtc, num, sheetStatus, str, type Snapshot,
 } from './buildImport.ts';
@@ -322,7 +322,6 @@ export function buildFunds(options: FundsOptions): PartResult & { plans: FirmPla
 
     // ---- lead
     const fields = trackerFields(status);
-    const to = boardStatus({ status: fields.status, stage: fields.stage ?? 'approach', close_reason: fields.close_reason, approach_step: fields.approach_step });
     const current = companyId === null ? null : index.currentLeadOf(companyId);
     if (current !== null) {
       plan.lead = { kind: 'kept', id: num(current.id), board: index.boardOf(companyId!) };

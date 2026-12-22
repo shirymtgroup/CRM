@@ -4,12 +4,13 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { leadStatusLabel } from '@/features/leads/index.ts';
+import { skipReasonLabel } from '@/features/reports/index.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import {
   AgentMark, ErrorBox, Loaded, Notice, PropertyList, Section, SidePanel, SkeletonRows, SourceLink, StatusBadge, statusTone, type PropertyItem,
 } from '@/shared/ui/index.ts';
 import { sessionLeadsQuery, type SkippedCompany, type TemplateSession } from '../api.ts';
-import { sessionStatusLabel, skipReasonLabel } from '../labels.ts';
+import { sessionStatusLabel } from '../labels.ts';
 
 /** Skipped companies grouped by reason, the largest group first. */
 export function groupSkipped(skipped: readonly SkippedCompany[]): [string, SkippedCompany[]][] {

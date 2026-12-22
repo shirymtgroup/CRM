@@ -1,7 +1,7 @@
 // Adds a company by hand: name, sector and country, then optional details. A company that looks the same (same name or
 // same website domain) is shown with a link before saving, so the same company is not entered twice.
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { TriangleAlert } from 'lucide-react';
@@ -62,7 +62,7 @@ export function NewCompanyDialog({ open, onClose, name: startName = '' }: NewCom
     return found;
   }
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     const found = validate();
     setErrors(found);

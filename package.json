@@ -22,9 +22,19 @@
     "user:create": "npm run user:create -w server --",
     "seed:demo": "npm run seed:demo -w server",
     "demo:start": "node --disable-warning=ExperimentalWarning server/scripts/demo-bootstrap.js && node --disable-warning=ExperimentalWarning server/src/index.js",
-    "agent:test": "npm run agent:test -w server"
+    "agent:test": "npm run agent:test -w server",
+    "lint": "eslint . --max-warnings 0 --concurrency auto",
+    "typecheck": "tsc -p tools/tsconfig.json",
+    "verify": "npm run verify:static && npm run verify:tests",
+    "verify:static": "concurrently --group --max-processes 3 -n lint,types,web-lint,web-types,domain-types,mcp-types \"npm run lint\" \"npm run typecheck\" \"npm run lint -w apps/web\" \"npm run typecheck -w apps/web\" \"npm run typecheck -w packages/domain\" \"npm run typecheck -w packages/mcp\"",
+    "verify:tests": "concurrently --group --max-processes 2 -n repo,domain,mcp,tools,database,web \"npm test -w tools/repo-rules\" \"npm test -w packages/domain\" \"npm test -w packages/mcp\" \"npm test -w tools/import-legacy -w tools/import-tracker -w tools/score-parity\" \"npm test -w supabase\" \"npm test -w apps/web\""
   },
   "devDependencies": {
-    "concurrently": "^9.2.5"
+    "@eslint/js": "^9.39.5",
+    "concurrently": "^9.2.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0"
   }
 }

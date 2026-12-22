@@ -152,7 +152,7 @@ export function PipelineReport() {
   const { t } = useI18n();
   const profile = useProfile();
   const [mine, setMine] = useState(false);
-  const leads = useQuery(pipelineLeadsQuery());
+  const query = useQuery(pipelineLeadsQuery());
   return (
     <>
       <FilterBar>
@@ -160,7 +160,7 @@ export function PipelineReport() {
           options={[{ key: 'all', label: t('reports.pipeline.everyone') }, { key: 'mine', label: t('reports.pipeline.mine') }]} />
       </FilterBar>
       <div className="mx-auto flex max-w-[1080px] flex-col gap-7 p-3 md:p-5">
-        <Loaded query={leads} skeleton={<SkeletonRows rows={6} />}>
+        <Loaded query={query} skeleton={<SkeletonRows rows={6} />}>
           {(all) => {
             const shown = mine ? all.filter((lead) => lead.owner_id === profile.id) : all;
             return shown.length === 0 ? (

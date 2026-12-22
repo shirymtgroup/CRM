@@ -1580,6 +1580,32 @@ export type Database = {
         Args: { p_rows: Json; p_watch_list_id: number }
         Returns: Json
       }
+      agent_save_search_template: {
+        Args: {
+          p_change_note?: string
+          p_changes?: Json
+          p_owner_id?: string
+          p_template_id: number
+        }
+        Returns: {
+          code: string
+          created_at: string
+          current_version_id: number | null
+          default_batch: number
+          default_deal_model: string | null
+          freshness_days: number
+          id: number
+          name: string
+          owner_id: string | null
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "search_templates"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       approve_and_mark_draft_sent: {
         Args: { p_draft_id: number }
         Returns: {

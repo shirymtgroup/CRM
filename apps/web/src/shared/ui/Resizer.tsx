@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { useI18n } from '@/shared/i18n/index.ts';
+import { readStored, writeStored } from '@/shared/lib/storage.ts';
 
 const PREFIX = 'ymt.pane.';
 const STEP = 16;
@@ -28,23 +29,11 @@ export interface PaneWidth {
 const clamp = (value: number, min: number, max: number) => Math.round(Math.min(max, Math.max(min, value)));
 
 function readWidth(key: string, min: number, max: number): number | null {
-  try {
-    // Reading window.localStorage itself throws where the browser refuses storage.
-    const stored = Number(window.localStorage.getItem(PREFIX + key));
-    return stored > 0 ? clamp(stored, min, max) : null;
-  } catch {
-    return null;
-  }
+  const stored = Number(readStored(PREFIX + key));
+  return stored > 0 ? clamp(stored, min, max) : null;
 }
 
-function writeWidth(key: string, width: number | null) {
-  try {
-    if (width === null) window.localStorage.removeItem(PREFIX + key);
-    else window.localStorage.setItem(PREFIX + key, String(width));
-  } catch {
-    // A browser that refuses storage still resizes; it only forgets.
-  }
-}
+const writeWidth = (key: string, width: number | null) => writeStored(PREFIX + key, width === null ? null : String(width));
 
 /** The remembered width of one pane. */
 export function usePaneWidth({ key, min, max }: PaneWidthOptions): PaneWidth {

@@ -6,7 +6,7 @@ import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Copy, Download, Pause, Play, Search, Sparkles, Target } from 'lucide-react';
 import { offeringsQuery } from '@/features/leads/index.ts';
-import { ALL_TIME_FROM, researchMetricsQuery, sumOf, topReason } from '@/features/reports/api.ts';
+import { ALL_TIME_FROM, researchMetricsQuery, skipReasonLabel, sumOf, topReason } from '@/features/reports/index.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { todayUtc } from '@/shared/lib/days.ts';
 import { downloadText } from '@/shared/lib/download.ts';
@@ -21,7 +21,7 @@ import { SessionPanel } from '../components/SessionPanel.tsx';
 import { TemplateSettings } from '../components/TemplateSettings.tsx';
 import { VersionPanel } from '../components/VersionPanel.tsx';
 import { useTemplateEdit } from '../hooks/useTemplateEdit.ts';
-import { sessionStatusLabel, skipReasonLabel, templateStatusLabel } from '../labels.ts';
+import { sessionStatusLabel, templateStatusLabel } from '../labels.ts';
 import { agentPrompt, promptMarkdown } from '../prompt.ts';
 
 function RecordSkeleton() {

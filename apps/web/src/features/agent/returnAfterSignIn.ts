@@ -3,6 +3,7 @@
 
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { readStored, writeStored } from '@/shared/lib/storage.ts';
 
 export const CONSENT_PATH = '/oauth/consent';
 const KEY = 'ymt.returnAfterSignIn';
@@ -19,13 +20,13 @@ export function useReturnAfterSignIn(status: 'loading' | 'signedOut' | 'signedIn
   useEffect(() => {
     if (status === 'signedOut') {
       const target = returnTarget(pathname, search);
-      if (target) window.sessionStorage.setItem(KEY, target);
+      if (target) writeStored(KEY, target, 'session');
       return;
     }
     if (status !== 'signedIn') return;
-    const saved = window.sessionStorage.getItem(KEY);
+    const saved = readStored(KEY, 'session');
     if (saved === null) return;
-    window.sessionStorage.removeItem(KEY);
+    writeStored(KEY, null, 'session');
     if (saved !== `${pathname}${search}` && saved.startsWith(`${CONSENT_PATH}?`)) void navigate(saved, { replace: true });
   }, [status, pathname, search, navigate]);
 }

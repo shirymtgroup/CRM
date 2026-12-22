@@ -1,0 +1,13 @@
+{
+  "name": "@ymt/repo-rules",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Tests of the repository itself: the rules of docs/ARCHITECTURE.md and docs/CODING_STANDARDS.md that neither the compiler nor ESLint can check.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\""
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

@@ -123,7 +123,7 @@ describe('FollowupDialog', () => {
 
   it('reports a template placeholder it does not know', () => {
     const values = { contact_name: 'Dan', company_name: '', deal_title: '', followup_number: '1', max_followups: '2', sender_name: '', our_company: '', today: '' };
-    expect(followupStart({ ...TEMPLATE, body: 'Hi {{first_name}}' } as never, values)).toEqual({ subject: '', content: '', missing: 'first_name' });
+    expect(followupStart({ ...TEMPLATE, body: 'Hi {{first_name}}' }, values)).toEqual({ subject: '', content: '', missing: 'first_name' });
     expect(followupStart(undefined, values)).toEqual({ subject: '', content: '', missing: null });
   });
 });

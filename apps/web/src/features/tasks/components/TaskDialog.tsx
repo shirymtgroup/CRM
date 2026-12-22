@@ -1,7 +1,7 @@
 // A task's form: a new one, or changes to one. A task belongs to a company (rule R-TASK-02), which is chosen by name;
 // the due date has the days people mostly mean one tap away.
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useProfile } from '@/features/auth/index.ts';
 import { CompanyPicker } from '@/features/companies/components/CompanyPicker.tsx';
@@ -51,7 +51,7 @@ function TaskForm({ mode, onClose, suggestions }: TaskFormProps) {
   const noCompany = existing === null && company === null;
   const noDescription = description.trim() === '';
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     setChecked(true);
     if (noCompany || noDescription) return;

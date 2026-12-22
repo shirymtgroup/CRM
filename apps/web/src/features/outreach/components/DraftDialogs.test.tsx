@@ -7,7 +7,7 @@ import { renderWithProviders } from '@/test/render.tsx';
 import { toQueueDraft } from '../api.ts';
 import { EditDraftDialog, RejectDialog, SentTimeDialog } from './DraftDialogs.tsx';
 
-const DRAFT = toQueueDraft(queueRow() as never);
+const DRAFT = toQueueDraft(queueRow());
 
 describe('EditDraftDialog', () => {
   it('saves only what changed, and needs a text and an e-mail subject', async () => {

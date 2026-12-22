@@ -23,11 +23,11 @@ export function SignInPage() {
           <img src="/brand/ymt-logo-white.png" alt="YMT Group" className="h-7 w-auto max-w-full sm:h-9 lg:h-12" />
         </div>
         <div className="relative mt-8 hidden max-w-md lg:block">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#9BE3F9]">{t('auth.kicker')}</p>
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-panel-kicker">{t('auth.kicker')}</p>
           <p className="mb-5 text-[30px] font-bold leading-[38px] text-white">{t('auth.heroTitle')}</p>
-          <ol className="space-y-3 rounded-[16px] border border-white/15 bg-[#081830]/45 p-6 backdrop-blur-md">
+          <ol className="space-y-3 rounded-[16px] border border-white/15 bg-brand-panel/45 p-6 backdrop-blur-md">
             {FLOW.map(([key, Icon], index) => (
-              <li key={key} className="animate-rise flex items-center gap-3 text-[15px] font-medium text-[#E4EEF9]" style={{ animationDelay: `${120 * (index + 1)}ms` }}>
+              <li key={key} className="animate-rise flex items-center gap-3 text-[15px] font-medium text-brand-panel-fg" style={{ animationDelay: `${120 * (index + 1)}ms` }}>
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white"><Icon aria-hidden="true" size={18} /></span>
                 {t(`auth.hero.${key}`)}
               </li>

@@ -97,10 +97,10 @@ export async function fetchMeetings({ view, mine, userId }: MeetingListArgs, now
   return asItems(unwrap(answer));
 }
 
-export function meetingsQuery(args: MeetingListArgs) {
+export function meetingsQuery({ view, mine, userId }: MeetingListArgs) {
   return queryOptions({
-    queryKey: ['meetings', 'list', { view: args.view, mine: args.mine, userId: args.mine ? args.userId : null }],
-    queryFn: () => fetchMeetings(args),
+    queryKey: ['meetings', 'list', { view, mine, userId: mine ? userId : null }],
+    queryFn: () => fetchMeetings({ view, mine, userId }),
   });
 }
 
@@ -297,5 +297,5 @@ export async function completeMeeting(id: number, input: MeetingSummary): Promis
     })),
     ...(input.stage === null ? {} : { p_stage: input.stage }),
   });
-  return unwrap(answer) as Meeting;
+  return unwrap<Meeting>(answer);
 }

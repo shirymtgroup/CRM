@@ -2,6 +2,7 @@
 // browser's own bars take the colour of the app's surface.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { readStored, writeStored } from '@/shared/lib/storage.ts';
 import { useMediaQuery } from './hooks.ts';
 
 const STORAGE_KEY = 'ymt.theme';
@@ -22,7 +23,7 @@ export interface Theme {
 const ThemeContext = createContext<Theme | null>(null);
 
 function readPreference(): ThemePreference {
-  const stored = window.localStorage.getItem(STORAGE_KEY);
+  const stored = readStored(STORAGE_KEY);
   return THEME_PREFERENCES.find((preference) => preference === stored) ?? 'system';
 }
 
@@ -37,8 +38,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [resolved]);
 
   const choose = useCallback((next: ThemePreference) => {
-    if (next === 'system') window.localStorage.removeItem(STORAGE_KEY);
-    else window.localStorage.setItem(STORAGE_KEY, next);
+    writeStored(STORAGE_KEY, next === 'system' ? null : next);
     setPreference(next);
   }, []);
 

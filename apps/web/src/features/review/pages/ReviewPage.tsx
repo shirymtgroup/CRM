@@ -131,7 +131,7 @@ export function ReviewPage() {
     v: () => onDecide('verify'),
     d: () => onDecide('defer'),
     r: () => onDecide('reject'),
-    o: () => { if (lead && asking === null) navigate(`/leads/${lead.id}`); },
+    o: () => { if (lead && asking === null) void navigate(`/leads/${lead.id}`); },
     j: () => move(1),
     k: () => move(-1),
     ...Object.fromEntries(REVIEW_VIEWS.map((item, index) => [String(index + 1), () => { if (asking === null) chooseView(item); }])),

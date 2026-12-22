@@ -1,6 +1,6 @@
 // SHEPHA's list, replaced as a whole from a CSV file: every row of the old list goes, the file's rows come in.
 
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { useFormat, useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
@@ -35,7 +35,7 @@ function DialogBody({ current, onClose, onDone }: { current: number; onClose: ()
       : good.length === 0 ? t('lists.import.nothing')
         : good.length > MAX_IMPORT_ROWS ? t('lists.import.tooMany', { max: MAX_IMPORT_ROWS }) : null;
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     setTried(true);
     if (problem) return;

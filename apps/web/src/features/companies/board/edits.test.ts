@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MemoryStorage } from '@/test/memoryStorage.ts';
+import { writeStored } from '@/shared/lib/storage.ts';
 import type { CompanyListRow } from '../types.ts';
 import { PENDING_TASK_ID, applyEdit, hasSavedNextStep } from './edits.ts';
 import { DEFAULT_PREFS, PREFS_KEY, readPrefs } from './prefs.ts';
@@ -61,28 +61,24 @@ describe('hasSavedNextStep', () => {
 });
 
 describe('readPrefs', () => {
-  const stored = (value: unknown) => {
-    const storage = new MemoryStorage();
-    storage.setItem(PREFS_KEY, typeof value === 'string' ? value : JSON.stringify(value));
-    return storage;
-  };
+  // What shared/lib/storage.ts gives for a missing or unreadable value, or a browser that refuses storage: null.
 
   it('gives the defaults when nothing or something unreadable is stored', () => {
-    expect(readPrefs(new MemoryStorage())).toEqual(DEFAULT_PREFS);
-    expect(readPrefs(stored('{not json'))).toEqual(DEFAULT_PREFS);
-    expect(readPrefs(stored(42))).toEqual(DEFAULT_PREFS);
-    expect(readPrefs(stored(null))).toEqual(DEFAULT_PREFS);
-    expect(readPrefs(stored([]))).toEqual(DEFAULT_PREFS);
+    expect(readPrefs()).toEqual(DEFAULT_PREFS);
+    expect(readPrefs(42)).toEqual(DEFAULT_PREFS);
+    expect(readPrefs(null)).toEqual(DEFAULT_PREFS);
+    expect(readPrefs([])).toEqual(DEFAULT_PREFS);
   });
 
-  it('gives the defaults when the browser refuses storage', () => {
-    expect(readPrefs({ getItem: () => { throw new Error('SecurityError'); } })).toEqual(DEFAULT_PREFS);
+  it('reads what the browser remembers', () => {
+    writeStored(PREFS_KEY, JSON.stringify({ groupBy: 'owner' }));
+    expect(readPrefs().groupBy).toBe('owner');
   });
 
   it('keeps the known values and drops the rest', () => {
-    expect(readPrefs(stored({ groupBy: 'owner', sort: { key: 'next_date', direction: 'desc' }, collapsed: ['status:won', 3], hideClosed: true })))
+    expect(readPrefs({ groupBy: 'owner', sort: { key: 'next_date', direction: 'desc' }, collapsed: ['status:won', 3], hideClosed: true }))
       .toEqual({ groupBy: 'owner', sort: { key: 'next_date', direction: 'desc' }, collapsed: ['status:won'], hideClosed: true });
-    expect(readPrefs(stored({ groupBy: 'colour', sort: { key: 'size' }, collapsed: 'all', hideClosed: 'yes' }))).toEqual(DEFAULT_PREFS);
-    expect(readPrefs(stored({ sort: { key: 'owner', direction: 'up' } })).sort).toEqual({ key: 'owner', direction: 'asc' });
+    expect(readPrefs({ groupBy: 'colour', sort: { key: 'size' }, collapsed: 'all', hideClosed: 'yes' })).toEqual(DEFAULT_PREFS);
+    expect(readPrefs({ sort: { key: 'owner', direction: 'up' } }).sort).toEqual({ key: 'owner', direction: 'asc' });
   });
 });

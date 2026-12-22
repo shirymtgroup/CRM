@@ -4,7 +4,7 @@
 
 import { queryOptions } from '@tanstack/react-query';
 import { ACCEPTED_STATUSES } from '@ymt/domain';
-import { containsPattern, startsWithPattern } from '@/features/companies/index.ts';
+import { containsPattern, startsWithPattern } from '@/shared/lib/ilike.ts';
 import { supabase } from '@/shared/supabase/client.ts';
 import { unwrap } from '@/shared/supabase/index.ts';
 

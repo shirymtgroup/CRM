@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { LANGUAGES, type Language } from '@ymt/domain';
+import { readStored, writeStored } from '@/shared/lib/storage.ts';
 import { DEFAULT_LANGUAGE, directionOf, translate, type Direction, type Translate } from './translate.ts';
 
 const STORAGE_KEY = 'ymt.language';
@@ -20,7 +21,7 @@ function isLanguage(value: string | null): value is Language {
 }
 
 function readStoredLanguage(fallback: Language): Language {
-  const stored = window.localStorage.getItem(STORAGE_KEY);
+  const stored = readStored(STORAGE_KEY);
   return isLanguage(stored) ? stored : fallback;
 }
 
@@ -37,7 +38,7 @@ export function I18nProvider({ children, initialLanguage = DEFAULT_LANGUAGE, per
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = directionOf(language);
-    if (persist) window.localStorage.setItem(STORAGE_KEY, language);
+    if (persist) writeStored(STORAGE_KEY, language);
   }, [language, persist]);
 
   const t = useCallback<Translate>((key, params) => translate(language, key, params), [language]);

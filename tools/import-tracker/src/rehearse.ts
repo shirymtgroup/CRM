@@ -2,7 +2,6 @@
 // project, then the import's SQL run twice. Checks what the import promises. Touches nothing real.
 import { boardStatus, currentLead, normalizeName } from '@ymt/domain';
 import type { PGlite } from '@electric-sql/pglite';
-// @ts-expect-error The test helper is plain JavaScript without types; it returns a PGlite database.
 import { createDatabase as createDatabaseUntyped } from '../../../supabase/tests/helpers.mjs';
 import type { CompanyPlan, ImportResult, Snapshot } from './buildImport.ts';
 

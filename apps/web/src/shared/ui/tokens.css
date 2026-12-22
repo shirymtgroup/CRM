@@ -9,6 +9,7 @@
   color-scheme: light;
   /* Brand: from the YMT logo (globe with an orbit). */
   --brand-navy: #0A2E5C; --brand-blue: #0B4A8F; --brand-sky: #22B4F0; --brand-cyan: #5DD3FA; --brand-green: #6AB04C;
+  --brand-panel: #081830; --brand-panel-fg: #E4EEF9; --brand-panel-kicker: #9BE3F9;
   --brand-gradient: linear-gradient(135deg, #5DD3FA 0%, #22B4F0 50%, #128EDD 100%);
   /* Surfaces: canvas is the app frame and sidebar, surface is the content sheet. */
   --canvas: #F3F5F8; --surface: #FFFFFF; --raised: #FFFFFF; --sunken: #F6F8FA; --hover: #F1F4F8; --selected: #E9F2FD;

@@ -1,6 +1,6 @@
 // Cancelling a scheduled meeting, with an optional reason that stays on the meeting.
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { useI18n } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { Button, Dialog, ErrorBox, FieldLabel, Textarea, useToast } from '@/shared/ui/index.ts';
@@ -18,7 +18,7 @@ function CancelForm({ meeting, onClose }: { meeting: CancellingMeeting; onClose:
   const [reason, setReason] = useState('');
   const cancel = useAction(cancelMeeting, { invalidates: [['meetings'], ['leads']] });
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (await cancel.run(meeting.id, reason) === undefined) return;
     toast({ tone: 'success', title: t('meetings.cancel.done') });

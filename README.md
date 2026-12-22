@@ -34,7 +34,12 @@ protects the data is the database: row-level security on every table, gate funct
 | `supabase/functions` | `mcp` (the MCP server) and `rules-check` (health check) |
 | `tools/import-legacy` | One-time copy of the old SQLite file into the new schema |
 | `tools/score-parity` | Replays the old score beside the new one on every lead |
-| `docs` | Plan, glossary, rule inventory, operations, coming soon |
+| `tools/repo-rules` | Tests of the repository itself: architecture, migrations, workflows, documents |
+| `docs` | Plan, glossary, rule inventory, operations, coming soon, and the standards below |
+| `.claude/rules` | The standards in short, per kind of file, for Claude Code |
+
+**Standards.** `docs/ARCHITECTURE.md` (where code belongs), `docs/CODING_STANDARDS.md` (how it is written) and
+`docs/DESIGN_PRACTICES.md` (modules and screens). Each rule names the check that holds it.
 
 ## Run it
 
@@ -53,6 +58,9 @@ the one Supabase project, so what you change is real data.
 
 | Command | What it checks |
 |---|---|
+| `npm run verify` | Every row below down to the tools, at once, without the browser tests |
+| `npm test -w tools/repo-rules` | Import circles, area boundaries, query keys, unbounded reads, migrations, workflows, document links |
+| `npm run lint`, `npm run typecheck` | Lint of the packages, tools and database tests; types of the tools |
 | `npm test -w supabase` | Schema, the access matrix for every table and caller, every gate and agent limit (in-process Postgres) |
 | `npm test -w packages/domain` | The pure rules |
 | `npm test -w packages/mcp` | The MCP tools |

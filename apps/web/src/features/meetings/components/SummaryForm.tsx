@@ -2,7 +2,7 @@
 // lead goes next, and the follow-up tasks (each with an assignee and a due date), saved together by complete_meeting.
 // A person types the summary; nothing is written for them. The form keeps a local draft until it is saved.
 
-import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useState, type SubmitEvent, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { LEAD_STAGES, type LeadStage } from '@ymt/domain';
@@ -11,6 +11,7 @@ import { leadStageLabel } from '@/features/leads/index.ts';
 import { peopleQuery } from '@/features/tasks/index.ts';
 import { TASK_DESCRIPTION_MAX } from '@/features/tasks/index.ts';
 import { useI18n, type StringKey } from '@/shared/i18n/index.ts';
+import { readStoredJson, writeStored } from '@/shared/lib/storage.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { Button, Checkbox, ErrorBox, FieldLabel, IconButton, Select, TextInput, Textarea, useToast } from '@/shared/ui/index.ts';
 import {
@@ -33,19 +34,15 @@ interface Draft {
 export const draftKey = (meetingId: number) => `ymt.meetingSummary.${meetingId}`;
 
 function readDraft(meetingId: number): Draft | null {
-  try {
-    const stored: unknown = JSON.parse(window.localStorage.getItem(draftKey(meetingId)) ?? 'null');
-    if (typeof stored !== 'object' || stored === null) return null;
-    const draft = stored as Partial<Draft>;
-    return {
-      summary: typeof draft.summary === 'string' ? draft.summary : '',
-      decisions: typeof draft.decisions === 'string' ? draft.decisions : '',
-      stage: typeof draft.stage === 'string' ? draft.stage : '',
-      tasks: Array.isArray(draft.tasks) ? draft.tasks.filter((task): task is SummaryTask => typeof task === 'object' && task !== null) : [],
-    };
-  } catch {
-    return null;
-  }
+  const stored = readStoredJson(draftKey(meetingId));
+  if (typeof stored !== 'object' || stored === null) return null;
+  const draft = stored as Partial<Draft>;
+  return {
+    summary: typeof draft.summary === 'string' ? draft.summary : '',
+    decisions: typeof draft.decisions === 'string' ? draft.decisions : '',
+    stage: typeof draft.stage === 'string' ? draft.stage : '',
+    tasks: Array.isArray(draft.tasks) ? draft.tasks.filter((task): task is SummaryTask => typeof task === 'object' && task !== null) : [],
+  };
 }
 
 interface SummaryFormProps {
@@ -65,8 +62,7 @@ export function SummaryForm({ meeting, onSaved }: SummaryFormProps) {
 
   useEffect(() => {
     const empty = draft.summary === '' && draft.decisions === '' && draft.stage === '' && draft.tasks.length === 0;
-    if (empty) window.localStorage.removeItem(draftKey(meeting.id));
-    else window.localStorage.setItem(draftKey(meeting.id), JSON.stringify(draft));
+    writeStored(draftKey(meeting.id), empty ? null : JSON.stringify(draft));
   }, [draft, meeting.id]);
 
   const leadOpen = meeting.lead !== null && meeting.lead.status === 'open';
@@ -80,12 +76,12 @@ export function SummaryForm({ meeting, onSaved }: SummaryFormProps) {
   const change = (changes: Partial<Draft>) => setDraft((previous) => ({ ...previous, ...changes }));
   const changeTask = (index: number, changes: Partial<SummaryTask>) => change({ tasks: draft.tasks.map((task, at) => (at === index ? { ...task, ...changes } : task)) });
 
-  async function submit(event?: FormEvent) {
+  async function submit(event?: SubmitEvent) {
     event?.preventDefault();
     setChecked(true);
     if (problems.length > 0) return;
     if (await complete.run(meeting.id, input) === undefined) return;
-    window.localStorage.removeItem(draftKey(meeting.id));
+    writeStored(draftKey(meeting.id), null);
     toast({ tone: 'success', title: t('meetings.summary.saved', { count: draft.tasks.length }) });
     onSaved();
   }

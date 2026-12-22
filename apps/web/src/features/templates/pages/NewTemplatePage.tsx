@@ -1,7 +1,7 @@
 // A new search template: code and name, the settings, then the same four criteria sections as the template page.
 // The one long form of the app. The template starts paused (rule R-TPL-09) with version 1, "Initial version".
 
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { DEAL_MODELS } from '@ymt/domain';
@@ -58,7 +58,7 @@ export function NewTemplatePage() {
     return tried && problem ? problemText(t, problem, number) : undefined;
   };
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     setTried(true);
     if (count > 0) {

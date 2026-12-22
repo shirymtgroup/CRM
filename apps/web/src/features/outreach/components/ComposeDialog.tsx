@@ -6,7 +6,7 @@
 // and the text starts from the follow-up template of the language, its placeholders filled (rule R-FUP-14).
 // In both, the database adds the opt-out sentence and, for a recipient in Israel, the mark "פרסומת".
 
-import { useId, useMemo, useState, type FormEvent } from 'react';
+import { useId, useMemo, useState, type SubmitEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Info } from 'lucide-react';
@@ -137,7 +137,7 @@ function FirstApproachForm({ lead, onClose }: { lead: ComposeLead; onClose: () =
     setProblem(null);
   }
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (choice === null) return setProblem(t('outreach.compose.pickPerson'));
     if (email && subject.trim() === '') return setProblem(t('outreach.edit.subjectRequired'));
@@ -273,7 +273,7 @@ function FollowupForm({ followup, initialLanguage, templates, settings, contactN
     setContent(fresh.content);
   }
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (content.trim() === '') return setProblem(t('outreach.edit.contentRequired'));
     setProblem(null);
