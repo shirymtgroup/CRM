@@ -8,13 +8,6 @@ const web = filesIn(WEB, CODE).filter((file) => !isTestCode(file));
 const areaOf = (file) => /^apps\/web\/src\/features\/([^/]+)\//.exec(file)?.[1] ?? null;
 const areas = [...new Set(web.map(areaOf).filter(Boolean))].sort();
 
-// Pairs of areas that use each other. Each one means neither can be understood or changed alone, so the list may only
-// get shorter: to add a dependency in the other direction, move what both need to the lower area, to shared/ or to
-// packages/domain, or let the page that shows both put them together.
-const MUTUAL_AREAS = [
-  'companies <> leads', 'companies <> meetings', 'companies <> tasks', 'flow <> leads', 'leads <> meetings',
-];
-
 test('the helper sees a circle, and only a circle', () => {
   assert.deepEqual(importCycles(new Map([['a', ['b']], ['b', ['c']], ['c', ['a']], ['d', ['a']]])).map((group) => group.sort()), [['a', 'b', 'c']]);
   assert.deepEqual(importCycles(new Map([['a', ['b', 'c']], ['b', ['c']], ['c', []]])), []);
@@ -45,16 +38,18 @@ test('an area uses only the index.ts, components/ and hooks/ of another area, an
   assert.deepEqual(wrong, []);
 });
 
-test('no new pair of areas depends on each other', () => {
-  const uses = new Set();
+// Areas that use each other, directly or through others, can only be understood and changed together. When this fails,
+// move what both need to the lower area, to a new one below them (companyPicker, markets), to shared/ or to packages/domain,
+// or let the page that shows both put them together.
+test('areas do not depend on each other in a circle', () => {
+  const uses = new Map(areas.map((area) => [area, new Set()]));
   for (const file of web.filter((f) => areaOf(f))) {
     for (const { to, typeOnly } of importsOf(file)) {
       const other = areaOf(to);
-      if (!typeOnly && other !== null && other !== areaOf(file)) uses.add(`${areaOf(file)}>${other}`);
+      if (!typeOnly && other !== null && other !== areaOf(file)) uses.get(areaOf(file)).add(other);
     }
   }
-  const mutual = areas.flatMap((a) => areas.filter((b) => a < b && uses.has(`${a}>${b}`) && uses.has(`${b}>${a}`)).map((b) => `${a} <> ${b}`));
-  assert.deepEqual(mutual, MUTUAL_AREAS, 'see the note above MUTUAL_AREAS; when a pair is gone, take it off the list');
+  assert.deepEqual(importCycles(new Map([...uses].map(([area, others]) => [area, [...others]]))), []);
 });
 
 test('every area has an index.ts, and every api.ts has its test', () => {

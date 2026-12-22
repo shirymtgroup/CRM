@@ -12,15 +12,15 @@ import {
   Button, ButtonLink, EmptyState, ErrorBox, FilterBar, FilterChip, Notice, PageBody, PageHeader, SearchField, SegmentedControl, SkeletonRows,
   useHotkeys, useMediaQuery,
 } from '@/shared/ui/index.ts';
-import { FLOW_BOARD_LIMIT, leadFlowBoardQuery } from '../api.ts';
-import type { LeadFlowBoardCard } from '../types.ts';
+import { FLOW_BOARD_LIMIT, leadFlowBoardQuery } from '@/features/flow/index.ts';
+import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
 import { FlowBoard } from '../components/FlowBoard.tsx';
 import { FlowPeek } from '../components/FlowPeek.tsx';
 import { FlowTable } from '../components/FlowTable.tsx';
 import {
   NO_OWNER, applyFilters, filterChoices, isFiltered, needsPerson, readFilters, sortCards, type FlowSort, type FlowView,
 } from '../components/flowFilters.ts';
-import { isOverdueCard, useFlowText } from '../components/flowText.ts';
+import { isOverdueCard, useFlowText } from '@/features/flow/components/flowText.ts';
 
 const PHONE = '(max-width: 767px)';
 const NO_CARDS: readonly LeadFlowBoardCard[] = [];

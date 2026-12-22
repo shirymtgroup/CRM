@@ -73,6 +73,7 @@ export default tseslint.config(
       '@typescript-eslint/no-unsafe-member-access': 'error',
       '@typescript-eslint/no-unsafe-return': 'error',
       'no-restricted-syntax': ['error',
+        { selector: "CallExpression[callee.name=/^use(Suspense|Infinite)?Quer(y|ies)$/] Property[key.name='queryFn']", message: "Write the read as a queryOptions() factory in the area's api.ts." },
         ...inStrings(PHYSICAL, 'Use the logical class (ms, pe, start, end, text-start …): the app is right-to-left first.'),
         ...inStrings(PALETTE, 'Use a design token (bg-surface, text-danger-fg …), not a Tailwind palette colour.'),
         ...inStrings(RAW_COLOUR, 'Use a design token: colours live in shared/ui/tokens.css.'),

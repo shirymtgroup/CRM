@@ -84,6 +84,7 @@ export function comparable(score: ScoreLike): Comparable {
   const fields: Comparable = { total: score.total, tier: score.tier, deduction: score.deduction, has_trigger: score.has_trigger };
   for (const name of PART_NAMES) {
     const part = score.parts[name];
+    if (part === undefined) throw new Error(`The score has no part ${name}.`);
     fields[`${name}.level`] = part.level;
     fields[`${name}.points`] = part.points;
     if (part.factor !== undefined) fields[`${name}.factor`] = part.factor;
@@ -144,8 +145,9 @@ export function oldRowsInNewModel(sqlitePath: string): { db: DatabaseSync; touch
     const { sql } = source.prepare("select sql from sqlite_master where type = 'table' and name = ?").get(table) as { sql: string };
     db.exec(sql);
     const rows = source.prepare(`select * from ${table}`).all() as Row[];
-    if (rows.length === 0) continue;
-    const columns = Object.keys(rows[0]);
+    const [first] = rows;
+    if (first === undefined) continue;
+    const columns = Object.keys(first);
     const insert = db.prepare(`insert into ${table} (${columns.join(', ')}) values (${columns.map(() => '?').join(', ')})`);
     for (const row of rows) insert.run(...(columns.map((column) => row[column]) as (string | number | null)[]));
   }

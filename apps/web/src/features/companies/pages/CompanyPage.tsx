@@ -28,7 +28,7 @@ import {
 } from '@/shared/ui/index.ts';
 import { companyDetailQuery, deleteCompany } from '../api.ts';
 import { CompanyDetails } from '../components/CompanyDetails.tsx';
-import { MarketsSection } from '../components/MarketsSection.tsx';
+import { MarketsSection } from '@/features/markets/components/MarketsSection.tsx';
 import { useCompanyEdit } from '../hooks/useCompanyEdit.ts';
 import type { CompanyDetail } from '../types.ts';
 

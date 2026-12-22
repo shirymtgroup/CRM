@@ -6,8 +6,8 @@ import { useEffect, useId, useState, type SubmitEvent, type KeyboardEvent } from
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { LEAD_STAGES, type LeadStage } from '@ymt/domain';
+import { leadStageLabel } from '@/features/flow/index.ts';
 import { useProfile } from '@/features/auth/index.ts';
-import { leadStageLabel } from '@/features/leads/index.ts';
 import { peopleQuery } from '@/features/tasks/index.ts';
 import { TASK_DESCRIPTION_MAX } from '@/features/tasks/index.ts';
 import { useI18n, type StringKey } from '@/shared/i18n/index.ts';

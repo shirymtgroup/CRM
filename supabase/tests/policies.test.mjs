@@ -279,6 +279,12 @@ test('policies call auth and private functions once per statement, and each acti
   }
 });
 
+test('every view reads with the rights of its caller', async () => {
+  const { rows } = await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'v'
+    and not coalesce(reloptions, '{}') && array['security_invoker=true', 'security_invoker=on']`);
+  assert.deepEqual(rows.map((r) => r.relname), []);
+});
+
 test('every function has a fixed search path and is closed to signed-out callers', async () => {
   const { rows: functions } = await db.query(`
     select n.nspname || '.' || p.proname as name, p.proconfig, has_function_privilege('anon', p.oid, 'execute') as anon,

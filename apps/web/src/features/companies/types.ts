@@ -1,24 +1,9 @@
-import type { BoardStatus, MARKETS, MARKET_FITS, MARKET_STATUSES, Reapproach } from '@ymt/domain';
+import type { BoardStatus, Reapproach } from '@ymt/domain';
 import type { CompanyLead } from '@/features/leads/index.ts';
+import type { CompanyMarkets } from '@/features/markets/index.ts';
 import type { Tables, TablesInsert, TablesUpdate } from '@/shared/supabase/index.ts';
 
 export type Company = Tables<'companies'>;
-
-export type Market = (typeof MARKETS)[number];
-export type MarketStatus = (typeof MARKET_STATUSES)[number];
-export type MarketFit = (typeof MARKET_FITS)[number];
-
-/** What is known about the company in one market (one entry of `companies.markets`). */
-export type MarketEntry = {
-  status: MarketStatus;
-  fit: MarketFit;
-  note: string | null;
-  source_url: string | null;
-  /** UTC, "YYYY-MM-DDTHH:MM:SS.sssZ". */
-  checked_at: string | null;
-};
-/** `companies.markets` as read: the known markets only. */
-export type CompanyMarkets = Partial<Record<Market, MarketEntry>>;
 
 export interface CompanyFilters {
   /** Free text, looked for in the name and the notes. */
@@ -76,13 +61,6 @@ export type CompanyBoardChanges = Pick<TablesUpdate<'companies'>, 'industry' | '
 export type MandateOption = Pick<Tables<'search_templates'>, 'code' | 'name'>;
 
 export type CompanyDuplicate = Pick<Company, 'id' | 'name' | 'website'>;
-
-export interface CompanyMarketInput {
-  market: Market;
-  status: MarketStatus;
-  fit: MarketFit;
-  note?: string | null;
-}
 
 /** Everything the company page shows about the company itself. Its timeline and tasks are read by their own features. */
 export type CompanyDetail = Omit<Company, 'markets'> & {

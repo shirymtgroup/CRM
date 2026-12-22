@@ -1,26 +1,16 @@
 // The words for a company's classification values. Values come from the database as text, so each lookup checks the
 // value against the domain list first; an unknown one is shown as it is.
 
-import { COMPANY_ORIGINS, EXPORT_PROOFS, MARKETS, MARKET_FITS, MARKET_STATUSES, employeeBand, type SizeBand } from '@ymt/domain';
+import { COMPANY_ORIGINS, EXPORT_PROOFS, employeeBand, type SizeBand } from '@ymt/domain';
 import type { StringKey, Translate } from '@/shared/i18n/index.ts';
-import type { Tone } from '@/shared/ui/index.ts';
-import type { MarketFit } from './types.ts';
 
 function oneOf<Value extends string>(list: readonly Value[], value: string): value is Value {
   return list.some((item) => item === value);
 }
 
-export const marketLabel = (t: Translate, market: string) => (oneOf(MARKETS, market) ? t(`companies.market.${market}` satisfies StringKey) : market);
-export const marketStatusLabel = (t: Translate, status: string) => (oneOf(MARKET_STATUSES, status) ? t(`companies.marketStatus.${status}` satisfies StringKey) : status);
-export const marketFitLabel = (t: Translate, fit: string) => (oneOf(MARKET_FITS, fit) ? t(`companies.marketFit.${fit}` satisfies StringKey) : fit);
 export const exportProofLabel = (t: Translate, proof: string) => (oneOf(EXPORT_PROOFS, proof) ? t(`companies.exportProof.${proof}` satisfies StringKey) : proof);
 export const originLabel = (t: Translate, origin: string) => (oneOf(COMPANY_ORIGINS, origin) ? t(`companies.origin.${origin}` satisfies StringKey) : origin);
 export const sizeBandLabel = (t: Translate, band: SizeBand) => t(`companies.sizeBand.${band}` satisfies StringKey);
-
-export const MARKET_FIT_TONES: Record<MarketFit, Tone> = { fit: 'success', possible: 'info', no_fit: 'neutral', unknown: 'neutral' };
-export function marketFitTone(fit: string): Tone {
-  return oneOf(MARKET_FITS, fit) ? MARKET_FIT_TONES[fit] : 'neutral';
-}
 
 /**
  * The size band of a head count range (a single known number is min = max); null when nothing is known or the numbers

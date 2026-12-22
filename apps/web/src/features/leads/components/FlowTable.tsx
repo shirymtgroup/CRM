@@ -4,10 +4,10 @@ import type { ReactNode } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { useI18n } from '@/shared/i18n/index.ts';
 import { Avatar, DataTable, useMediaQuery, type DataColumn } from '@/shared/ui/index.ts';
-import { needsYou } from '../api.ts';
-import type { LeadFlowBoardCard } from '../types.ts';
+import { needsYou } from '@/features/flow/index.ts';
+import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
 import type { FlowSort } from './flowFilters.ts';
-import { ACTION_ICONS, FLOW_GROUPS, flowGroupOf, isOverdueCard, nextDayOf, useFlowText, type FlowGroup } from './flowText.ts';
+import { ACTION_ICONS, FLOW_GROUPS, flowGroupOf, isOverdueCard, nextDayOf, useFlowText, type FlowGroup } from '@/features/flow/components/flowText.ts';
 
 interface FlowTableProps {
   /** Already filtered and in order. */

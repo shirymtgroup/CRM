@@ -2,11 +2,11 @@
 // move offers the way back. Shared by the lead page's header, stage tracker, next step and keyboard shortcuts.
 
 import { LEAD_STAGES, type LeadStage } from '@ymt/domain';
+import { leadStageLabel } from '@/features/flow/index.ts';
 import { useI18n } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { useConfirm, useToast } from '@/shared/ui/index.ts';
 import { closeLead, reopenLead, setLeadStage, type LeadDetail } from '../api.ts';
-import { leadStageLabel } from '../labels.ts';
 
 /** What a change of a lead makes out of date. */
 export const LEAD_CHANGE = [['leads'], ['companies'], ['activities'], ['exclusions']] as const;

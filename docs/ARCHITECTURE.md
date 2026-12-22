@@ -22,8 +22,8 @@ Where a new rule goes: does it calculate from its input alone → `packages/doma
 database. Does it only make the screen nicer → the web app. A rule needed in both TypeScript and SQL is written twice on
 purpose, and a test compares the two (`supabase/tests/contract.test.mjs` does this for the lists of values).
 
-**Where we differ from Supabase's advice.** Supabase recommends keeping `SECURITY DEFINER` functions out of the exposed
-schema. Our gates are meant to be called from outside, so they are in `public`. In return each one checks its caller
+**Where we differ from Supabase's advice.** Supabase says never to create a `SECURITY DEFINER` function in an exposed
+schema, because anyone can call it with its owner's rights. Our gates are meant to be called from outside, so they are in `public`. In return each one checks its caller
 first, has an empty search path, is closed to signed-out callers, and is named with its reason in `DEFINER_FUNCTIONS`.
 
 ## 2. Which part may use which
@@ -55,21 +55,23 @@ together. In an area, `api.ts` holds every read and write.
 | The public surface of an area is its `index.ts`, `components/` and `hooks/`; other files are private. | lint, and test: `tools/repo-rules/tests/architecture.test.mjs` |
 | An `index.ts` exports queries, actions and types, not components: pages are loaded on demand, and an index that pulls components in puts them in everyone's first download. | review |
 | No file imports itself in a circle. | test: same file |
-| Two areas do not depend on each other. The pairs that already do are listed in `MUTUAL_AREAS`; the list only gets shorter. | test: same file |
+| Areas do not depend on each other in a circle, directly or through others. | test: same file |
 | Every `api.ts` has a test; every component file of `shared/ui` has a story. | test: same file |
 
-To break a mutual pair: move the shared part down (to the lower area, `shared/` or `packages/domain`), or let the page that
-shows both put them together.
+From the bottom up, the areas about one company are: `companyPicker`, `tasks`, `flow` (where a lead stands and its next
+step), `meetings`, `markets`, `leads` (the board and the lead's page), `companies`. When two areas need each other, move the
+shared part down: to the lower area, to a small one below both (as `companyPicker` and `markets` are), to `shared/` or to
+`packages/domain`. Or let the page that shows both put them together.
 
 **Where we differ from the usual advice.** Guides for feature folders (Bulletproof React) forbid any import between
 features. Our screens are about records that belong together (a company page shows its leads, tasks and meetings), so an
-area may use another's public surface. The cost is the mutual pairs above, which is why they are counted.
+area may use another's public surface, as long as no circle comes of it.
 
 ## 4. Reading and refreshing
 
 | Rule | Held by |
 |---|---|
-| A read is a `queryOptions` factory in `api.ts`, so its key and its function stay together. | review |
+| A read is a `queryOptions` factory in `api.ts`, so its key and its function stay together. | lint |
 | A query key starts with the name of the table it reads. Live updates find it by that. | test: `tools/repo-rules/tests/data.test.mjs` |
 | Everything the read depends on is in its key. | lint |
 | A query that reads a second table is named under `ALSO_REFRESH` for that table. | review |
@@ -89,6 +91,8 @@ app talks to the **new** database.
 | Rule | Held by |
 |---|---|
 | A migration that drops, renames, retypes or deletes says so in a `-- contract:` line. | test: `tools/repo-rules/tests/migrations.test.mjs` |
+| A migration gives up instead of waiting for a lock: it starts with `set local lock_timeout = '5s';`. A migration that waits makes every request behind it wait. | test: same file |
+| A constraint or `not null` on a table with rows is added `not valid`, the rows are corrected, then it is validated. | review |
 | Migrations on `main` are never changed, and new ones sort after them. | CI (pull requests) |
 | Every migration also runs on a real Supabase Postgres. | CI |
 
@@ -100,14 +104,16 @@ paragraph: what we do, what is usual, why we differ. Terms go to `docs/GLOSSARY.
 
 ## Sources
 
-Read in full: [Bulletproof React, project structure](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md).
-Read as search excerpts of the official pages, because the machine this was written on could not open them:
+Read in full, from the projects' own repositories where the site could not be opened:
 
+- [Bulletproof React, project structure](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md)
 - Supabase: [row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security),
-  [RLS performance](https://supabase.com/docs/guides/troubleshooting/rls-performance-and-best-practices-Z5Jjwv),
   [database functions](https://supabase.com/docs/guides/database/functions),
   [securing your API](https://supabase.com/docs/guides/api/securing-your-api)
-- TanStack Query: [ESLint plugin](https://tanstack.com/query/latest/docs/eslint/eslint-plugin-query);
-  TkDodo, [the query options API](https://tkdodo.eu/blog/the-query-options-api)
-- Expand and contract: [Martin Fowler, parallel change](https://martinfowler.com/bliki/ParallelChange.html),
-  [Prisma data guide](https://www.prisma.io/dataguide/types/relational/expand-and-contract-pattern)
+- TanStack Query: [ESLint plugin](https://tanstack.com/query/latest/docs/eslint/eslint-plugin-query)
+- Squawk: [applying migrations safely](https://github.com/sbdchd/squawk/blob/master/docs/docs/safe_migrations.md)
+
+Read as search excerpts only: TkDodo, [the query options API](https://tkdodo.eu/blog/the-query-options-api);
+Martin Fowler, [parallel change](https://martinfowler.com/bliki/ParallelChange.html);
+[Prisma data guide](https://www.prisma.io/dataguide/types/relational/expand-and-contract-pattern); Supabase,
+[RLS performance](https://supabase.com/docs/guides/troubleshooting/rls-performance-and-best-practices-Z5Jjwv).

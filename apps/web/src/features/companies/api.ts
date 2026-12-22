@@ -1,17 +1,16 @@
 // Every read and write of companies.
 
 import { queryOptions } from '@tanstack/react-query';
-import { MARKETS, MARKET_FITS, MARKET_STATUSES, REAPPROACH, boardStatus, currentLead, normalizeDomain, type TrackerStatus } from '@ymt/domain';
+import { REAPPROACH, boardStatus, currentLead, normalizeDomain, type TrackerStatus } from '@ymt/domain';
 import { assignLead, type Lead } from '@/features/leads/index.ts';
+import { readMarkets } from '@/features/markets/index.ts';
 import { createTask, markTasksDone, setTaskDueDate, type Task } from '@/features/tasks/index.ts';
 import { supabase } from '@/shared/supabase/client.ts';
 import { containsPattern, literalPattern } from '@/shared/lib/ilike.ts';
 import { readAll, throwIfError, unwrap } from '@/shared/supabase/index.ts';
-import type { Json } from '@/shared/supabase/index.ts';
 import { lastTouch, pickNextStep } from './board/model.ts';
 import type {
-  Company, CompanyBoardChanges, CompanyDetail, CompanyDuplicate, CompanyFilters, CompanyInput, CompanyListRow, CompanyMarketInput, CompanyMarkets,
-  MandateOption, MarketEntry,
+  Company, CompanyBoardChanges, CompanyDetail, CompanyDuplicate, CompanyFilters, CompanyInput, CompanyListRow, MandateOption,
 } from './types.ts';
 
 export const COMPANY_LIST_LIMIT = 500;
@@ -30,25 +29,6 @@ const VISIBLE = 'origin.eq.manual,accepted_leads.not.is.null';
 const LIST_EXTRAS = `people:contacts(id, full_name, job_title, email, phone, linkedin_url), open_leads:leads(expected_value_usd, last_activity_at),
   board_leads:leads(id, status, stage, close_reason, approach_step, owner_id, close_note, created_at),
   open_tasks:tasks(id, description, due_date, assignee_id), outbound:activities(occurred_at)`;
-
-const isObject = (value: Json | undefined): value is { [key: string]: Json | undefined } => (
-  typeof value === 'object' && value !== null && !Array.isArray(value));
-const textOrNull = (value: Json | undefined): string | null => (typeof value === 'string' ? value : null);
-
-/** The markets stored on a company (jsonb keyed by market), the known ones only; an entry with an unknown value is left out. */
-export function readMarkets(value: Json): CompanyMarkets {
-  const markets: CompanyMarkets = {};
-  if (!isObject(value)) return markets;
-  for (const market of MARKETS) {
-    const entry = value[market];
-    if (!isObject(entry)) continue;
-    const status = MARKET_STATUSES.find((item) => item === entry.status);
-    const fit = MARKET_FITS.find((item) => item === entry.fit);
-    if (status === undefined || fit === undefined) continue;
-    markets[market] = { status, fit, note: textOrNull(entry.note), source_url: textOrNull(entry.source_url), checked_at: textOrNull(entry.checked_at) };
-  }
-  return markets;
-}
 
 /** Companies sorted by name, at most 500. Filtered by the database, rule R-CO-05 included. */
 export function companiesListQuery(filters: CompanyFilters = {}) {
@@ -117,17 +97,6 @@ export function companiesListQuery(filters: CompanyFilters = {}) {
       });
     },
   });
-}
-
-/** A company to choose in a form: for a new meeting or a new task. */
-export type CompanyChoice = Pick<Company, 'id' | 'name'>;
-export const COMPANY_CHOICES = 20;
-
-/** Companies whose name contains the text, at most 20, by name. */
-export async function searchCompanies(text: string): Promise<CompanyChoice[]> {
-  const term = text.trim();
-  if (term === '') return [];
-  return unwrap(await supabase.from('companies').select('id, name').ilike('name', `%${literalPattern(term)}%`).order('name').limit(COMPANY_CHOICES));
 }
 
 /** The codes of the search templates, for the mandate picker; by code. */
@@ -208,25 +177,6 @@ export async function updateCompany(id: number, changes: Partial<CompanyInput> &
 export async function deleteCompany(id: number): Promise<void> {
   const { error } = await supabase.from('companies').delete().eq('id', id);
   throwIfError(error);
-}
-
-/**
- * Sets what is known about the company in one Asian market. The markets are one jsonb value on the company: the entry
- * of this market is replaced (its source is kept). The others are read again first, so that a screen that was opened
- * before someone else's change does not write the old values back.
- */
-export async function saveCompanyMarket(companyId: number, input: CompanyMarketInput): Promise<Company> {
-  const answer = await supabase.from('companies').select('markets').eq('id', companyId).single();
-  throwIfError(answer.error);
-  const stored = answer.data?.markets;
-  const note = input.note?.trim() ?? '';
-  const entry: MarketEntry = {
-    status: input.status, fit: input.fit, note: note === '' ? null : note, source_url: readMarkets(stored ?? null)[input.market]?.source_url ?? null,
-    checked_at: new Date().toISOString(),
-  };
-  const markets = { ...(isObject(stored) ? stored : {}), [input.market]: { ...entry } };
-  const saved = await supabase.from('companies').update({ markets }).eq('id', companyId).select().single();
-  return unwrap(saved);
 }
 
 // ---------------------------------------------------------------- the board's writes

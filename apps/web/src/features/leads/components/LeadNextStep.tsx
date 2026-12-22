@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarPlus, Check, CircleSlash, Clock, Ellipsis, Search, Trophy, UserPlus } from 'lucide-react';
 import type { LeadStage } from '@ymt/domain';
 import { ACTION_ICONS, actionTarget, useFlowText } from '@/features/flow/components/flowText.ts';
-import { leadFlowCardQuery, needsYou, type LeadFlowBoardCard } from '@/features/flow/index.ts';
+import { leadFlowCardQuery, leadStageLabel, needsYou, type LeadFlowBoardCard } from '@/features/flow/index.ts';
 import { useMeetingText } from '@/features/meetings/components/meetingText.ts';
 import { WriteFirstApproach } from '@/features/outreach/components/LeadOutreach.tsx';
 import type { Person } from '@/features/tasks/index.ts';
@@ -16,7 +16,7 @@ import { Button, ButtonLink, ErrorBox, Menu, NextStep, Skeleton, buttonClasses }
 import type { LeadDetail, LeadEvidence } from '../api.ts';
 import type { DecisionKind } from '../decision.ts';
 import type { LeadProgress } from '../hooks/useLeadProgress.ts';
-import { closeReasonLabel, leadStageLabel, rejectReasonLabel } from '../labels.ts';
+import { closeReasonLabel, rejectReasonLabel } from '../labels.ts';
 import { AssignOwner, DecidedBy } from './LeadDecision.tsx';
 
 interface ReviewStepProps {

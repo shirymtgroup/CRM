@@ -11,7 +11,7 @@ import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
 import { useFlowText } from '@/features/flow/components/flowText.ts';
 import { myMeetingsUntilQuery } from '@/features/meetings/index.ts';
 import type { MeetingItem } from '@/features/meetings/index.ts';
-import type { CompanyChoice } from '@/features/companies/index.ts';
+import type { CompanyChoice } from '@/features/companyPicker/index.ts';
 import { openTasksQuery } from '@/features/tasks/index.ts';
 import { TaskDialog } from '@/features/tasks/components/TaskDialog.tsx';
 import { useTaskDone } from '@/features/tasks/hooks/useTaskDone.ts';

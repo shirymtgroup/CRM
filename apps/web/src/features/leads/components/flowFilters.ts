@@ -1,9 +1,9 @@
 // The Lead flow screen's filters and order. The filters live in the address, so a filtered view can be linked to.
 
 import type { LeadFlowStep } from '@ymt/domain';
-import { needsYou } from '../api.ts';
-import type { LeadFlowBoardCard } from '../types.ts';
-import { FLOW_GROUPS, flowGroupOf, isFlowStep, isOverdueCard, nextDayOf } from './flowText.ts';
+import { needsYou } from '@/features/flow/index.ts';
+import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
+import { FLOW_GROUPS, flowGroupOf, isFlowStep, isOverdueCard, nextDayOf } from '@/features/flow/components/flowText.ts';
 
 /** The value of the owner filter for cards nobody owns. */
 export const NO_OWNER = 'none';

@@ -6,8 +6,9 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart3 } from 'lucide-react';
 import { DEAL_MODELS } from '@ymt/domain';
+import { leadStageLabel } from '@/features/flow/index.ts';
 import { useProfile } from '@/features/auth/index.ts';
-import { dealModelLabel, leadStageLabel } from '@/features/leads/index.ts';
+import { dealModelLabel } from '@/features/leads/index.ts';
 import { DEFAULT_STALE_DAYS, outreachSettingsQuery } from '@/features/outreach/index.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import {

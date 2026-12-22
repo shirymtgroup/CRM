@@ -93,8 +93,9 @@ export const cellText = (value: unknown): string | null => {
 
 /** The company rows of a sheet given as a table (first row = headers). Rows without a company name are skipped. */
 export function parseTrackerTable(table: readonly (readonly unknown[])[]): TrackerRow[] {
-  if (table.length === 0) throw new Error(`The sheet "${SHEET_NAME}" is empty.`);
-  const header = table[0].map((cell) => cellText(cell) ?? '');
+  const [headerRow] = table;
+  if (headerRow === undefined) throw new Error(`The sheet "${SHEET_NAME}" is empty.`);
+  const header = headerRow.map((cell) => cellText(cell) ?? '');
   const index = {} as Record<keyof typeof HEADERS, number>;
   const missing: string[] = [];
   for (const [field, title] of Object.entries(HEADERS) as [keyof typeof HEADERS, string][]) {

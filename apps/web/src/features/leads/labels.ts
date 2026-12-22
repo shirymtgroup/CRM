@@ -2,17 +2,13 @@
 // text, so each lookup checks the value against the domain list first; an unknown one is shown as it is.
 
 import {
-  CLOSE_REASONS, DEAL_MODELS, DECISION_MAKER_LEVELS, EVIDENCE_CHECKS, EVIDENCE_LEVELS, LEAD_FLAGS, LEAD_STAGES, LEAD_STATUSES, NEED_TYPES,
+  CLOSE_REASONS, DEAL_MODELS, DECISION_MAKER_LEVELS, EVIDENCE_CHECKS, EVIDENCE_LEVELS, LEAD_FLAGS, LEAD_STATUSES, NEED_TYPES,
   REJECT_REASONS, SERVICE_FIT_LEVELS, SUBSECTOR_FITS, TRIGGER_KINDS, VERDICTS, type SCORE_PARTS,
 } from '@ymt/domain';
 import type { StringKey, Translate } from '@/shared/i18n/index.ts';
 
 function oneOf<Value extends string>(list: readonly Value[], value: string): value is Value {
   return list.some((item) => item === value);
-}
-
-export function leadStageLabel(t: Translate, stage: string): string {
-  return oneOf(LEAD_STAGES, stage) ? t(`leadStage.${stage}` satisfies StringKey) : stage;
 }
 
 export function leadStatusLabel(t: Translate, status: string): string {
