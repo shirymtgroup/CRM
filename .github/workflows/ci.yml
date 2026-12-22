@@ -137,12 +137,16 @@ jobs:
           SQL
       - name: Type-check the database functions
         run: npx --yes "$SUPABASE_CLI" db lint --schema public,private --fail-on error
-      # The header that names the PostgREST version comes only from the hosted project, so it is left out of the comparison.
+      # Two things differ without meaning anything: the hosted project names its PostgREST version in the header, and its
+      # generator formats the file. So the header is left out and both files are formatted here.
       - name: The generated types in the repository are those of the migrations
         run: |
-          plain() { sed '/__InternalSupabase: {/,/^  }/d; /Allows to automatically instantiate/d; /instead of createClient/d' "$1" | tr -d '\r'; }
-          npx --yes "$SUPABASE_CLI" gen types typescript --local > "$RUNNER_TEMP/types.ts"
-          if ! diff -u <(plain apps/web/src/shared/supabase/database.types.ts) <(plain "$RUNNER_TEMP/types.ts"); then
+          plain() { sed '/__InternalSupabase: {/,/^  }/d; /Allows to automatically instantiate/d; /instead of createClient/d' | tr -d '\r'; }
+          plain < apps/web/src/shared/supabase/database.types.ts > "$RUNNER_TEMP/repository.ts"
+          npx --yes "$SUPABASE_CLI" gen types typescript --local > "$RUNNER_TEMP/raw.ts"
+          plain < "$RUNNER_TEMP/raw.ts" > "$RUNNER_TEMP/migrations.ts"
+          npx --yes prettier@3.10.3 --no-config --no-semi --write "$RUNNER_TEMP/repository.ts" "$RUNNER_TEMP/migrations.ts"
+          if ! diff -u "$RUNNER_TEMP/repository.ts" "$RUNNER_TEMP/migrations.ts"; then
             echo "::error::apps/web/src/shared/supabase/database.types.ts differs from the migrations. Apply the difference above, or regenerate the file."
             exit 1
           fi
