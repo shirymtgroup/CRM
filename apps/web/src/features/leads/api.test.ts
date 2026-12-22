@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { leadStageLabel } from '@/features/flow/index.ts';
 import { daysSince } from '@/shared/lib/days.ts';
 import { answerTables, failed, ok, runQuery } from '@/test/fakeQuery.ts';
 import { fakeSupabase } from '@/test/fakeSupabase.ts';
@@ -6,7 +7,7 @@ import {
   assignLead, closeLead, createLead, decideLead, fetchLeadsWithEvidence, leadDetailQuery, leadEvidenceQuery, markLeadOpened, offeringsQuery, reopenLead,
   recordLeadReply, setLeadStage, setLeadStep, textList, updateLead,
 } from './api.ts';
-import { closeReasonLabel, dealModelLabel, leadStageLabel, leadStatusLabel, needTypeLabel } from './labels.ts';
+import { closeReasonLabel, dealModelLabel, leadStatusLabel, needTypeLabel } from './labels.ts';
 
 const lead = { id: 3, company_id: 7, status: 'open', stage: 'approach', business_need: 'A distributor in Japan' };
 

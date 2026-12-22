@@ -1,9 +1,7 @@
 export {
   COMPANY_LIST_LIMIT, companiesListQuery, companyDetailQuery, companyDuplicatesQuery, companyIndustriesQuery, createCompany, deleteCompany,
-  readMarkets, saveCompanyMarket, searchCompanies, updateCompany,
+  updateCompany,
 } from './api.ts';
-export type { CompanyChoice } from './api.ts';
 export type {
-  Company, CompanyDetail, CompanyDuplicate, CompanyFilters, CompanyInput, CompanyListRow, CompanyMarketInput, CompanyMarkets, Market, MarketEntry, MarketFit,
-  MarketStatus,
+  Company, CompanyDetail, CompanyDuplicate, CompanyFilters, CompanyInput, CompanyListRow,
 } from './types.ts';

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, dayOf } from '@/shared/lib/days.ts';
 import { FLOW_NOW, FLOW_ROWS, FLOW_SETTINGS } from '@/test/flowRows.ts';
-import { assembleBoard, followupSettings } from '../api.ts';
+import { assembleBoard, followupSettings } from '@/features/flow/index.ts';
 import { applyFilters, filterChoices, isFiltered, needsPerson, readFilters, sortCards } from './flowFilters.ts';
-import { actionTarget, daysAtStep, flowGroupOf, isOverdueCard, shortDay } from './flowText.ts';
+import { actionTarget, daysAtStep, flowGroupOf, isOverdueCard, shortDay } from '@/features/flow/components/flowText.ts';
 
 const CARDS = assembleBoard(FLOW_ROWS, followupSettings(FLOW_SETTINGS), FLOW_NOW);
 const TODAY = '2026-12-09';

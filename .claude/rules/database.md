@@ -12,6 +12,7 @@ A merge to `main` applies pending migrations to the one live project, before the
 - Write a new file numbered after the newest one, and leave the existing files as they are.
 - The deployed app has to keep working on the new schema. Add first; remove in a later migration with a
   `-- contract: <what stopped using it, and when>` line (`docs/ARCHITECTURE.md`, section 5).
+- Start with `set local lock_timeout = '5s';`, so that a migration that cannot get its lock fails instead of stopping the app.
 - A new constraint can fail on real rows. State in the pull request the read-only count to run first
   (`docs/OPERATIONS.md`, section 2, step 3).
 
@@ -24,6 +25,7 @@ With the migration, in the same change:
 3. a gate → tests for the person, their agent, a stranger and a signed-out caller; refuse with `private.fail('<sentence a
    person can act on>')`;
 4. `database.types.ts`. The generator reads the linked live project, so before the migration is applied write the new
-   entries by hand in its format: `supabase/tests/contract.test.mjs` compares them with the migrations.
+   entries by hand in its format: `supabase/tests/contract.test.mjs` compares them with the migrations, and
+   the CI job `migrations` prints the exact difference from the generator's output.
 
 `npm test -w supabase` runs all of it without Docker.

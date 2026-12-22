@@ -6,6 +6,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { Briefcase, CalendarPlus, CircleSlash, Ellipsis, ListRestart, ListTodo, MessageSquareReply, PenLine, RotateCcw, TriangleAlert, Trophy } from 'lucide-react';
 import { ACCEPTED_STATUSES, LEAD_STAGES } from '@ymt/domain';
+import { leadStageLabel } from '@/features/flow/index.ts';
 import { ActivityComposer } from '@/features/activities/components/ActivityComposer.tsx';
 import { ActivityTimeline, parseSystemNote } from '@/features/activities/components/ActivityTimeline.tsx';
 import { leadTimelineQuery, type TimelineEntry } from '@/features/activities/index.ts';
@@ -40,7 +41,6 @@ import { REPLY_STATUSES, ReplyDialog, StepDialog, type StepLead } from '../compo
 import { isDecidable, type AskedDecision, type DecisionKind } from '../decision.ts';
 import { useDecideLead } from '../hooks/useDecideLead.ts';
 import { LEAD_CHANGE, useLeadProgress } from '../hooks/useLeadProgress.ts';
-import { leadStageLabel } from '../labels.ts';
 import { leadScore } from '../score.ts';
 
 const COMPOSER_ID = 'lead-composer';

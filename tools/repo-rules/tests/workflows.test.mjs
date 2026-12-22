@@ -8,9 +8,9 @@ const FOLDER = '.github/workflows';
 const workflows = filesIn(FOLDER, /\.ya?ml$/).map((file) => ({ file, text: read(file) }));
 const ci = read(`${FOLDER}/ci.yml`);
 
-test('an action is GitHub\'s own, this repository\'s, or pinned to a full commit', () => {
-  const wrong = workflows.flatMap(({ file, text }) => [...text.matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)].map((m) => m[1])
-    .filter((name) => !/^(actions\/[\w-]+@v\d+|\.\/)/.test(name) && !/@[0-9a-f]{40}$/.test(name)).map((name) => `${file}: ${name}`));
+test('an action is this repository\'s own or pinned to a full commit, with its version beside it', () => {
+  const wrong = workflows.flatMap(({ file, text }) => [...text.matchAll(/^\s*-?\s*uses:\s*(.+)$/gm)].map((m) => m[1])
+    .filter((name) => !name.startsWith('./') && !/@[0-9a-f]{40} # v\d+\.\d+\.\d+$/.test(name)).map((name) => `${file}: ${name}`));
   assert.deepEqual(wrong, []);
 });
 

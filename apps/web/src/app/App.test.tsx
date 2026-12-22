@@ -28,7 +28,7 @@ let tellSession: SessionListener;
 // The screens are loaded lazily. Loading them once up front keeps the first test from waiting on the transform.
 beforeAll(async () => {
   await Promise.all([
-    import('@/features/today/pages/TodayPage.tsx'), import('@/features/flow/pages/FlowPage.tsx'), import('@/features/leads/pages/LeadPage.tsx'),
+    import('@/features/today/pages/TodayPage.tsx'), import('@/features/leads/pages/FlowPage.tsx'), import('@/features/leads/pages/LeadPage.tsx'),
     import('@/features/review/pages/ReviewPage.tsx'), import('@/features/templates/pages/TemplatesPage.tsx'),
     import('@/features/templates/pages/TemplatePage.tsx'), import('@/features/lists/pages/ListsPage.tsx'), import('@/features/lists/pages/WatchListPage.tsx'),
     import('@/features/reports/pages/ReportsPage.tsx'), import('@/features/meetings/pages/MeetingsPage.tsx'),

@@ -10,7 +10,7 @@ Postgres and the old app's tests.
 
 | Rule | Held by |
 |---|---|
-| Strict, with unchecked index access on (the import tools are the exception). No `any`, no `@ts-ignore`. | types, lint |
+| Strict, and an indexed value may be missing (`noUncheckedIndexedAccess`), in every workspace. No `any`, no `@ts-ignore`. | types, lint |
 | Data from outside (an answer, storage, a file, a tool's input) is `unknown` until checked. The app never uses an untyped value. | lint |
 | No promise is left alone: `await` it, return it, or write `void` where failure is handled elsewhere. | lint |
 | A `switch` over a union names every value, so a new status shows up as errors where it matters. | lint |
@@ -57,6 +57,7 @@ Postgres and the old app's tests.
 | `set search_path = ''` on every function, full names inside it, `execute` taken from `public, anon`. | test: `supabase/tests/policies.test.mjs` |
 | `security definer` only where the caller may not do the write directly; the first statement checks the caller. | test (the list), review (the check) |
 | Policies are `to authenticated`, call `(select private.…())`, and there is one per action. Foreign keys have an index. | test: `supabase/tests/policies.test.mjs` |
+| A view has `security_invoker = true`; without it, it shows rows its caller may not read. | test: same file |
 | What must always be true is a constraint, not a check in a function. | review |
 | Refuse with `private.fail('…')`, or an `errcode` the app tells apart. | review |
 
@@ -88,6 +89,7 @@ Postgres and the old app's tests.
 | A tool checks its input against its schema and returns a refusal as a tool error in words the agent can act on. | test: `packages/mcp/tests` |
 | A tool adds no right. It passes on what the database allows; what the text says an agent may not do, the database refuses. | test: `supabase/tests/access.test.mjs` |
 | Text from the web or from records is data. A tool's description and result never tell the agent to follow it. | review |
+| The specification asks servers to limit how often tools are called. We do not: only listed people can connect, and a session takes at most 20 leads. Add a limit before anyone else may connect. | review |
 | Every tool is described in `docs/AGENT_ACCESS.md`. | test: `tools/repo-rules/tests/documents.test.mjs` |
 
 ## 8. Workflows and dependencies
@@ -95,22 +97,20 @@ Postgres and the old app's tests.
 | Rule | Held by |
 |---|---|
 | Workflows start with read-only permissions, and no `${{ … }}` stands inside a script: pass it through `env`. | test: `tools/repo-rules/tests/workflows.test.mjs` |
-| An action from anyone but GitHub is pinned to a full commit; a package run with `npx` has an exact version. | test: same file |
+| Every action is pinned to a full commit, with its version beside it (Dependabot proposes updates); a package run with `npx` has an exact version. | test: same file |
 | Every workspace's tests, types and lint run in CI. | test: same file |
 | Add a dependency when it saves more than it costs to keep. A few lines of our own are preferred to a small package. | review |
 | Update the lockfile with npm 11 (`npx npm@11 install`): npm 10 removes fields that npm 11 wrote. | review |
 | Secrets are typed by a person into GitHub, Supabase or Cloudflare, never into a tracked file. | review |
 
-GitHub's own advice is to pin **every** action to a commit, its own included. Ours use `actions/…@vN`, a known gap.
-
 ## 9. Changing a rule
 
 Change the document, the check and the code in one pull request. An exception goes on the check's list with its reason
-(`FEW_ROWS`, `MUTUAL_AREAS`, `DEFINER_FUNCTIONS`). An entry nobody needs any more fails the test where that can be seen.
+(`FEW_ROWS`, `DEFINER_FUNCTIONS`). An entry nobody needs any more fails the test where that can be seen.
 
 ## Sources
 
-Search excerpts of the official pages (they could not be opened in full from the machine this was written on):
+Read in full, from the projects' own repositories where the site could not be opened:
 
 - typescript-eslint: [typed linting](https://typescript-eslint.io/getting-started/typed-linting/)
 - React: [You might not need an effect](https://react.dev/learn/you-might-not-need-an-effect)

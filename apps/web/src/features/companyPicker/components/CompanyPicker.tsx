@@ -7,7 +7,7 @@ import { Building2 } from 'lucide-react';
 import { useI18n } from '@/shared/i18n/index.ts';
 import { useDebounced } from '@/shared/lib/useDebounced.ts';
 import { Button, ErrorBox, TextInput } from '@/shared/ui/index.ts';
-import { searchCompanies, type CompanyChoice } from '../api.ts';
+import { companySearchQuery, type CompanyChoice } from '../api.ts';
 
 const MIN_LENGTH = 2;
 
@@ -26,7 +26,7 @@ export function CompanyPicker({ id, value, onChange, suggestions = [], invalid }
   const [text, setText] = useState('');
   const term = useDebounced(text.trim());
   const searching = term.length >= MIN_LENGTH;
-  const found = useQuery({ queryKey: ['companies', 'search', term], queryFn: () => searchCompanies(term), enabled: searching });
+  const found = useQuery({ ...companySearchQuery(term), enabled: searching });
 
   if (value !== null) {
     return (

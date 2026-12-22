@@ -3,10 +3,10 @@
 import { LEAD_FLOW_STEPS } from '@ymt/domain';
 import { useI18n } from '@/shared/i18n/index.ts';
 import { Board, BoardCard, BoardColumn } from '@/shared/ui/index.ts';
-import { needsYou } from '../api.ts';
-import type { LeadFlowBoardCard } from '../types.ts';
+import { needsYou } from '@/features/flow/index.ts';
+import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
 import { DueDate } from './FlowTable.tsx';
-import { ACTION_ICONS, daysAtStep, useFlowText } from './flowText.ts';
+import { ACTION_ICONS, daysAtStep, useFlowText } from '@/features/flow/components/flowText.ts';
 
 interface FlowBoardProps {
   /** Already filtered and in order. */

@@ -7,7 +7,7 @@ const args = process.argv.slice(2);
 const file = args.find((arg, index) => !arg.startsWith('--') && args[index - 1] !== '--now');
 if (!file) throw new Error('Pass the path of the old SQLite file.');
 const nowArg = args[args.indexOf('--now') + 1];
-const now = args.includes('--now') ? new Date(nowArg) : new Date();
+const now = args.includes('--now') ? new Date(nowArg ?? '') : new Date();
 if (Number.isNaN(now.getTime())) throw new Error(`Not a time: ${nowArg}`);
 
 const report = await checkParity(file, now);

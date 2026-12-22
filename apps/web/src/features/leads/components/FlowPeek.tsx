@@ -4,9 +4,9 @@
 import { useState, type ReactNode } from 'react';
 import { RecentActivity } from '@/features/activities/components/RecentActivity.tsx';
 import { useProfile } from '@/features/auth/index.ts';
-import { CloseDialog } from '@/features/leads/components/CloseDialog.tsx';
-import { REPLY_STATUSES, ReplyDialog, StepDialog } from '@/features/leads/components/StepDialog.tsx';
-import { dealModelLabel, reopenLead } from '@/features/leads/index.ts';
+import { CloseDialog } from './CloseDialog.tsx';
+import { REPLY_STATUSES, ReplyDialog, StepDialog } from './StepDialog.tsx';
+import { dealModelLabel, reopenLead } from '../index.ts';
 import { ScheduleMeetingDialog } from '@/features/meetings/components/MeetingDialog.tsx';
 import { WriteFirstApproach } from '@/features/outreach/components/LeadOutreach.tsx';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
@@ -15,9 +15,9 @@ import {
   Button, ButtonLink, ErrorBox, InlineEdit, Kbd, NextStep, PropertyList, Section, SidePanel, useToast,
   type PropertyItem,
 } from '@/shared/ui/index.ts';
-import { needsYou, setNextStepDate } from '../api.ts';
-import type { LeadFlowBoardCard } from '../types.ts';
-import { ACTION_ICONS, actionTarget, isOverdueCard, isWon, nextDayOf, useFlowText } from './flowText.ts';
+import { needsYou, setNextStepDate } from '@/features/flow/index.ts';
+import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
+import { ACTION_ICONS, actionTarget, isOverdueCard, isWon, nextDayOf, useFlowText } from '@/features/flow/components/flowText.ts';
 
 interface FlowPeekProps {
   /** The lead on show; null closes the panel. */

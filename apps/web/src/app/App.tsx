@@ -13,7 +13,7 @@ import { NotFoundPage } from './NotFoundPage.tsx';
 
 // Route-level code splitting: each screen downloads on first visit (fast first load on phones).
 const TodayPage = lazy(() => import('@/features/today/pages/TodayPage.tsx').then((module) => ({ default: module.TodayPage })));
-const FlowPage = lazy(() => import('@/features/flow/pages/FlowPage.tsx').then((module) => ({ default: module.FlowPage })));
+const FlowPage = lazy(() => import('@/features/leads/pages/FlowPage.tsx').then((module) => ({ default: module.FlowPage })));
 const CompaniesPage = lazy(() => import('@/features/companies/pages/CompaniesPage.tsx').then((module) => ({ default: module.CompaniesPage })));
 const CompanyPage = lazy(() => import('@/features/companies/pages/CompanyPage.tsx').then((module) => ({ default: module.CompanyPage })));
 const LeadPage = lazy(() => import('@/features/leads/pages/LeadPage.tsx').then((module) => ({ default: module.LeadPage })));

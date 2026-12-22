@@ -101,7 +101,8 @@ npx supabase gen types typescript --linked > apps/web/src/shared/supabase/databa
 npm run typecheck -w apps/web
 ```
 
-A schema change that breaks a screen then fails the type check.
+A schema change that breaks a screen then fails the type check. The CI job `migrations` generates the types from the
+migrations and fails with the difference when the file in the repository is not the same.
 
 ## 4. Deploy the functions
 

@@ -13,6 +13,6 @@ export {
 } from './decision.ts';
 export { leadScore, scoreInputFor, scoredPeople } from './score.ts';
 export {
-  FACT_FIELDS, closeReasonLabel, dealModelLabel, evidenceCheckLabel, factFieldLabel, flagLabel, leadStageLabel, leadStatusLabel, needTypeLabel,
+  FACT_FIELDS, closeReasonLabel, dealModelLabel, evidenceCheckLabel, factFieldLabel, flagLabel, leadStatusLabel, needTypeLabel,
   rejectReasonLabel, scoreLevelLabel, scorePartLabel, triggerLabel, verdictLabel,
 } from './labels.ts';

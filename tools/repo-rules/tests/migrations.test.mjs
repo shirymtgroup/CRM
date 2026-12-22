@@ -23,13 +23,19 @@ test('the check for breaking statements reads SQL, not comments or function bodi
   assert.doesNotMatch(statements('drop policy p on public.tasks; drop index i;'), BREAKING);
 });
 
-// The migrations before this rule; the live project has applied them.
+// The migrations before these rules; the live project has applied them.
 const BEFORE_THE_RULE = '20261221000001';
+const newer = files.filter((file) => file.slice(0, 14) > BEFORE_THE_RULE);
 
 test('a migration that removes or renames something says why the deployed app survives it', () => {
-  const silent = files.filter((file) => file.slice(0, 14) > BEFORE_THE_RULE).filter((file) => {
+  const silent = newer.filter((file) => {
     const sql = read(`supabase/migrations/${file}`);
     return BREAKING.test(statements(sql)) && !/^-- contract: \S.{20,}/m.test(sql);
   });
   assert.deepEqual(silent, [], 'the database changes before the app does: add a line "-- contract: <what stopped using it, and when that was deployed>"');
+});
+
+test('a migration sets a lock timeout: one that waits for a lock makes the whole app wait behind it', () => {
+  const waiting = newer.filter((file) => !/^\s*set local lock_timeout = '\d+m?s';/.test(statements(read(`supabase/migrations/${file}`))));
+  assert.deepEqual(waiting, [], "start the file with: set local lock_timeout = '5s';");
 });

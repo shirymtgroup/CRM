@@ -1,7 +1,7 @@
 // Who is signed in. Sign-in is by Google only; the person's name comes from their row in `profiles`.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useI18n } from '@/shared/i18n/index.ts';
 import { fetchProfile, onSessionChange, signInWithGoogle, signOut as endSession, type Profile, type Session } from './api.ts';
 import { clearSignInErrorFromAddress, signInErrorAtLoad } from './signInError.ts';
@@ -20,6 +20,8 @@ export interface Auth {
 
 const AuthContext = createContext<Auth | null>(null);
 
+const myProfileQuery = (userId: string | undefined) => queryOptions({ queryKey: ['profiles', 'me', userId], queryFn: () => fetchProfile(userId ?? '') });
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -34,8 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const userId = session?.user.id;
   const profileQuery = useQuery({
-    queryKey: ['profiles', 'me', userId],
-    queryFn: () => fetchProfile(userId ?? ''),
+    ...myProfileQuery(userId),
     enabled: userId !== undefined,
     staleTime: Infinity,
   });

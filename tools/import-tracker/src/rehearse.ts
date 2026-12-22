@@ -84,6 +84,13 @@ export async function dumpTables(db: Db): Promise<Record<string, Row[]>> {
   return dump;
 }
 
+/** The rows of one table of a dump. A table that is not in it is a mistake here, not an empty table. */
+export function rowsOf(dump: Record<string, Row[]>, table: string): Row[] {
+  const rows = dump[table];
+  if (rows === undefined) throw new Error(`The dump has no table ${table}.`);
+  return rows;
+}
+
 const byId = (rows: Row[]) => new Map(rows.map((row) => [Number(row.id), row]));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -92,11 +99,11 @@ export function checkImport(result: ImportResult, before: Record<string, Row[]>,
   const failures: string[] = [];
   const fail = (text: string) => failures.push(text);
   const kept = result.plans.filter((plan) => plan.leftOut === null);
-  const profiles = new Map(after.profiles.map((p) => [String(p.display_name), String(p.id)]));
+  const profiles = new Map(rowsOf(after, 'profiles').map((p) => [String(p.display_name), String(p.id)]));
   const companyOf = (plan: CompanyPlan): Row | null => {
-    if (plan.companyId !== null) return byId(after.companies).get(plan.companyId) ?? null;
+    if (plan.companyId !== null) return byId(rowsOf(after, 'companies')).get(plan.companyId) ?? null;
     const key = normalizeName(plan.row.name);
-    const found = after.companies.filter((c) => (c.name_keys as string[]).includes(key));
+    const found = rowsOf(after, 'companies').filter((c) => (c.name_keys as string[]).includes(key));
     if (found.length !== 1) fail(`Row ${plan.row.row} (${plan.row.name}): ${found.length} companies have its name key, expected 1.`);
     return found[0] ?? null;
   };
@@ -108,7 +115,7 @@ export function checkImport(result: ImportResult, before: Record<string, Row[]>,
     const id = Number(company.id);
     if (sheetIds.has(id)) fail(`Row ${plan.row.row} (${plan.row.name}): company #${id} is already another row's.`);
     sheetIds.add(id);
-    const leads = after.leads.filter((lead) => Number(lead.company_id) === id)
+    const leads = rowsOf(after, 'leads').filter((lead) => Number(lead.company_id) === id)
       .map((lead): Row & { status: string; created_at: string } => ({ ...lead, status: String(lead.status), created_at: String(lead.created_at) }));
     const lead = currentLead(leads);
     const status = boardStatus(lead === null ? null : {
@@ -126,15 +133,15 @@ export function checkImport(result: ImportResult, before: Record<string, Row[]>,
   }
 
   // Companies outside the sheet, and their leads, contacts, tasks: exactly as they were.
-  const beforeCompanies = byId(before.companies);
-  const afterCompanies = byId(after.companies);
+  const beforeCompanies = byId(rowsOf(before, 'companies'));
+  const afterCompanies = byId(rowsOf(after, 'companies'));
   for (const [id, row] of beforeCompanies) {
     if (sheetIds.has(id)) continue;
     if (!same(row, afterCompanies.get(id))) fail(`Company #${id} (${row.name}) is not in the sheet but changed.`);
   }
   for (const table of ['leads', 'contacts', 'tasks', 'activities']) {
-    const afterRows = byId(after[table]);
-    for (const row of before[table]) {
+    const afterRows = byId(rowsOf(after, table));
+    for (const row of rowsOf(before, table)) {
       if (sheetIds.has(Number(row.company_id))) continue;
       if (!same(row, afterRows.get(Number(row.id)))) fail(`${table} #${row.id} belongs to a company outside the sheet but changed.`);
     }
@@ -143,26 +150,26 @@ export function checkImport(result: ImportResult, before: Record<string, Row[]>,
   // Row counts.
   const t = result.totals;
   const expected: Record<string, number> = {
-    companies: before.companies.length + t.newCompanies,
-    leads: before.leads.length + t.leadsCreated,
-    contacts: before.contacts.length + t.contactsCreated,
-    tasks: before.tasks.length + t.tasksCreated,
+    companies: rowsOf(before, 'companies').length + t.newCompanies,
+    leads: rowsOf(before, 'leads').length + t.leadsCreated,
+    contacts: rowsOf(before, 'contacts').length + t.contactsCreated,
+    tasks: rowsOf(before, 'tasks').length + t.tasksCreated,
   };
   for (const [table, count] of Object.entries(expected)) {
-    if (after[table].length !== count) fail(`${table}: ${after[table].length} rows, expected ${count}.`);
+    if (rowsOf(after, table).length !== count) fail(`${table}: ${rowsOf(after, table).length} rows, expected ${count}.`);
   }
-  const beforeActivities = new Set(before.activities.map((a) => Number(a.id)));
-  const added = after.activities.filter((a) => !beforeActivities.has(Number(a.id)));
+  const beforeActivities = new Set(rowsOf(before, 'activities').map((a) => Number(a.id)));
+  const added = rowsOf(after, 'activities').filter((a) => !beforeActivities.has(Number(a.id)));
   const touches = added.filter((a) => String(a.summary).includes('יובא מהגיליון'));
   const others = added.filter((a) => !String(a.summary).includes('יובא מהגיליון') && !(a.channel === 'note' && String(a.summary).startsWith('stage: ')));
   if (touches.length !== t.activitiesCreated) fail(`activities: ${touches.length} last touches added, expected ${t.activitiesCreated}.`);
   if (others.length > 0) fail(`activities: ${others.length} unexpected activities added.`);
   for (const table of Object.keys(before)) {
     if (['companies', 'leads', 'contacts', 'tasks', 'activities', 'audit_log'].includes(table)) continue;
-    if (before[table].length !== after[table].length) fail(`${table}: ${after[table].length} rows, was ${before[table].length}.`);
+    if (rowsOf(before, table).length !== rowsOf(after, table).length) fail(`${table}: ${rowsOf(after, table).length} rows, was ${rowsOf(before, table).length}.`);
   }
   // A closed lead's dates come from the sheet or the CRM, never the moment the SQL runs (later than the import time).
-  for (const lead of after.leads) {
+  for (const lead of rowsOf(after, 'leads')) {
     if (lead.status !== 'lost' || !sheetIds.has(Number(lead.company_id))) continue;
     for (const column of ['closed_at', 'stage_changed_at', 'last_activity_at']) {
       if (lead[column] && new Date(String(lead[column])).getTime() > new Date(result.importedAt).getTime()) {

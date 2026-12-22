@@ -4,8 +4,8 @@
 import { useId, useState, type SubmitEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useProfile } from '@/features/auth/index.ts';
-import { CompanyPicker } from '@/features/companies/components/CompanyPicker.tsx';
-import type { CompanyChoice } from '@/features/companies/index.ts';
+import { CompanyPicker } from '@/features/companyPicker/components/CompanyPicker.tsx';
+import type { CompanyChoice } from '@/features/companyPicker/index.ts';
 import { useI18n } from '@/shared/i18n/index.ts';
 import { addDays, todayUtc } from '@/shared/lib/days.ts';
 import { useAction } from '@/shared/lib/useAction.ts';

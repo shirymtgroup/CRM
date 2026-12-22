@@ -84,10 +84,11 @@ export function buildImport(sqlitePath: string, options: ImportOptions): ImportR
   const write = (table: string, rows: Record<string, Value>[], identity = true, onConflict = '') => {
     counts[table] = rows.length;
     if (identity) identityTables.push(table);
-    if (rows.length === 0) return;
-    const columns = Object.keys(rows[0]);
+    const [first] = rows;
+    if (first === undefined) return;
+    const columns = Object.keys(first);
     for (let start = 0; start < rows.length; start += 100) {
-      const tuples = rows.slice(start, start + 100).map((row) => `(${columns.map((column) => literal(row[column])).join(', ')})`);
+      const tuples = rows.slice(start, start + 100).map((row) => `(${columns.map((column) => literal(row[column] ?? null)).join(', ')})`);
       statements.push(`insert into public.${table} (${columns.join(', ')}) values\n${tuples.join(',\n')}${onConflict};`);
     }
   };

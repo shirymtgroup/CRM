@@ -3,10 +3,11 @@
 
 import { Link } from 'react-router-dom';
 import { ACCEPTED_STATUSES } from '@ymt/domain';
+import { leadStageLabel } from '@/features/flow/index.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { AgentMark, StatusBadge, statusTone } from '@/shared/ui/index.ts';
 import type { CompanyLead } from '../api.ts';
-import { dealModelLabel, leadStageLabel, leadStatusLabel } from '../labels.ts';
+import { dealModelLabel, leadStatusLabel } from '../labels.ts';
 
 export function LeadLinkCard({ lead }: { lead: CompanyLead }) {
   const { t } = useI18n();

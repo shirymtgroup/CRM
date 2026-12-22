@@ -1,0 +1,11 @@
+# The actions in the workflows are pinned to commits, so nothing updates them by itself. Once a month Dependabot opens one
+# pull request with the newer commits and their versions; it is reviewed and merged like any other.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
