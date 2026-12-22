@@ -13,11 +13,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2 # with main beside a pull request, to compare the migrations
       - uses: actions/setup-node@v5
         with:
           node-version: 26
           cache: npm
       - run: npm ci
+      # The rules of docs/ARCHITECTURE.md and docs/CODING_STANDARDS.md that neither the compiler nor ESLint can check.
+      - name: Repository rules
+        run: npm test -w tools/repo-rules
+      - name: Lint and types (packages, tools, database tests)
+        run: npm run lint && npm run typecheck
+      # The live project has applied what is on main: a change to such a file would never run there.
+      # HEAD is the pull request merged into main, HEAD^1 is main.
+      - name: Migrations are only added, after the ones on main
+        if: github.event_name == 'pull_request'
+        run: |
+          changed=$(git diff --name-status --no-renames --diff-filter=MDT HEAD^1 HEAD -- supabase/migrations)
+          newest=$(git ls-tree --name-only HEAD^1 supabase/migrations/ | sort | tail -1)
+          early=$(git diff --name-only --no-renames --diff-filter=A HEAD^1 HEAD -- supabase/migrations | awk -v newest="$newest" '$0 < newest')
+          if [ -n "$changed$early" ]; then
+            printf '%s\n' "$changed" "$early"
+            echo "::error::A migration on main was changed or deleted, or a new one comes before $newest. Add a new migration with a later number instead."
+            exit 1
+          fi
       # Schema and access rules on an in-process Postgres: fails if any table has no policies,
       # if a signed-out request can read, or if an agent can do more than add and propose.
       - name: Database schema and access rules
@@ -212,7 +232,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler@4 deploy
+        run: npx --yes wrangler@4.176.2 deploy
       - name: The deployed app and agent server answer
         run: |
           for i in 1 2 3 4 5 6; do

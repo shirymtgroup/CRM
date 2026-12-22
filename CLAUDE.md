@@ -3,6 +3,18 @@
 The rewritten YMT CRM, on branch `main` (the default). A push to `main` deploys automatically after the checks pass (`docs/OPERATIONS.md`, section 10); work on a branch and merge. The plan is `docs/REWRITE_PLAN.md`; postponed features are in
 `docs/COMING_SOON.md`. The old app (`client/`, `server/`, `shared/`) stays until the rewrite replaces it.
 
+## Standards
+
+- `docs/ARCHITECTURE.md`: where code belongs and which part may use which. Read it before adding a table, a gate, an area,
+  a package or a dependency between them.
+- `docs/CODING_STANDARDS.md`: how code, SQL, tests and workflows are written. Read it before a review and before changing
+  a lint rule or a check.
+- `docs/DESIGN_PRACTICES.md`: shaping modules and screens. Read part A before a refactor, part B before a new screen.
+- `.claude/rules/` holds the short version per kind of file and loads by itself.
+
+Before pushing, `npm run verify` is green. If a check stands in the way, change the code; if the rule is wrong, change the
+document, the check and the code together and say so in the pull request.
+
 ## Accounts for this project
 
 Everything for this project lives under the **shirymtgroup** GitHub account. Use these accounts through the command
@@ -24,6 +36,9 @@ other accounts.
 
 ## Commands
 
+- `npm run verify` – every fast check at once: lint, types and tests of all workspaces (not the build, the browser tests or
+  the old app). `verify:static` is lint and types only.
+- `npm test -w tools/repo-rules` – the architecture, migration, workflow and document rules.
 - `npm test -w supabase` – schema and access-rule tests on an in-process Postgres (no Docker).
 - `npm test -w tools/import-legacy` – tests of the copy from the old SQLite file.
 - `npm run dry-run -w tools/import-legacy -- ../../data/ymt.db` – rehearse the import of the real data.

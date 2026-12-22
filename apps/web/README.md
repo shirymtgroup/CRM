@@ -16,7 +16,7 @@ The port never moves (`strictPort`): Google sign-in returns only to `http://loca
 |---|---|
 | `npm run dev -w apps/web` | Development server on port 5173 |
 | `npm run typecheck -w apps/web` | `tsc --noEmit`, strict |
-| `npm run lint -w apps/web` | ESLint: TypeScript, React hooks, accessibility, import directions |
+| `npm run lint -w apps/web` | ESLint: TypeScript with types, React hooks, queries, accessibility, import directions, logical classes and colour tokens |
 | `npm test -w apps/web` | Vitest with coverage (`src/shared/**` must stay at 75% of lines or more) |
 | `npm run build -w apps/web` | Production build into `dist/` |
 | `npm run storybook -w apps/web` | Storybook on port 6006 |
@@ -37,7 +37,7 @@ src/features/<area>/   api.ts (every read and write of the area), pages/, compon
 src/shared/ui/         design-system primitives, each with stories and tests
 src/shared/supabase/   client, generated types, result helpers, query cache defaults, live updates
 src/shared/i18n/       language provider, strings (he, en), format helpers
-src/shared/lib/        small helpers without UI (useAction)
+src/shared/lib/        small helpers without UI (useAction, storage, ilike)
 src/test/              test setup, fake Supabase client, providers for tests and Storybook
 ```
 
@@ -46,6 +46,9 @@ Import directions, enforced by ESLint:
 - `shared/` imports nothing from `features/` or `app/`.
 - `features/` imports nothing from `app/`.
 - Screens (`pages/`, `components/`, `hooks/`, and `app/`) never import the Supabase client; they go through an `api.ts`.
+- Of another area, only its `index.ts`, `components/` and `hooks/`.
+
+The whole set of rules, with reasons, is `docs/ARCHITECTURE.md`; `npm test -w tools/repo-rules` checks what ESLint cannot see.
 
 Imports use the `@/` alias for `src/` and carry the file extension.
 

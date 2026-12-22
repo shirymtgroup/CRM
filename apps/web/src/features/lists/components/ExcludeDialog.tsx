@@ -1,6 +1,6 @@
 // A company added to YMT's excluded list by hand: no search will suggest it again (rule R-EXC-01).
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { normalizeDomain } from '@ymt/domain';
 import { useI18n } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
@@ -34,7 +34,7 @@ function DialogBody({ onClose, onDone, categories }: Omit<ExcludeDialogProps, 'o
   const errorOf = (field: keyof typeof values) => (tried ? problems[field] : undefined);
   const set = (field: keyof typeof values) => (value: string) => setValues({ ...values, [field]: value });
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     setTried(true);
     if (Object.keys(problems).length > 0) return;

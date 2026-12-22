@@ -200,10 +200,10 @@ export async function fetchLeadFlowBoard({ owner, userId }: LeadFlowBoardArgs, n
 }
 
 /** The lead-flow board of one person (`owner: 'me'`) or of everyone (`owner: 'all'`). */
-export function leadFlowBoardQuery(args: LeadFlowBoardArgs) {
+export function leadFlowBoardQuery({ owner, userId }: LeadFlowBoardArgs) {
   return queryOptions({
-    queryKey: ['leads', 'flow', { owner: args.owner, userId: args.owner === 'me' ? args.userId : null }],
-    queryFn: () => fetchLeadFlowBoard(args),
+    queryKey: ['leads', 'flow', { owner, userId: owner === 'me' ? userId : null }],
+    queryFn: () => fetchLeadFlowBoard({ owner, userId }),
   });
 }
 

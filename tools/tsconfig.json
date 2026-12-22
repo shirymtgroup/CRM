@@ -1,0 +1,7 @@
+{
+  // The tools run under Node, which strips the types without checking them; this checks them. Indexed access stays
+  // unchecked: these one-time imports stop on bad data and are rehearsed before a run.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"], "allowJs": true, "checkJs": false, "noUncheckedIndexedAccess": false },
+  "include": ["*/src"]
+}

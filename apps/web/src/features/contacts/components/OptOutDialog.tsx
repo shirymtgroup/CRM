@@ -1,7 +1,7 @@
 // "Opted out": the person asked not to be contacted. A reason is required. It cannot be undone, and it rejects every
 // draft to the person that still waits for approval or sending; the dialog says so before it is confirmed.
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { useI18n } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { Button, Dialog, ErrorBox, FieldLabel, Notice, Textarea, useToast } from '@/shared/ui/index.ts';
@@ -18,7 +18,7 @@ function OptOutForm({ contact, onClose }: { contact: Pick<Contact, 'id' | 'full_
   const [missing, setMissing] = useState(false);
   const optOut = useAction(optOutContact, { invalidates: INVALIDATES });
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (reason.trim() === '') return setMissing(true);
     if (await optOut.run(contact.id, reason)) {

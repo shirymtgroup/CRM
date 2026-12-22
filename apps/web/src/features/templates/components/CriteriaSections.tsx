@@ -85,7 +85,11 @@ export function useCriterionValue() {
       case 'search_terms': return <Tags items={criteria.search_terms} max={8} />;
       case 'employees_max':
       case 'revenue_max_usd': return null;
-      default: return <Tags items={criteria[field]} />;
+      case 'target_countries':
+      case 'false_positives':
+      case 'exclusions':
+      case 'extra_needs':
+      case 'extra_sectors': return <Tags items={criteria[field]} />;
     }
   };
 }

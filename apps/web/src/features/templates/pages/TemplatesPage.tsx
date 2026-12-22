@@ -4,7 +4,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Target } from 'lucide-react';
-import { ALL_TIME_FROM, researchMetricsQuery } from '@/features/reports/api.ts';
+import { ALL_TIME_FROM, researchMetricsQuery } from '@/features/reports/index.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { todayUtc } from '@/shared/lib/days.ts';
 import {

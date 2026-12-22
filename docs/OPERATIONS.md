@@ -243,7 +243,7 @@ Logs: Dashboard → Logs → Auth (sign-in refusals show the reason), and Logs �
 
 Two workflow files: `.github/workflows/ci.yml` and `.github/workflows/backup.yml`.
 
-**On every pull request and every push to `main`:** the unit and database tests, the browser tests, and the job
+**On every pull request and every push to `main`:** lint, types, the repository rules, the unit and database tests, the browser tests, and the job
 `migrations`: every migration file applied in order to a real Supabase Postgres, the functions type-checked, and (with
 the `SUPABASE_DB_URL` secret) a read-only comparison with what the live project has applied.
 

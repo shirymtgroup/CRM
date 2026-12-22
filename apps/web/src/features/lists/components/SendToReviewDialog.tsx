@@ -1,9 +1,9 @@
 // Chosen companies of a watch list sent to Review as leads (at most 200 at a time). A template is optional: it gives
 // the leads its target country and offer. Companies the database cannot send come back with the reason.
 
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { templatesListQuery } from '@/features/templates/api.ts';
+import { templatesListQuery } from '@/features/templates/index.ts';
 import { useI18n } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { Button, Dialog, ErrorBox, FieldLabel, Select } from '@/shared/ui/index.ts';
@@ -29,7 +29,7 @@ function DialogBody({ listId, entryIds, onClose, onDone }: Omit<SendToReviewDial
   });
   const tooMany = entryIds.length > MAX_SEND;
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (tooMany) return;
     const result = await send.run(templateId === '' ? null : Number(templateId));

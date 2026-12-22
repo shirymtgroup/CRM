@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart3 } from 'lucide-react';
 import { rejectReasonLabel } from '@/features/leads/index.ts';
-import { skipReasonLabel } from '@/features/templates/labels.ts';
+import { skipReasonLabel } from '../labels.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import {
   BarList, Button, DataTable, EmptyState, Notice, ProgressBar, PropertyList, Section, SidePanel, StatTile, type DataColumn,

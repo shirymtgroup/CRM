@@ -3,7 +3,7 @@
 // English) and the follow-up texts per language. The database checks every value again (rules R-SET-01, R-ORS-01,
 // R-ORS-02, R-FUP-11, R-FUP-14).
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, TriangleAlert, X } from 'lucide-react';
@@ -118,7 +118,7 @@ function RulesForm({ saved }: { saved: OutreachSettings }) {
   const optOutChanged = changes.opt_out_he !== undefined || changes.opt_out_en !== undefined;
   const set = (patch: Partial<RulesDraft>) => setDraft({ ...draft, ...patch });
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     const problem = rulesProblem(draft);
     setShownProblem(problem);
@@ -189,7 +189,7 @@ function TemplateForm({ language, template }: { language: Language; template: Me
   const save = useOutreachAction(saveMessageTemplate, { invalidates: [['message_templates']] });
   const dir = language === 'he' ? 'rtl' : 'ltr';
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (name.trim() === '') return setProblem(t('settings.outreach.templateNameRequired'));
     if (body.trim() === '') return setProblem(t('settings.outreach.templateBodyRequired'));

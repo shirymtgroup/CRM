@@ -3,7 +3,7 @@
 // Validation: required fields are checked in the browser (focus moves to the first missing one);
 // an error message that starts with a field name ("email must be …") is shown under that field.
 
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type SubmitEvent, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useI18n } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
@@ -196,7 +196,7 @@ export function EntityForm<Name extends string>({
   });
   const inputId = (name: Name) => `${formId}-${name}`;
 
-  async function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     const missing = fields.filter((field) => field.required && field.type !== 'checkbox' && state[field.name] === '');
     const firstMissing = missing[0];

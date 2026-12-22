@@ -2,22 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { answerTables, failed, ok, runQuery } from '@/test/fakeQuery.ts';
 import { fakeSupabase } from '@/test/fakeSupabase.ts';
 import {
-  companiesListQuery, companyDetailQuery, companyDuplicatesQuery, companyIndustriesQuery, completeNextStep, containsPattern, createCompany, deleteCompany,
+  companiesListQuery, companyDetailQuery, companyDuplicatesQuery, companyIndustriesQuery, completeNextStep, createCompany, deleteCompany,
   mandateOptionsQuery, readMarkets, saveCompanyMarket, saveNextStep, searchCompanies, setCompanyOwner, setNextStepDate, setTrackerStatus, updateCompany,
 } from './api.ts';
 
 const VISIBLE = ['or', 'origin.eq.manual,accepted_leads.not.is.null'];
 const ACCEPTED = ['in', 'accepted_leads.status', ['open', 'won', 'lost']];
-
-describe('containsPattern', () => {
-  it('wraps the text in wildcards and quotes, so commas and brackets are harmless', () => {
-    expect(containsPattern('  Teva, Ltd (IL) ')).toBe('"*Teva, Ltd (IL)*"');
-  });
-
-  it('replaces the characters that would break or widen the filter', () => {
-    expect(containsPattern('a"b\\c%d*e')).toBe('"*a_b_c_d_e*"');
-  });
-});
 
 describe('companiesListQuery', () => {
   const row = {
@@ -211,7 +201,7 @@ describe('companyIndustriesQuery', () => {
     const options = companyIndustriesQuery();
     expect(options.queryKey).toEqual(['companies', 'industries']);
     await expect(runQuery(options)).resolves.toEqual(['agri', 'pharma']);
-    expect(companies[0]?.calls).toEqual([['select', 'industry, accepted_leads:leads(id)'], ACCEPTED, VISIBLE, ['order', 'industry']]);
+    expect(companies[0]?.calls).toEqual([['select', 'industry, accepted_leads:leads(id)'], ACCEPTED, VISIBLE, ['order', 'industry'], ['order', 'id'], ['range', 0, 999]]);
   });
 });
 

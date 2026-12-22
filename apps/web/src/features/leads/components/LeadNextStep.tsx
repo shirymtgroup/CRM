@@ -157,7 +157,11 @@ function useStepParts({ lead, progress, onSchedule, onOpenMeeting, onReply, onLo
           action: <Button size="lg" variant="success" icon={Trophy} loading={progress.winning} onClick={() => { void markWon(); }}>{t('leads.markWon')}</Button>,
           secondary: moveButton(nextStage) ?? <Button size="lg" variant="secondary" onClick={onLost}>{t('leads.closeLost')}</Button>,
         };
-      default: return {};
+      // Steps of a lead that is not open; this block is drawn for open leads only.
+      case 'answer':
+      case 'assign':
+      case 'decide':
+      case 'done': return {};
     }
   };
 }

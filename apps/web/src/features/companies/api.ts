@@ -5,7 +5,8 @@ import { MARKETS, MARKET_FITS, MARKET_STATUSES, REAPPROACH, boardStatus, current
 import { assignLead, type Lead } from '@/features/leads/index.ts';
 import { createTask, markTasksDone, setTaskDueDate, type Task } from '@/features/tasks/index.ts';
 import { supabase } from '@/shared/supabase/client.ts';
-import { throwIfError, unwrap } from '@/shared/supabase/index.ts';
+import { containsPattern, literalPattern } from '@/shared/lib/ilike.ts';
+import { readAll, throwIfError, unwrap } from '@/shared/supabase/index.ts';
 import type { Json } from '@/shared/supabase/index.ts';
 import { lastTouch, pickNextStep } from './board/model.ts';
 import type {
@@ -47,22 +48,6 @@ export function readMarkets(value: Json): CompanyMarkets {
     markets[market] = { status, fit, note: textOrNull(entry.note), source_url: textOrNull(entry.source_url), checked_at: textOrNull(entry.checked_at) };
   }
   return markets;
-}
-
-/** What a person typed, without the characters that have a meaning in an `ilike`: `_` stands for any one character. */
-const literal = (text: string): string => text.trim().replace(/["\\%*]/g, '_');
-
-/**
- * A `*text*` pattern for an `ilike` inside `.or()`. The characters that have a meaning there (quote, backslash and the
- * wildcards % and *) are replaced by `_`, which matches any one character, so what a person types cannot break the filter.
- */
-export function containsPattern(text: string): string {
-  return `"*${literal(text)}*"`;
-}
-
-/** A `text*` pattern for `.ilike()`: names that begin with what was typed. */
-export function startsWithPattern(text: string): string {
-  return `${literal(text)}%`;
 }
 
 /** Companies sorted by name, at most 500. Filtered by the database, rule R-CO-05 included. */
@@ -142,7 +127,7 @@ export const COMPANY_CHOICES = 20;
 export async function searchCompanies(text: string): Promise<CompanyChoice[]> {
   const term = text.trim();
   if (term === '') return [];
-  return unwrap(await supabase.from('companies').select('id, name').ilike('name', `%${literal(term)}%`).order('name').limit(COMPANY_CHOICES));
+  return unwrap(await supabase.from('companies').select('id, name').ilike('name', `%${literalPattern(term)}%`).order('name').limit(COMPANY_CHOICES));
 }
 
 /** The codes of the search templates, for the mandate picker; by code. */
@@ -158,8 +143,9 @@ export function companyIndustriesQuery() {
   return queryOptions({
     queryKey: ['companies', 'industries'],
     queryFn: async (): Promise<string[]> => {
-      const rows = unwrap(await supabase.from('companies').select(`industry, ${ACCEPTED_LEADS}`)
-        .in('accepted_leads.status', ACCEPTED).or(VISIBLE).order('industry'));
+      // One row per company, so more than one answer holds: read to the end, or the last industries go missing.
+      const rows = await readAll<{ industry: string }>((from, to) => supabase.from('companies').select(`industry, ${ACCEPTED_LEADS}`)
+        .in('accepted_leads.status', ACCEPTED).or(VISIBLE).order('industry').order('id').range(from, to));
       return [...new Set(rows.map((row) => row.industry))];
     },
   });
@@ -199,7 +185,7 @@ export function companyDuplicatesQuery({ name, website }: { name: string; websit
     queryFn: async (): Promise<CompanyDuplicate[]> => {
       const tests: string[] = [];
       // Without wildcards `ilike` is "equal, whatever the letter case". Characters with a meaning in the filter become "any one character".
-      if (wantedName !== '') tests.push(`name.ilike."${wantedName.replace(/["\\%*]/g, '_')}"`);
+      if (wantedName !== '') tests.push(`name.ilike."${literalPattern(wantedName)}"`);
       if (domain !== null) tests.push(`website.ilike.${containsPattern(domain)}`);
       if (tests.length === 0) return [];
       return unwrap(await supabase.from('companies').select('id, name, website').or(tests.join(',')).order('name').limit(5));

@@ -2,7 +2,7 @@
 // happened outside the CRM) and recording when the company replied. The database checks both and writes the
 // timeline note; its reason is shown when it refuses.
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { Button, Dialog, ErrorBox, FieldLabel, Notice, TextInput, Textarea, useToast } from '@/shared/ui/index.ts';
@@ -41,7 +41,7 @@ function StepForm({ lead, onClose }: { lead: StepLead; onClose: () => void }) {
   const problem = step === null ? t('leads.step.choose') : noOwner ? t('leads.step.needsOwner') : note.trim().length > STEP_NOTE_MAX
     ? t('leads.step.noteTooLong', { max: STEP_NOTE_MAX }) : null;
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     setTried(true);
     if (problem || step === null) return;
@@ -106,7 +106,7 @@ function ReplyForm({ lead, onClose }: { lead: StepLead; onClose: () => void }) {
   const save = useAction((at: string | null) => recordLeadReply(lead.id, at), { invalidates: INVALIDATES });
   const problem = day === '' ? t('form.required') : day > today ? t('leads.reply.future') : null;
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     setTried(true);
     if (problem) return;

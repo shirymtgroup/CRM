@@ -36,7 +36,7 @@ export function applyEdit(row: CompanyListRow, edit: BoardEdit, me: string): Com
     }
     case 'fields': {
       const { reapproach, ...rest } = edit.changes;
-      return { ...row, ...rest, ...(reapproach === undefined ? {} : { reapproach }) } as CompanyListRow;
+      return { ...row, ...rest, ...(reapproach === undefined ? {} : { reapproach }) };
     }
     case 'nextStep': {
       const description = edit.text.trim();

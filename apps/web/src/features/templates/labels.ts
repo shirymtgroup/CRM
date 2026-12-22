@@ -1,7 +1,7 @@
-// The words for the research values: sectors, skip reasons, template and session statuses. Values come from the
+// The words for the research values: sectors, template and session statuses. Values come from the
 // database as text; an unknown one is shown as it is.
 
-import { SEARCH_SESSION_STATUSES, SEARCH_TEMPLATE_STATUSES, SECTORS, SKIP_REASONS } from '@ymt/domain';
+import { SEARCH_SESSION_STATUSES, SEARCH_TEMPLATE_STATUSES, SECTORS } from '@ymt/domain';
 import type { StringKey, Translate } from '@/shared/i18n/index.ts';
 import type { Problem } from './criteria.ts';
 
@@ -11,10 +11,6 @@ function oneOf<Value extends string>(list: readonly Value[], value: string): val
 
 export function sectorLabel(t: Translate, sector: string): string {
   return oneOf(SECTORS, sector) ? t(`sector.${sector}` satisfies StringKey) : sector;
-}
-
-export function skipReasonLabel(t: Translate, reason: string): string {
-  return oneOf(SKIP_REASONS, reason) ? t(`skipReason.${reason}` satisfies StringKey) : reason;
 }
 
 export function templateStatusLabel(t: Translate, status: string): string {

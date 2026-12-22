@@ -3,6 +3,7 @@
 
 import { useEffect } from 'react';
 import { useProfile } from '@/features/auth/index.ts';
+import { readStoredJson, writeStored } from '@/shared/lib/storage.ts';
 import type { FoundRecord, RecordKind } from './api.ts';
 
 export const RECENT_LIMIT = 6;
@@ -18,21 +19,13 @@ function isRecord(value: unknown): value is FoundRecord {
 
 /** Latest first; nothing when the device keeps no storage or holds something else under the key. */
 export function readRecent(profileId: string): FoundRecord[] {
-  try {
-    const stored: unknown = JSON.parse(window.localStorage.getItem(recentKey(profileId)) ?? '[]');
-    return Array.isArray(stored) ? stored.filter(isRecord).slice(0, RECENT_LIMIT) : [];
-  } catch {
-    return [];
-  }
+  const stored = readStoredJson(recentKey(profileId));
+  return Array.isArray(stored) ? stored.filter(isRecord).slice(0, RECENT_LIMIT) : [];
 }
 
 export function rememberRecord(profileId: string, record: FoundRecord): void {
   const others = readRecent(profileId).filter((item) => item.to !== record.to);
-  try {
-    window.localStorage.setItem(recentKey(profileId), JSON.stringify([record, ...others].slice(0, RECENT_LIMIT)));
-  } catch {
-    // A full or blocked storage only means no list of recent records.
-  }
+  writeStored(recentKey(profileId), JSON.stringify([record, ...others].slice(0, RECENT_LIMIT)));
 }
 
 /** Called by a record's page: puts the record at the top of the person's recent ones. */

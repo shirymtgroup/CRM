@@ -1,7 +1,8 @@
 // What the board remembers per browser: the grouping, the sort, which groups are collapsed and "hide closed".
-// Kept in localStorage; a stored value the board does not know is ignored.
+// Kept in the browser's storage; a stored value the board does not know is ignored.
 
 import { useCallback, useState } from 'react';
+import { readStoredJson, writeStored } from '@/shared/lib/storage.ts';
 import { GROUP_BYS, SORT_KEYS, type BoardSort, type GroupBy } from './model.ts';
 
 export const PREFS_KEY = 'ymt.companies.board';
@@ -19,14 +20,7 @@ export const DEFAULT_PREFS: BoardPrefs = { groupBy: 'status', sort: { key: 'name
 export const collapsedId = (groupBy: GroupBy, key: string) => `${groupBy}:${key}`;
 
 /** The stored preferences, each one checked; the default for anything missing or unknown. */
-export function readPrefs(storage?: Pick<Storage, 'getItem'>): BoardPrefs {
-  let stored: unknown;
-  try {
-    // Reading window.localStorage itself throws where the browser refuses storage.
-    stored = JSON.parse((storage ?? window.localStorage).getItem(PREFS_KEY) ?? 'null');
-  } catch {
-    return DEFAULT_PREFS;
-  }
+export function readPrefs(stored: unknown = readStoredJson(PREFS_KEY)): BoardPrefs {
   if (typeof stored !== 'object' || stored === null) return DEFAULT_PREFS;
   const value = stored as Record<string, unknown>;
   const sort = (typeof value.sort === 'object' && value.sort !== null ? value.sort : {}) as Record<string, unknown>;
@@ -44,11 +38,7 @@ export function useBoardPrefs(): [BoardPrefs, (change: (previous: BoardPrefs) =>
   const update = useCallback((change: (previous: BoardPrefs) => Partial<BoardPrefs>) => {
     setPrefs((previous) => {
       const next = { ...previous, ...change(previous) };
-      try {
-        window.localStorage.setItem(PREFS_KEY, JSON.stringify(next));
-      } catch {
-        // A browser that refuses storage still gets a working board; it only forgets.
-      }
+      writeStored(PREFS_KEY, JSON.stringify(next));
       return next;
     });
   }, []);

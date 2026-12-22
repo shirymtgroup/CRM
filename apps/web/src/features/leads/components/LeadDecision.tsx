@@ -2,7 +2,7 @@
 // date or reason, assigning an owner (needed before any decision), and the read-only line of a decided lead. The
 // rules are in ../decision.ts; the database checks them again.
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { Check, CircleSlash, Clock, Search, UserPlus } from 'lucide-react';
 import { REJECT_REASONS } from '@ymt/domain';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -71,7 +71,7 @@ function DecisionForm({ lead, decision, onClose, onDecide }: { lead: DecidingLea
     setProblem(null);
   };
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault();
     const checked = checkDecision(draft, { today, hasOwner: lead.owner_id !== null });
     if ('problem' in checked) {

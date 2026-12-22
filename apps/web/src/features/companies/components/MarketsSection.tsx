@@ -1,7 +1,7 @@
 // What is known about the company in the Asian markets (the company's `markets` value): one row per market with its
 // status and a fit badge. Clicking a row edits status, fit and note; a market nothing is known about is one small button.
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { Plus } from 'lucide-react';
 import { MARKETS, MARKET_FITS, MARKET_STATUSES } from '@ymt/domain';
 import { useI18n } from '@/shared/i18n/index.ts';
@@ -41,7 +41,7 @@ export function MarketsSection({ companyId, markets }: MarketsSectionProps) {
     });
   }
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (!draft) return;
     if (draft.note.trim().length > MARKET_NOTE_MAX) {

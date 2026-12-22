@@ -1,7 +1,7 @@
 // Closing an open lead, from the Lead flow or the lead's page: won, or lost with a reason. The database does the rest
 // (timeline note, excluded list).
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { CLOSE_REASONS } from '@ymt/domain';
 import type { CloseReason } from '@ymt/domain';
 import { useI18n } from '@/shared/i18n/index.ts';
@@ -35,7 +35,7 @@ function CloseForm({ lead, onClose }: { lead: ClosingLead; onClose: () => void }
   const [reasonMissing, setReasonMissing] = useState(false);
   const close = useAction(closeLead, { invalidates: [['leads'], ['exclusions'], ['activities'], ['companies']] });
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (outcome === 'lost' && reason === '') {
       setReasonMissing(true);

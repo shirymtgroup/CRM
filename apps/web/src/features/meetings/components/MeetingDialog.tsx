@@ -2,7 +2,7 @@
 // part – the company's confirmed people and YMT people. Opened from a lead (the lead and its company are fixed), from
 // a company (the company is fixed, a lead of it can be chosen) or from the Meetings screen (the company is searched).
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useProfile } from '@/features/auth/index.ts';
 import { CompanyPicker } from '@/features/companies/components/CompanyPicker.tsx';
@@ -155,7 +155,7 @@ function MeetingForm({ mode, onClose, onSaved }: MeetingFormProps) {
   const needsWho = company === null && contactIds.length === 0;
   const show = (problem: MeetingProblem) => (checked && problems.includes(problem) ? t(PROBLEM_KEYS[problem], { max: problem === 'titleLong' ? TITLE_MAX : LOCATION_MAX }) : undefined);
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     setChecked(true);
     if (problems.length > 0 || needsWho) return;

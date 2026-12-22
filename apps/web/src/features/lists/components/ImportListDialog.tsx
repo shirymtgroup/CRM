@@ -2,7 +2,7 @@
 // Name, website, country and notes are chosen from the file's columns; columns named like the agent's sheet are kept
 // as the card's data. Companies already in the list are skipped by the database by name or website.
 
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { Button, Dialog, ErrorBox, FieldLabel, Notice, TextInput, Textarea } from '@/shared/ui/index.ts';
@@ -75,7 +75,7 @@ function DialogBody({ list, onClose, onDone }: Omit<ImportListDialogProps, 'open
         : good.length > MAX_IMPORT_ROWS ? t('lists.import.tooMany', { max: MAX_IMPORT_ROWS }) : null;
   const blocked = nameProblem ?? urlProblem ?? noteProblem ?? fileProblem;
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     setTried(true);
     if (blocked) return;

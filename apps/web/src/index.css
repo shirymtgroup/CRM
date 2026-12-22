@@ -18,6 +18,7 @@
   --color-info-soft: var(--info-soft); --color-info-line: var(--info-line);
   --color-chart: var(--chart); --color-chart-2: var(--chart-2); --color-chart-track: var(--chart-track);
   --color-brand-navy: var(--brand-navy); --color-brand-blue: var(--brand-blue); --color-brand-sky: var(--brand-sky); --color-brand-cyan: var(--brand-cyan); --color-brand-green: var(--brand-green);
+  --color-brand-panel: var(--brand-panel); --color-brand-panel-fg: var(--brand-panel-fg); --color-brand-panel-kicker: var(--brand-panel-kicker);
   --color-sidebar: var(--sidebar); --color-sidebar-fg: var(--sidebar-fg); --color-sidebar-muted: var(--sidebar-muted); --color-sidebar-active: var(--sidebar-active);
   --color-scrim: var(--scrim);
   --shadow-e1: var(--e1); --shadow-e2: var(--e2); --shadow-e3: var(--e3);

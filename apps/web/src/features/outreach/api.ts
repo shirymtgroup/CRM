@@ -359,7 +359,7 @@ export function outreachSettingsQuery() {
 
 /** Saves the settings that changed; an absent key keeps its value. Returns the settings as they are now. */
 export async function saveOutreachSettings(changes: Partial<OutreachSettings>): Promise<OutreachSettings> {
-  return toOutreachSettings(settle(await supabase.rpc('save_outreach_settings', { p_settings: changes as Record<string, Json> })));
+  return toOutreachSettings(settle(await supabase.rpc('save_outreach_settings', { p_settings: changes })));
 }
 
 export type MessageTemplate = Tables<'message_templates'>;

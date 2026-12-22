@@ -2,7 +2,7 @@
 // with a search, "Add an entry" (kind, value, reason) and removal with a confirmation (rules R-DNC-01 to R-DNC-04).
 // The database normalises a value before it stores and compares it, and refuses one that is already listed.
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ShieldBan, Trash2 } from 'lucide-react';
 import { DO_NOT_CONTACT_KINDS } from '@ymt/domain';
@@ -79,7 +79,7 @@ function AddForm({ onClose, onDone }: { onClose: () => void; onDone: () => void 
   const [missing, setMissing] = useState(false);
   const add = useOutreachAction(addDoNotContact, { invalidates: INVALIDATES });
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (value.trim() === '') return setMissing(true);
     if (await add.run({ kind, value: value.trim(), reason: reason.trim() })) onDone();
