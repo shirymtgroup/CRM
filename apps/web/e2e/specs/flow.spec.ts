@@ -26,6 +26,8 @@ test('a row opens the quick view, which links to the lead', async ({ page }) => 
 });
 
 test('moves a lead to another step from the quick view', async ({ page, backend }) => {
+  // Arava was written to two days ago (set on the companies board), so it waits for an answer and not for a person.
+  await page.getByRole('button', { name: 'Clear the filter: Needs me' }).click();
   await page.getByRole('row', { name: /Arava Agritech/ }).click();
   await page.getByRole('button', { name: 'Set the step…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Set the step of Arava Agritech' });
@@ -47,4 +49,11 @@ test('closes a lead without a deal, with a reason', async ({ page, backend }) =>
   await dialog.getByRole('button', { name: 'Close the lead' }).click();
   await expect(page.getByRole('status')).toContainText('Golan Water was closed');
   expect(backend.db.get('leads', IDS.leads.golan)).toMatchObject({ status: 'lost', close_reason: 'not_interested' });
+});
+
+test('shows the status of the companies board, and a message sent outside the CRM as waiting for an answer', async ({ page }) => {
+  await page.getByRole('button', { name: 'Clear the filter: Needs me' }).click();
+  await expect(page.getByRole('row', { name: /Arava Agritech/ })).toContainText('E-mail sent');
+  await page.getByRole('row', { name: /Arava Agritech/ }).click();
+  await expect(page.getByText('Waiting for a reply').first()).toBeVisible();
 });

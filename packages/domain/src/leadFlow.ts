@@ -19,6 +19,8 @@ export interface FlowLead {
   closed_at: string | null;
   close_reason: CloseReason | null;
   close_note: string | null;
+  /** How far the first approach got, as the companies board shows it (`leads.approach_step`). */
+  approach_step?: string | null;
 }
 export interface FlowDraft { id: number; kind: DraftKind; status: DraftStatus; contact_id: number | null; created_at: string; sent_at: string | null }
 export interface FlowMeeting { id: number; status: 'scheduled' | 'done' | 'cancelled'; scheduled_at: string; created_at: string; lead_id: number | null }
@@ -28,6 +30,8 @@ export interface LeadFlowInput {
   lead: FlowLead;
   /** Drafts written for this lead. */
   drafts: readonly FlowDraft[];
+  /** When the company was last written to, in the CRM or outside it (its latest outbound timeline entry). */
+  last_outbound_at?: string | null;
   /** Meetings of the lead's company (any lead). */
   meetings: readonly FlowMeeting[];
   /** Confirmed contacts of the company. */
@@ -105,8 +109,40 @@ function reachAction(input: LeadFlowInput): LeadFlowAction {
   return suggested || input.company.general_email || input.company.general_phone ? 'pick_contact' : 'find_route';
 }
 
+/** Board steps that say a message went out, wherever it was sent from (rule R-FLOW-27). */
+const MESSAGE_STEPS: readonly string[] = ['linkedin_sent', 'email_sent', 'reminder_sent'];
+
+/** The drafts that count as sent: none when a person set the approach back to "not started" on the companies board. */
+function sentDrafts(input: LeadFlowInput): FlowDraft[] {
+  if (input.lead.approach_step === 'not_started') return [];
+  return input.drafts.filter((draft) => draft.status === 'sent' && draft.sent_at !== null);
+}
+
+/**
+ * Waiting for an answer to a message the companies board says was sent. The day is the latest one known; without any
+ * there is no follow-up date. A reminder counts as one follow-up.
+ */
+function boardWaiting(input: LeadFlowInput, now: Date, last: FlowDraft | null, sendNext: NextAction | null, fallback: string): LeadFlow {
+  const days = [last?.sent_at, input.last_outbound_at].filter((day): day is string => typeof day === 'string').sort();
+  const at = days.at(-1) ?? null;
+  const contactId = last?.contact_id ?? null;
+  if (sendNext) return { step: 'waiting', since: at ?? fallback, next: sendNext };
+  if (at === null) return { step: 'waiting', since: fallback, next: { kind: 'wait', contact_id: contactId, due_at: null } };
+  const written = sentDrafts(input).filter((draft) => draft.kind === 'approach_followup' && draft.contact_id === contactId).length;
+  const done = Math.max(written, input.lead.approach_step === 'reminder_sent' ? 1 : 0);
+  const dueAt = new Date(Date.parse(at) + input.settings.followup_after_days * DAY_MS).toISOString();
+  const limit = done >= input.settings.max_followups;
+  return {
+    step: 'waiting',
+    since: at,
+    next: !limit && dueAt <= now.toISOString()
+      ? { kind: 'followup', contact_id: contactId, number: done + 1 }
+      : { kind: 'wait', contact_id: contactId, due_at: limit ? null : dueAt },
+  };
+}
+
 function skippedSteps(input: LeadFlowInput): LeadFlowStep[] {
-  const sent = input.drafts.some((draft) => draft.status === 'sent');
+  const sent = sentDrafts(input).length > 0 || MESSAGE_STEPS.includes(input.lead.approach_step ?? '');
   const met = input.meetings.some((meeting) => meeting.status !== 'cancelled');
   return [
     ...(sent ? [] : ['message', 'waiting'] as LeadFlowStep[]),
@@ -118,7 +154,7 @@ function skippedSteps(input: LeadFlowInput): LeadFlowStep[] {
 /**
  * Where an accepted lead stands while it is open (also used to tell how far a closed one got). The stage is set by
  * hand: quote is quote; a meeting of the lead (or logged after it was accepted) or the stage meeting is meeting;
- * inside approach the step comes from the drafts and the recorded reply.
+ * inside approach the step comes from the recorded reply, the approach step of the companies board and the drafts.
  */
 function openFlow(input: LeadFlowInput, now: Date): LeadFlow {
   const { lead } = input;
@@ -142,13 +178,14 @@ function openFlow(input: LeadFlowInput, now: Date): LeadFlow {
   const open = latest(input.drafts.filter((draft) => OPEN_DRAFT.includes(draft.status)), 'created_at');
   const sendNext: NextAction | null = open
     ? { kind: 'send', draft_id: open.id, draft_kind: open.kind, approved: open.status === 'approved' } : null;
-  const sent = input.drafts.filter((draft) => draft.status === 'sent' && draft.sent_at !== null);
-  const last = latest(sent, 'sent_at');
+  const last = latest(sentDrafts(input), 'sent_at');
 
   if (lead.replied_at) {
     // A draft already written goes out first; otherwise the next thing is to book a meeting.
     return { step: 'replied', since: lead.replied_at, next: sendNext ?? { kind: 'schedule', contact_id: last?.contact_id ?? null, lead_id: lead.id } };
   }
+
+  if (MESSAGE_STEPS.includes(lead.approach_step ?? '')) return boardWaiting(input, now, last, sendNext, since);
 
   if (last && last.sent_at) {
     if (sendNext) return { step: 'waiting', since: last.sent_at, next: sendNext };

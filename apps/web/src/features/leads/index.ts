@@ -16,3 +16,4 @@ export {
   FACT_FIELDS, closeReasonLabel, dealModelLabel, evidenceCheckLabel, factFieldLabel, flagLabel, leadStatusLabel, needTypeLabel,
   rejectReasonLabel, scoreLevelLabel, scorePartLabel, triggerLabel, verdictLabel,
 } from './labels.ts';
+export { boardStatusColor, boardStatusLabel } from './boardStatus.ts';

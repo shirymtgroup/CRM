@@ -5,12 +5,13 @@
 import { useState } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { TRACKER_STATUSES, REAPPROACH, type BoardStatus, type Reapproach } from '@ymt/domain';
+import { boardStatusColor, boardStatusLabel } from '@/features/leads/index.ts';
 import { shortDay, useI18n, type Translate } from '@/shared/i18n/index.ts';
 import { Avatar, InlineEdit, useToast } from '@/shared/ui/index.ts';
 import { COMPANY_LIMITS } from '../types.ts';
 import type { CompanyListRow, MandateOption } from '../types.ts';
 import { CellPicker, type PickerOption, type PickerTriggerProps } from './CellPicker.tsx';
-import { reapproachColor, reapproachLabel, statusColor, statusLabel } from './display.ts';
+import { reapproachColor, reapproachLabel } from './display.ts';
 import type { BoardEdit } from './edits.ts';
 import type { EditOutcome } from './useBoardEdits.ts';
 import { mandateLabel, type BoardPeople } from './model.ts';
@@ -30,7 +31,7 @@ function ColorButton({ color, label, value, ...props }: { color: string; label: 
 }
 
 export function statusOptions(t: Translate): PickerOption[] {
-  return TRACKER_STATUSES.map((status) => ({ value: status, label: statusLabel(t, status), color: statusColor(status) }));
+  return TRACKER_STATUSES.map((status) => ({ value: status, label: boardStatusLabel(t, status), color: boardStatusColor(status) }));
 }
 
 export function reapproachOptions(t: Translate): PickerOption[] {
@@ -50,7 +51,7 @@ export function ownerOptions(t: Translate, people: BoardPeople, hasLead: boolean
 export function StatusCell({ row, onEdit }: { row: CompanyListRow; onEdit: EditRow }) {
   const { t } = useI18n();
   const field = t('companies.board.column.status');
-  const value = statusLabel(t, row.board_status);
+  const value = boardStatusLabel(t, row.board_status);
   return (
     <CellPicker
       label={t('companies.board.cellOf', { field, name: row.name })}
@@ -61,7 +62,7 @@ export function StatusCell({ row, onEdit }: { row: CompanyListRow; onEdit: EditR
         const picked = TRACKER_STATUSES.find((item) => item === status);
         if (picked && picked !== row.board_status) void onEdit(row.id, { kind: 'status', status: picked });
       }}
-      trigger={(props) => <ColorButton {...props} color={statusColor(row.board_status)} label={t('companies.board.cell', { field, value })} value={value} />}
+      trigger={(props) => <ColorButton {...props} color={boardStatusColor(row.board_status)} label={t('companies.board.cell', { field, value })} value={value} />}
     />
   );
 }
@@ -280,5 +281,5 @@ export function DistributionBar({ field, parts }: { field: string; parts: readon
 }
 
 export function statusParts(t: Translate, counts: readonly [BoardStatus, number][]) {
-  return counts.map(([status, count]) => ({ label: statusLabel(t, status), count, fill: statusColor(status) }));
+  return counts.map(([status, count]) => ({ label: boardStatusLabel(t, status), count, fill: boardStatusColor(status) }));
 }

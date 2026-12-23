@@ -4,7 +4,9 @@ import { IDS } from '../fake/seed.ts';
 
 test('schedules a meeting from a lead', async ({ page, backend }) => {
   await page.goto(`/leads/${IDS.leads.arava}`);
-  await page.getByRole('button', { name: 'Schedule a meeting' }).click();
+  // Arava was already written to, so its next step is to wait; the Add menu offers this at any time.
+  await page.getByRole('button', { name: 'Add', exact: true }).first().click();
+  await page.getByRole('menuitem', { name: 'Meeting' }).click();
   const dialog = page.getByRole('dialog', { name: 'Schedule a meeting' });
   await expect(dialog.getByText('A distributor for greenhouse controllers in India')).toBeVisible();
   await dialog.getByLabel('Purpose').fill('First call about distribution in India');

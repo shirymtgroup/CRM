@@ -5,6 +5,7 @@ import { useI18n } from '@/shared/i18n/index.ts';
 import { Board, BoardCard, BoardColumn } from '@/shared/ui/index.ts';
 import { needsYou } from '@/features/flow/index.ts';
 import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
+import { StatusLabel } from './StatusLabel.tsx';
 import { DueDate } from './FlowTable.tsx';
 import { ACTION_ICONS, daysAtStep, useFlowText } from '@/features/flow/components/flowText.ts';
 
@@ -38,7 +39,7 @@ export function FlowBoard({ cards, today }: FlowBoardProps) {
                   key={card.id}
                   to={`/leads/${card.id}`}
                   title={<bdi>{card.company_name}</bdi>}
-                  meta={<><bdi>{card.target_country}</bdi> · {t('flow.daysHere', { count: daysAtStep(card) })}</>}
+                  meta={<><StatusLabel status={card.board_status} /> · <bdi>{card.target_country}</bdi> · {t('flow.daysHere', { count: daysAtStep(card) })}</>}
                   needsYou={needsYou(card)}
                   next={(
                     <>

@@ -13,10 +13,10 @@ export function flowRow(id: number, name: string, changes: Partial<Omit<FlowBoar
   return {
     id, company_id: id + 100, status: 'open', stage: 'approach', owner_id: 'u1', created_at: '2026-11-01T08:00:00+00:00',
     decided_at: '2026-11-02T08:00:00+00:00', replied_at: null, stage_changed_at: '2026-11-02T08:00:00+00:00', closed_at: null, close_reason: null,
-    close_note: null, target_country: 'India', need_type: 'market_entry_distribution', business_need: `A distributor for ${name}`,
+    close_note: null, approach_step: null, target_country: 'India', need_type: 'market_entry_distribution', business_need: `A distributor for ${name}`,
     deal_model: 'retainer', expected_value_usd: 10000,
     owner: { display_name: 'Shir' },
-    company: { id: id + 100, name, general_email: null, general_phone: null, contacts: [], meetings: [], tasks: [], excluded: [], ...company },
+    company: { id: id + 100, name, general_email: null, general_phone: null, contacts: [], meetings: [], tasks: [], outbound: [], excluded: [], ...company },
     drafts: [],
     ...changes,
   };

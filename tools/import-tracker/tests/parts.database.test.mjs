@@ -124,7 +124,7 @@ test('funds: an existing company keeps its lead, values and website; its contact
   const birch = company(first, 'Birch Capital');
   assert.equal(birch.reapproach, 'check_first');
   assert.equal(birch.industry, 'unknown', 'an existing company keeps its industry');
-  assert.equal(birch.outreach_owner_id, null, 'an existing company keeps its owner');
+  assert.equal(birch.outreach_owner_id, one(leadsOf(first, 'Birch Capital'), 'a lead made').owner_id, "the company follows its lead's owner (R-BOARD-11)");
   assert.equal(one(leadsOf(first, 'Birch Capital'), 'a lead made').approach_step, 'reminder_sent');
 });
 

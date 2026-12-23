@@ -6,6 +6,7 @@ import { useI18n } from '@/shared/i18n/index.ts';
 import { Avatar, DataTable, useMediaQuery, type DataColumn } from '@/shared/ui/index.ts';
 import { needsYou } from '@/features/flow/index.ts';
 import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
+import { StatusLabel } from './StatusLabel.tsx';
 import type { FlowSort } from './flowFilters.ts';
 import { ACTION_ICONS, FLOW_GROUPS, flowGroupOf, isOverdueCard, nextDayOf, useFlowText, type FlowGroup } from '@/features/flow/components/flowText.ts';
 
@@ -63,6 +64,7 @@ export function FlowTable({ cards, today, sort, onSort, selectedId, onOpen, empt
         </span>
       ),
     },
+    { key: 'status', label: t('flow.col.status'), width: '150px', render: (card) => <StatusLabel status={card.board_status} /> },
     {
       key: 'next',
       label: t('flow.col.next'),
@@ -79,6 +81,7 @@ export function FlowTable({ cards, today, sort, onSort, selectedId, onOpen, empt
         );
       },
     },
+    { key: 'owner', label: t('flow.prop.owner'), width: '110px', priority: 2, render: (card) => card.owner_name ?? <span className="text-subtle">{t('flow.owner.none')}</span> },
     { key: 'due', label: t('flow.col.due'), sortable: true, width: '112px', priority: 2, render: (card) => <DueDate card={card} today={today} /> },
     { key: 'contact', label: t('flow.col.contact'), width: '18%', priority: 2, render: (card) => card.contact?.full_name ?? null },
     ...(showLast

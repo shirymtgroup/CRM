@@ -18,6 +18,7 @@ import {
 import { needsYou, setNextStepDate } from '@/features/flow/index.ts';
 import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
 import { ACTION_ICONS, actionTarget, isOverdueCard, isWon, nextDayOf, useFlowText } from '@/features/flow/components/flowText.ts';
+import { StatusLabel } from './StatusLabel.tsx';
 
 interface FlowPeekProps {
   /** The lead on show; null closes the panel. */
@@ -50,6 +51,7 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
 
   // What the next step above does not say already.
   const properties: PropertyItem[] = [
+    { key: 'status', label: t('flow.col.status'), value: <StatusLabel status={card.board_status} /> },
     ...(closed ? [] : [{
       key: 'due',
       label: t('flow.prop.due'),

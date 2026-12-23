@@ -1,4 +1,4 @@
-import type { LeadFlow, LeadStage, LeadStatus } from '@ymt/domain';
+import type { BoardStatus, LeadFlow, LeadStage, LeadStatus } from '@ymt/domain';
 import type { Tables } from '@/shared/supabase/index.ts';
 
 export interface LeadFlowBoardArgs {
@@ -19,7 +19,7 @@ type FlowContactRow = Pick<Tables<'contacts'>, 'id' | 'full_name' | 'job_title' 
 /** One lead as the board query reads it: the lead with everything its flow is derived from. */
 export type FlowBoardRow = Pick<Tables<'leads'>, 'id' | 'company_id' | 'status' | 'stage' | 'owner_id' | 'created_at' | 'decided_at' | 'replied_at'
   | 'stage_changed_at' | 'closed_at' | 'close_reason' | 'close_note' | 'target_country' | 'need_type' | 'business_need' | 'deal_model'
-  | 'expected_value_usd'> & {
+  | 'expected_value_usd' | 'approach_step'> & {
   owner: Pick<Tables<'profiles'>, 'display_name'> | null;
   company: Pick<Tables<'companies'>, 'id' | 'name' | 'general_email' | 'general_phone'> & {
     /** The confirmed and the suggested people of the company (not the dismissed ones). */
@@ -27,6 +27,8 @@ export type FlowBoardRow = Pick<Tables<'leads'>, 'id' | 'company_id' | 'status' 
     /** Every meeting of the company, whatever the lead. */
     meetings: Pick<Tables<'meetings'>, 'id' | 'status' | 'scheduled_at' | 'created_at' | 'lead_id'>[];
     tasks: Pick<Tables<'tasks'>, 'id' | 'description' | 'due_date' | 'done'>[];
+    /** Every message out to the company, in the CRM or outside it. */
+    outbound: Pick<Tables<'activities'>, 'occurred_at' | 'channel'>[];
     /** Exclusions of kind "company" linked to this company. */
     excluded: Pick<Tables<'exclusions'>, 'id'>[];
   };
@@ -64,11 +66,13 @@ export interface LeadFlowBoardCard {
   created_at: string;
   /** When the company replied, if it did. */
   replied_at: string | null;
+  /** The status the companies board shows for this lead (rule R-BOARD-02), in the same words. */
+  board_status: BoardStatus;
   /** Where the lead stands and the one next action that moves it on. */
   flow: LeadFlow;
   /** The person to talk to: not opted out, role-checked first, then the oldest (rule R-FLOW-15). */
   contact: FlowContact | null;
-  /** The latest of: last sent message, the reply, the last meeting that took place (rule R-FLOW-17). */
+  /** The latest of: last message out (in the CRM or outside it), the reply, the last meeting that took place (rule R-FLOW-17). */
   last_action: FlowLastAction | null;
   /** The company's earliest open task. */
   next_task: FlowNextTask | null;

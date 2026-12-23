@@ -19,10 +19,10 @@ function row(changes: Partial<Omit<FlowBoardRow, 'company'>> = {}, company: Part
   return {
     id: 1, company_id: 7, status: 'open', stage: 'approach', owner_id: 'u1', created_at: '2026-11-01T08:00:00+00:00',
     decided_at: '2026-11-02T08:00:00+00:00', replied_at: null, stage_changed_at: '2026-11-02T08:00:00+00:00', closed_at: null, close_reason: null,
-    close_note: null, target_country: 'Japan', need_type: 'market_entry_distribution', business_need: 'A distributor in Japan', deal_model: 'retainer',
+    close_note: null, approach_step: null, target_country: 'Japan', need_type: 'market_entry_distribution', business_need: 'A distributor in Japan', deal_model: 'retainer',
     expected_value_usd: 20000,
     owner: { display_name: 'Shir' },
-    company: { id: 7, name: 'Arava', general_email: null, general_phone: null, contacts: [], meetings: [], tasks: [], excluded: [], ...company },
+    company: { id: 7, name: 'Arava', general_email: null, general_phone: null, contacts: [], meetings: [], tasks: [], outbound: [], excluded: [], ...company },
     drafts: [],
     ...changes,
   };
@@ -66,7 +66,7 @@ describe('flowInputFor', () => {
     const input = flowInputFor(row({ replied_at: '2026-12-01T10:00:00.123456+02:00' }), SETTINGS, NOW);
     expect(input.lead).toEqual({
       id: 1, status: 'open', stage: 'approach', created_at: '2026-11-01T08:00:00.000Z', decided_at: '2026-11-02T08:00:00.000Z',
-      replied_at: '2026-12-01T08:00:00.123Z', stage_changed_at: '2026-11-02T08:00:00.000Z', closed_at: null, close_reason: null, close_note: null,
+      replied_at: '2026-12-01T08:00:00.123Z', stage_changed_at: '2026-11-02T08:00:00.000Z', closed_at: null, close_reason: null, close_note: null, approach_step: null,
     });
     expect(input.settings).toBe(SETTINGS);
     expect(input.now).toBe(NOW);
@@ -144,7 +144,7 @@ describe('boardCardFor', () => {
   it('gives the lead with its company, owner, deal fields and flow', () => {
     const card = boardCardFor(row(), SETTINGS, NOW);
     expect(card).toEqual({
-      id: 1, company_id: 7, company_name: 'Arava', status: 'open', stage: 'approach', business_need: 'A distributor in Japan', deal_model: 'retainer',
+      id: 1, company_id: 7, board_status: 'not_started', company_name: 'Arava', status: 'open', stage: 'approach', business_need: 'A distributor in Japan', deal_model: 'retainer',
       expected_value_usd: 20000, owner_id: 'u1', owner_name: 'Shir', target_country: 'Japan',
       need_type: 'market_entry_distribution', created_at: '2026-11-01T08:00:00+00:00', replied_at: null,
       flow: { step: 'approved', since: '2026-11-02T08:00:00.000Z', next: { kind: 'find_route' }, skipped: ['message', 'waiting', 'replied', 'meeting'] },
@@ -277,6 +277,25 @@ describe('needsYou (R-FLOW-13)', () => {
   });
 });
 
+describe('one status with the companies board', () => {
+  const outbound = [{ occurred_at: '2026-12-01T12:00:00+00:00', channel: 'email' }, { occurred_at: '2026-12-07T12:00:00+00:00', channel: 'linkedin' }];
+
+  it('a message recorded outside the CRM shows as the status, the step, the last action and the follow-up date', () => {
+    expect(boardCardFor(row({ approach_step: 'linkedin_sent' }, { outbound }), SETTINGS, NOW)).toMatchObject({
+      board_status: 'linkedin_sent', flow: { step: 'waiting', since: '2026-12-07T12:00:00.000Z', next: { kind: 'wait' } },
+      last_action: { type: 'sent', channel: 'linkedin', at: '2026-12-07T12:00:00.000Z' }, next_date: '2026-12-12T12:00:00.000Z',
+    });
+  });
+
+  it('every other state has the status of the companies board too', () => {
+    const status = (changes: Partial<FlowBoardRow>) => boardCardFor(row(changes), SETTINGS, NOW)?.board_status;
+    expect(status({})).toBe('not_started');
+    expect(status({ status: 'needs_review', stage: null })).toBe('in_review');
+    expect(status({ stage: 'quote' })).toBe('proposal');
+    expect(status(closed())).toBe('no_answer');
+  });
+});
+
 describe('fetchLeadFlowBoard', () => {
   const settings = ok([{ key: 'max_followups', value: '2' }, { key: 'followup_after_days', value: '5' }]);
 
@@ -289,10 +308,11 @@ describe('fetchLeadFlowBoard', () => {
     const select = String(cards[0]?.argsOf('select')?.[0]);
     for (const part of [
       'owner:profiles!leads_owner_id_fkey(display_name)', 'company:companies(', 'contacts(', 'opted_out_at, status)', 'meetings(',
-      'lead_id)', 'tasks(id, description, due_date, done)', 'excluded:exclusions(id)', 'drafts(', 'stage_changed_at', 'expected_value_usd',
+      'lead_id)', 'tasks(id, description, due_date, done)', 'excluded:exclusions(id)', 'drafts(', 'approach_step', 'outbound:activities(occurred_at, channel)', 'stage_changed_at', 'expected_value_usd',
     ]) expect(select).toContain(part);
     expect(cards[0]?.calls.slice(1)).toEqual([
       ['eq', 'company.tasks.done', false],
+      ['eq', 'company.outbound.direction', 'outbound'],
       ['in', 'company.contacts.status', ['confirmed', 'suggested']],
       ['eq', 'company.excluded.kind', 'company'],
       ['not', 'status', 'in', '(rejected,deferred)'],

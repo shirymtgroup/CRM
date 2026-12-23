@@ -5,7 +5,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import {
   CLOSE_REASONS, DRAFT_KINDS, DRAFT_STATUSES, LEAD_STAGES, LEAD_STATUSES, MAX_FOLLOWUPS_HARD_LIMIT, MEETING_STATUSES, NEEDS_YOU_ACTIONS,
-  leadFlowFor,
+  boardStatus, leadFlowFor,
 } from '@ymt/domain';
 import type { LeadFlowAction, LeadFlowInput } from '@ymt/domain';
 import { createTask, setTaskDueDate } from '@/features/tasks/index.ts';
@@ -21,12 +21,13 @@ export const DEFAULT_FOLLOWUP_SETTINGS: FollowupSettings = { max_followups: MAX_
 const FOLLOWUP_SETTING_KEYS = ['max_followups', 'followup_after_days'];
 
 const BOARD_COLUMNS = `id, company_id, status, stage, owner_id, created_at, decided_at, replied_at, stage_changed_at, closed_at, close_reason,
-  close_note, target_country, need_type, business_need, deal_model, expected_value_usd,
+  close_note, approach_step, target_country, need_type, business_need, deal_model, expected_value_usd,
   owner:profiles!leads_owner_id_fkey(display_name),
   company:companies(id, name, general_email, general_phone,
     contacts(id, full_name, job_title, email, phone, linkedin_url, verified, opted_out_at, status),
     meetings(id, status, scheduled_at, created_at, lead_id),
     tasks(id, description, due_date, done),
+    outbound:activities(occurred_at, channel),
     excluded:exclusions(id)),
   drafts(id, kind, status, channel, contact_id, created_at, sent_at)`;
 
@@ -57,6 +58,12 @@ export function followupSettings(rows: readonly { key: string; value: string }[]
   return { max_followups: Math.min(read('max_followups'), MAX_FOLLOWUPS_HARD_LIMIT), followup_after_days: read('followup_after_days') };
 }
 
+/** The company's latest message out, whoever recorded it: sent from the CRM, set on the companies board or imported. */
+function lastOutbound(row: FlowBoardRow): { at: string; channel: string } | null {
+  return row.company.outbound.map((entry) => ({ at: iso(entry.occurred_at), channel: entry.channel }))
+    .reduce<{ at: string; channel: string } | null>((best, entry) => (best === null || entry.at > best.at ? entry : best), null);
+}
+
 /** What `leadFlowFor` needs to know about one lead, taken from the row the board query reads. */
 export function flowInputFor(row: FlowBoardRow, settings: FollowupSettings, now: Date = new Date()): LeadFlowInput {
   const confirmed = row.company.contacts.filter((person) => person.status === 'confirmed');
@@ -72,7 +79,9 @@ export function flowInputFor(row: FlowBoardRow, settings: FollowupSettings, now:
       closed_at: isoOrNull(row.closed_at),
       close_reason: oneOf(CLOSE_REASONS, row.close_reason, null),
       close_note: row.close_note,
+      approach_step: row.approach_step,
     },
+    last_outbound_at: lastOutbound(row)?.at ?? null,
     drafts: row.drafts.flatMap((draft) => {
       const kind = oneOf(DRAFT_KINDS, draft.kind, null);
       const status = oneOf(DRAFT_STATUSES, draft.status, null);
@@ -121,9 +130,11 @@ function nextTask(tasks: FlowBoardRow['company']['tasks']): FlowNextTask | null 
 
 function lastAction(row: FlowBoardRow, now: Date): FlowLastAction | null {
   const until = now.toISOString();
+  const outbound = lastOutbound(row);
   const actions: FlowLastAction[] = [
     ...row.drafts.flatMap((draft): FlowLastAction[] => (
       draft.status === 'sent' && draft.sent_at !== null ? [{ type: 'sent', channel: draft.channel, at: iso(draft.sent_at) }] : [])),
+    ...(outbound === null ? [] : [{ type: 'sent' as const, channel: outbound.channel, at: outbound.at }]),
     ...(row.replied_at === null ? [] : [{ type: 'reply' as const, channel: null, at: iso(row.replied_at) }]),
     ...row.company.meetings.filter((meeting) => meeting.status !== 'cancelled')
       .map((meeting): FlowLastAction => ({ type: 'meeting', channel: null, at: iso(meeting.scheduled_at) }))
@@ -154,6 +165,7 @@ export function flowCardFor(row: FlowBoardRow, settings: FollowupSettings, now: 
     need_type: row.need_type,
     created_at: row.created_at,
     replied_at: row.replied_at,
+    board_status: boardStatus(row),
     flow,
     contact: mainContact(row.company.contacts),
     last_action: lastAction(row, now),
@@ -183,6 +195,7 @@ export function needsYou(card: Pick<LeadFlowBoardCard, 'flow'>): boolean {
 /** The leads with everything their flow is derived from. */
 const flowRows = () => supabase.from('leads').select(BOARD_COLUMNS)
   .eq('company.tasks.done', false)
+  .eq('company.outbound.direction', 'outbound')
   .in('company.contacts.status', ['confirmed', 'suggested'])
   .eq('company.excluded.kind', 'company');
 const settingRows = () => supabase.from('settings').select('key, value').in('key', FOLLOWUP_SETTING_KEYS);
