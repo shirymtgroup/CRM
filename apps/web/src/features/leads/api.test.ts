@@ -18,7 +18,7 @@ describe('leadDetailQuery', () => {
     expect(options.queryKey).toEqual(['leads', 'detail', 3]);
     await expect(runQuery(options)).resolves.toEqual(lead);
     const select = String(leads[0]?.argsOf('select')?.[0]);
-    for (const part of ['company:companies(id, name, industry, country, is_client)', 'owner:profiles!leads_owner_id_fkey(id, display_name)', 'drafts(id, kind, status, sent_at)']) {
+    for (const part of ['company:companies(id, name, kind, industry, country, is_client)', 'owner:profiles!leads_owner_id_fkey(id, display_name)', 'drafts(id, kind, status, sent_at)']) {
       expect(select).toContain(part);
     }
     expect(leads[0]?.calls.slice(1)).toEqual([['eq', 'id', 3], ['maybeSingle']]);

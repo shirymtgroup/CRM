@@ -18,7 +18,7 @@ const lead = (extra: Record<string, unknown> = {}) => ({
 
 const row = (id: number, name: string, extra: Record<string, unknown> = {}) => ({
   id, name, industry: 'Water', country: 'Israel', website: `${name.split(' ')[0]?.toLowerCase()}.example`, employees_min: 120, employees_max: 120,
-  revenue_usd_min: null, revenue_usd_max: null, is_client: false, origin: 'manual', updated_at: '2026-12-01T08:00:00+00:00', markets: {}, description: null,
+  revenue_usd_min: null, revenue_usd_max: null, kind: 'company', is_client: false, origin: 'manual', updated_at: '2026-12-01T08:00:00+00:00', markets: {}, description: null,
   notes: null, reapproach: null, original_disqualification: null, search_template_codes: [], outreach_owner_id: null, verified_contacts: [{ count: 0 }],
   accepted_leads: [], people: [], open_leads: [], board_leads: [], open_tasks: [], outbound: [], ...extra,
 });
@@ -529,11 +529,11 @@ describe('CompaniesPage: the board', () => {
     const text = await blobs[0]?.text() ?? '';
     const [header, ...lines] = text.replace(/^\uFEFF/, '').split('\r\n');
     // The board's column order.
-    expect(header).toBe('Company,Client,Status,Owner,Next step,Next step date,Approach again,Contact,Job title,Last touch,Touches,Mandate,Segment');
+    expect(header).toBe('Company,Company or fund,Client,Status,Owner,Next step,Next step date,Approach again,Contact,Job title,Last touch,Touches,Mandate,Segment');
     expect(lines).toEqual([
-      'AquaPure Systems,,LinkedIn sent,Shir Cohen,Send the price list,2020-01-05,Approach,Noa Levi,VP Sales,2026-12-09,2,SH1,Water',
-      'Galil Foods,Client,LinkedIn sent,Omer Levi,,,,,,,0,,Food',
-      'Tavor Dairy,,No lead,,,,,,,,0,,Food',
+      'AquaPure Systems,Company,,LinkedIn sent,Shir Cohen,Send the price list,2020-01-05,Approach,Noa Levi,VP Sales,2026-12-09,2,SH1,Water',
+      'Galil Foods,Company,Client,LinkedIn sent,Omer Levi,,,,,,,0,,Food',
+      'Tavor Dairy,Company,,No lead,,,,,,,,0,,Food',
     ]);
     click.mockRestore();
   });
@@ -712,7 +712,7 @@ describe('CompaniesPage: new company', () => {
     expect(await screen.findByText('The company page')).toBeInTheDocument();
     const insert = companies.find((query) => query.argsOf('insert'));
     expect(insert?.argsOf('insert')).toEqual([{
-      name: 'Galil Foods', industry: 'Food', country: 'Israel', website: null, employees_min: 50, employees_max: 200, revenue_usd_min: 3000000,
+      name: 'Galil Foods', kind: 'company', industry: 'Food', country: 'Israel', website: null, employees_min: 50, employees_max: 200, revenue_usd_min: 3000000,
       revenue_usd_max: 3000000, registry_number: null,
     }]);
   });

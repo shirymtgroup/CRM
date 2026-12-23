@@ -67,6 +67,11 @@ export const SIZE_BANDS = ['micro', 'small', 'medium', 'large', 'enterprise', 'u
 export type SizeBand = (typeof SIZE_BANDS)[number];
 export const REVENUE_BASES = ['reported', 'estimated'] as const;
 export const EXPORT_PROOFS = ['proven', 'none', 'unknown'] as const;
+/** A company, or an investment fund (a family office and other investors included). */
+export const COMPANY_KINDS = ['company', 'fund'] as const;
+export type CompanyKind = (typeof COMPANY_KINDS)[number];
+/** The stored text as a kind; anything unknown counts as a company. */
+export const companyKindOf = (value: string | null | undefined): CompanyKind => COMPANY_KINDS.find((kind) => kind === value) ?? 'company';
 export const COMPANY_ORIGINS = ['manual', 'research'] as const;
 export const MARKETS = ['india', 'japan', 'thailand_vietnam', 'china'] as const;
 export const MARKET_STATUSES = ['not_active', 'exploring', 'distributor', 'established', 'main_market', 'unknown'] as const;

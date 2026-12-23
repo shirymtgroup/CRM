@@ -17,13 +17,15 @@ const card = (name: string) => {
 
 describe('readFilters', () => {
   it('has "needs me" on unless the address turns it off', () => {
-    expect(filters()).toEqual({ query: '', needsMe: true, overdue: false, market: null, owner: null, step: null });
-    expect(filters('needs=all&overdue=1&market=Japan&owner=u2&step=waiting&q=ar')).toEqual({
-      query: 'ar', needsMe: false, overdue: true, market: 'Japan', owner: 'u2', step: 'waiting',
+    expect(filters()).toEqual({ query: '', needsMe: true, overdue: false, market: null, kind: null, owner: null, step: null });
+    expect(filters('needs=all&overdue=1&market=Japan&kind=fund&owner=u2&step=waiting&q=ar')).toEqual({
+      query: 'ar', needsMe: false, overdue: true, market: 'Japan', kind: 'fund', owner: 'u2', step: 'waiting',
     });
     expect(filters('step=nonsense').step).toBeNull();
     expect(isFiltered(filters())).toBe(true);
     expect(isFiltered(filters('needs=all'))).toBe(false);
+    expect(isFiltered(filters('needs=all&kind=fund'))).toBe(true);
+    expect(filters('kind=bank').kind).toBeNull();
   });
 });
 
@@ -41,6 +43,14 @@ describe('applyFilters', () => {
     expect(names(applyFilters(CARDS, filters('needs=all&step=closed'), 'u1', TODAY))).toEqual(['Carmel']);
     expect(names(applyFilters(CARDS, filters('needs=all&q=NOA'), 'u1', TODAY))).toEqual(['Sharon']);
     expect(names(applyFilters(CARDS, filters('needs=all&q=gal'), 'u1', TODAY))).toEqual(['Galil']);
+  });
+});
+
+describe('applyFilters by kind', () => {
+  it('R-CO-26: shows funds only, or companies only', () => {
+    const cards = [{ ...card('Arava'), company_kind: 'fund' as const }, card('Sharon')];
+    expect(names(applyFilters(cards, filters('needs=all&kind=fund'), 'u1', TODAY))).toEqual(['Arava']);
+    expect(names(applyFilters(cards, filters('needs=all&kind=company'), 'u1', TODAY))).toEqual(['Sharon']);
   });
 });
 

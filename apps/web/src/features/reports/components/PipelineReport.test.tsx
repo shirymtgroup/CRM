@@ -13,7 +13,7 @@ const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISO
 const row = (id: number, extra: Record<string, unknown> = {}) => ({
   id, business_need: 'A distributor in India', status: 'open', stage: 'approach', owner_id: 'person-2', target_country: 'India', deal_model: 'retainer', expected_value_usd: 10_000,
   actual_revenue_usd: 0, created_at: daysAgo(40), decided_at: daysAgo(30), closed_at: null, last_activity_at: daysAgo(1), owner: { display_name: 'Dana Mizrahi' },
-  company: { name: `Company ${id}`, industry: 'Water', excluded: [] }, ...extra,
+  company: { name: `Company ${id}`, kind: 'company', industry: 'Water', excluded: [] }, ...extra,
 });
 
 describe('pipelineLeadsQuery', () => {
@@ -35,6 +35,18 @@ describe('PipelineReport', () => {
     expect(within(screen.getByRole('list', { name: 'Open value by stage' })).getByText('US$25,000 · 1 lead')).toBeInTheDocument();
     expect(within(screen.getByRole('table', { name: 'Won by month' })).getByText('US$8,000 · 1 client')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /Gone quiet/ })).not.toBeInTheDocument();
+  });
+
+  it('R-CO-26: counts the leads of funds only, and splits companies from funds', async () => {
+    const user = userEvent.setup();
+    const fund = { name: 'Gilboa Ventures', kind: 'fund', industry: 'VC', excluded: [] };
+    answerTables({ leads: ok([row(1), row(2), row(3, { company: fund })]), settings: ok([]) });
+    renderWithProviders(<PipelineReport />);
+    expect(await screen.findByRole('link', { name: /Open now.*3 leads/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Type' }));
+    expect(within(screen.getByRole('table', { name: 'Where the business comes from' })).getByText('Fund')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Funds' }));
+    expect(screen.getByRole('link', { name: /Open now.*1 lead/ })).toBeInTheDocument();
   });
 
   it('lists the quiet leads by value, with a way into each', async () => {

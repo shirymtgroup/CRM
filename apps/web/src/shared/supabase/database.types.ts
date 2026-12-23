@@ -173,6 +173,7 @@ export type Database = {
           industry: string
           is_client: boolean
           israel_connection: string | null
+          kind: string
           linkedin_page_url: string | null
           markets: NonNullable<Json>
           model_primary: string | null
@@ -221,6 +222,7 @@ export type Database = {
           industry: string
           is_client?: boolean
           israel_connection?: string | null
+          kind?: string
           linkedin_page_url?: string | null
           markets?: NonNullable<Json>
           model_primary?: string | null
@@ -268,6 +270,7 @@ export type Database = {
           industry?: string
           is_client?: boolean
           israel_connection?: string | null
+          kind?: string
           linkedin_page_url?: string | null
           markets?: NonNullable<Json>
           model_primary?: string | null
@@ -2388,7 +2391,7 @@ export type Database = {
         }[]
       }
       outreach_report: {
-        Args: { p_from?: string; p_to?: string }
+        Args: { p_from?: string; p_kind?: string; p_to?: string }
         Returns: {
           approached: number
           close_reasons: Json

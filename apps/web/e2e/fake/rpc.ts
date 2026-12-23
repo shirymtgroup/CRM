@@ -646,10 +646,11 @@ export const RPC: Record<string, Handler> = {
       pending: leads.filter((lead) => lead.status === 'needs_review').length, contacts_decided: 3, contacts_wrong: 1,
     };
   }),
-  outreach_report: ({ db }) => {
+  outreach_report: ({ db }, args) => {
     const owners = db.rows('profiles');
     return owners.map((owner) => {
-      const leads = db.rows('leads').filter((lead) => lead.owner_id === owner.id);
+      const ofKind = new Set(db.rows('companies').filter((company) => args.p_kind === undefined || company.kind === args.p_kind).map((company) => company.id));
+      const leads = db.rows('leads').filter((lead) => lead.owner_id === owner.id && ofKind.has(lead.company_id));
       const drafts = db.rows('drafts').filter((draft) => leads.some((lead) => lead.id === draft.lead_id));
       const sent = drafts.filter((draft) => draft.status === 'sent');
       // A funnel: meetings and clients count among the leads that were written to.

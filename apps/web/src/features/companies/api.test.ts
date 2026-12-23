@@ -12,7 +12,7 @@ const ACCEPTED = ['in', 'accepted_leads.status', ['open', 'won', 'lost']];
 describe('companiesListQuery', () => {
   const row = {
     id: 1, name: 'Arava', industry: 'agri', country: 'Israel', website: null, employees_min: 40, employees_max: 40, revenue_usd_min: null,
-    revenue_usd_max: null, is_client: false, origin: 'manual', updated_at: '2026-12-01T00:00:00+00:00', description: null, notes: null,
+    revenue_usd_max: null, kind: 'company', is_client: false, origin: 'manual', updated_at: '2026-12-01T00:00:00+00:00', description: null, notes: null,
     original_disqualification: null, search_template_codes: [], outreach_owner_id: null,
   };
   const extras = { reapproach: null, people: [], open_leads: [], markets: {}, board_leads: [], open_tasks: [], outbound: [] };

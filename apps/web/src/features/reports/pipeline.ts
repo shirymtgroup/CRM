@@ -2,11 +2,12 @@
 // tested without a screen. "Closed" figures cover this month and the eleven before it, by UTC month.
 
 import { LEAD_STAGES } from '@ymt/domain';
-import type { LeadStage } from '@ymt/domain';
+import type { CompanyKind, LeadStage } from '@ymt/domain';
 
 export interface PipelineLead {
   id: number;
   company_name: string;
+  kind: CompanyKind;
   business_need: string;
   status: 'open' | 'won' | 'lost';
   stage: LeadStage | null;
@@ -107,13 +108,13 @@ export function pipelineReport(leads: readonly PipelineLead[], { now, staleDays 
   };
 }
 
-export const SPLITS = ['market', 'industry', 'owner', 'model'] as const;
+export const SPLITS = ['market', 'industry', 'kind', 'owner', 'model'] as const;
 export type Split = (typeof SPLITS)[number];
 
 export interface SplitRow {
-  /** What the group is by: a market, an industry, a person's id or a deal model. Empty when the leads have none. */
+  /** What the group is by: a market, an industry, a kind of company, a person's id or a deal model. Empty when the leads have none. */
   key: string;
-  /** The name as it is stored; null when there is none, or when the screen has its own words for the key (deal model). */
+  /** The name as it is stored; null when there is none, or when the screen has its own words for the key (deal model, kind). */
   name: string | null;
   open: number;
   value: number;
@@ -124,13 +125,14 @@ export interface SplitRow {
 
 function splitKey(lead: PipelineLead, split: Split): { key: string; name: string | null } {
   if (split === 'owner') return { key: lead.owner_id ?? '', name: lead.owner_name };
+  if (split === 'kind') return { key: lead.kind, name: null };
   if (split === 'model') return { key: lead.deal_model ?? '', name: null };
   const text = (split === 'market' ? lead.country : lead.industry).trim();
   // Typed by hand: "india" and "India" are one market.
   return { key: text.toLowerCase(), name: text === '' ? null : text };
 }
 
-/** The open and the closed leads per market, industry, owner or deal model; the largest open value first. */
+/** The open and the closed leads per market, industry, kind, owner or deal model; the largest open value first. */
 export function splitBy(leads: readonly PipelineLead[], split: Split, now: Date): SplitRow[] {
   const recentlyClosed = new Set(closedIn(leads, reportMonths(now)));
   const rows = new Map<string, SplitRow>();

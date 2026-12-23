@@ -22,7 +22,7 @@ function row(changes: Partial<Omit<FlowBoardRow, 'company'>> = {}, company: Part
     close_note: null, approach_step: null, target_country: 'Japan', need_type: 'market_entry_distribution', business_need: 'A distributor in Japan', deal_model: 'retainer',
     expected_value_usd: 20000,
     owner: { display_name: 'Shir' },
-    company: { id: 7, name: 'Arava', general_email: null, general_phone: null, contacts: [], meetings: [], tasks: [], outbound: [], excluded: [], ...company },
+    company: { id: 7, name: 'Arava', kind: 'company', general_email: null, general_phone: null, contacts: [], meetings: [], tasks: [], outbound: [], excluded: [], ...company },
     drafts: [],
     ...changes,
   };
@@ -144,7 +144,7 @@ describe('boardCardFor', () => {
   it('gives the lead with its company, owner, deal fields and flow', () => {
     const card = boardCardFor(row(), SETTINGS, NOW);
     expect(card).toEqual({
-      id: 1, company_id: 7, board_status: 'not_started', company_name: 'Arava', status: 'open', stage: 'approach', business_need: 'A distributor in Japan', deal_model: 'retainer',
+      id: 1, company_id: 7, board_status: 'not_started', company_name: 'Arava', company_kind: 'company', status: 'open', stage: 'approach', business_need: 'A distributor in Japan', deal_model: 'retainer',
       expected_value_usd: 20000, owner_id: 'u1', owner_name: 'Shir', target_country: 'Japan',
       need_type: 'market_entry_distribution', created_at: '2026-11-01T08:00:00+00:00', replied_at: null,
       flow: { step: 'approved', since: '2026-11-02T08:00:00.000Z', next: { kind: 'find_route' }, skipped: ['message', 'waiting', 'replied', 'meeting'] },

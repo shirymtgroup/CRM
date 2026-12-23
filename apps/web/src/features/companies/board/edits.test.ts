@@ -9,7 +9,7 @@ const LEAD = { id: 41, status: 'open', stage: 'approach', close_reason: null, ap
 function company(extra: Partial<CompanyListRow> = {}): CompanyListRow {
   return {
     id: 1, name: 'A', industry: 'Water', country: 'Israel', website: null, employees_min: null, employees_max: null, revenue_usd_min: null, revenue_usd_max: null,
-    is_client: false, origin: 'manual', updated_at: '2026-12-01T00:00:00Z', description: null, notes: null, original_disqualification: null,
+    kind: 'company', is_client: false, origin: 'manual', updated_at: '2026-12-01T00:00:00Z', description: null, notes: null, original_disqualification: null,
     search_template_codes: [], outreach_owner_id: null, reapproach: null, verified_contacts: 0, in_flow: false, main_contact: null, contacts: [], open_leads: 0,
     open_lead_value: 0, last_activity_at: '2026-12-01T00:00:00Z', markets: {}, current_lead: null, board_status: 'no_lead', owner_id: null, next_step: null,
     touches: 0, last_touch_at: null, ...extra,

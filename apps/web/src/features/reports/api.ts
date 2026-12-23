@@ -5,7 +5,7 @@
 // through ALSO_REFRESH.
 
 import { queryOptions } from '@tanstack/react-query';
-import { LEAD_STAGES } from '@ymt/domain';
+import { LEAD_STAGES, companyKindOf, type CompanyKind } from '@ymt/domain';
 import { todayUtc } from '@/shared/lib/days.ts';
 import { supabase } from '@/shared/supabase/client.ts';
 import { readAll, unwrap } from '@/shared/supabase/index.ts';
@@ -167,13 +167,13 @@ export interface OutreachReportRow {
 
 /**
  * The outreach report per lead owner and search template (rules R-VIEW-05, R-VIEW-06), one database function. The key
- * starts with "drafts", the table it mostly counts; leads and meetings refresh it through ALSO_REFRESH.
+ * starts with "drafts", the table it mostly counts; leads, meetings and companies refresh it through ALSO_REFRESH.
  */
-export function outreachReportQuery(range: DayRange | null = null) {
+export function outreachReportQuery(range: DayRange, kind: CompanyKind | null = null) {
   return queryOptions({
-    queryKey: ['drafts', 'report', range],
+    queryKey: ['drafts', 'report', range, kind],
     queryFn: async (): Promise<OutreachReportRow[]> => {
-      const rows = unwrap(await supabase.rpc('outreach_report', range === null ? {} : { p_from: range.from, p_to: range.to }));
+      const rows = unwrap(await supabase.rpc('outreach_report', { p_from: range.from, p_to: range.to, ...(kind === null ? {} : { p_kind: kind }) }));
       return rows.map((row) => ({
         ...row,
         owner_id: row.owner_id ?? null,
@@ -191,7 +191,7 @@ export function outreachReportQuery(range: DayRange | null = null) {
 
 const PIPELINE_COLUMNS = `id, business_need, status, stage, owner_id, target_country, deal_model, expected_value_usd, actual_revenue_usd,
   created_at, decided_at, closed_at, last_activity_at, owner:profiles!leads_owner_id_fkey(display_name),
-  company:companies!inner(name, industry, excluded:exclusions(id, kind))`;
+  company:companies!inner(name, kind, industry, excluded:exclusions(id, kind))`;
 
 /** The leads that are open, won or lost. An open lead of an excluded company is left out, as on the Lead flow (rule R-EXC-05). */
 export function pipelineLeadsQuery() {
@@ -205,7 +205,7 @@ export function pipelineLeadsQuery() {
         if (status === 'open' && row.company.excluded.length > 0) return [];
         const started = row.decided_at ?? row.created_at;
         return [{
-          id: row.id, company_name: row.company.name, business_need: row.business_need, status, stage: LEAD_STAGES.find((stage) => stage === row.stage) ?? null,
+          id: row.id, company_name: row.company.name, kind: companyKindOf(row.company.kind), business_need: row.business_need, status, stage: LEAD_STAGES.find((stage) => stage === row.stage) ?? null,
           owner_id: row.owner_id, owner_name: row.owner?.display_name ?? null, country: row.target_country, industry: row.company.industry,
           deal_model: row.deal_model, expected_usd: Number(row.expected_value_usd), revenue_usd: Number(row.actual_revenue_usd),
           started_at: started, closed_at: row.closed_at, last_activity_at: row.last_activity_at ?? started,

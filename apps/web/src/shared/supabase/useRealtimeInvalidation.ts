@@ -30,7 +30,7 @@ export const ALSO_REFRESH: Readonly<Record<string, readonly (readonly string[])[
   exclusions: [['leads', 'flow'], ['leads', 'review'], ['leads', 'pipeline'], ['companies'], ['watch_lists', 'detail'], ['drafts']],
   watch_list_entries: [['watch_lists']],
   leads: [['companies'], ['meetings'], ['drafts']],
-  companies: [['leads', 'review'], ['leads', 'evidence'], ['meetings']],
+  companies: [['leads', 'flow'], ['leads', 'detail'], ['leads', 'review'], ['leads', 'evidence'], ['leads', 'pipeline'], ['meetings'], ['drafts', 'report']],
   profiles: [['meetings'], ['drafts']],
   settings: [['drafts']],
 };

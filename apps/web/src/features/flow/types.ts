@@ -1,4 +1,4 @@
-import type { BoardStatus, LeadFlow, LeadStage, LeadStatus } from '@ymt/domain';
+import type { BoardStatus, CompanyKind, LeadFlow, LeadStage, LeadStatus } from '@ymt/domain';
 import type { Tables } from '@/shared/supabase/index.ts';
 
 export interface LeadFlowBoardArgs {
@@ -21,7 +21,7 @@ export type FlowBoardRow = Pick<Tables<'leads'>, 'id' | 'company_id' | 'status' 
   | 'stage_changed_at' | 'closed_at' | 'close_reason' | 'close_note' | 'target_country' | 'need_type' | 'business_need' | 'deal_model'
   | 'expected_value_usd' | 'approach_step'> & {
   owner: Pick<Tables<'profiles'>, 'display_name'> | null;
-  company: Pick<Tables<'companies'>, 'id' | 'name' | 'general_email' | 'general_phone'> & {
+  company: Pick<Tables<'companies'>, 'id' | 'name' | 'kind' | 'general_email' | 'general_phone'> & {
     /** The confirmed and the suggested people of the company (not the dismissed ones). */
     contacts: FlowContactRow[];
     /** Every meeting of the company, whatever the lead. */
@@ -52,6 +52,7 @@ export interface LeadFlowBoardCard {
   id: number;
   company_id: number;
   company_name: string;
+  company_kind: CompanyKind;
   status: LeadStatus;
   /** Set once the lead is accepted. */
   stage: LeadStage | null;

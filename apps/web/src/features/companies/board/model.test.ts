@@ -9,7 +9,7 @@ const PEOPLE: BoardPeople = { order: ['omer', 'shir'], name: (id) => ({ omer: 'O
 function company(id: number, name: string, extra: Partial<CompanyListRow> = {}): CompanyListRow {
   return {
     id, name, industry: 'Water', country: 'Israel', website: null, employees_min: null, employees_max: null, revenue_usd_min: null, revenue_usd_max: null,
-    is_client: false, origin: 'manual', updated_at: '2026-12-01T00:00:00Z', description: null, notes: null, original_disqualification: null,
+    kind: 'company', is_client: false, origin: 'manual', updated_at: '2026-12-01T00:00:00Z', description: null, notes: null, original_disqualification: null,
     search_template_codes: [], outreach_owner_id: null, reapproach: null, verified_contacts: 0, in_flow: false, main_contact: null, contacts: [], open_leads: 0,
     open_lead_value: 0, last_activity_at: '2026-12-01T00:00:00Z', markets: {}, current_lead: null, board_status: 'no_lead', owner_id: null, next_step: null,
     touches: 0, last_touch_at: null, ...extra,
@@ -17,7 +17,7 @@ function company(id: number, name: string, extra: Partial<CompanyListRow> = {}):
 }
 const task = (id: number, due: string | null, description = `Task ${id}`) => ({ id, description, due_date: due, assignee_id: 'shir' });
 const names = (rows: readonly CompanyListRow[]) => rows.map((row) => row.name);
-const ALL: BoardFilters = { search: '', owner: { kind: 'all' }, hideClosed: false };
+const ALL: BoardFilters = { search: '', owner: { kind: 'all' }, kind: null, hideClosed: false };
 
 describe('pickNextStep', () => {
   it('is null without tasks', () => {
@@ -82,6 +82,12 @@ describe('filterRows', () => {
     expect(names(filterRows(rows, { ...ALL, search: 'deck' }))).toEqual(['Galil Foods']);
     expect(names(filterRows(rows, { ...ALL, search: 'neg' }))).toEqual(['Negev']);
     expect(filterRows(rows, { ...ALL, search: '' })).toHaveLength(3);
+  });
+
+  it('R-CO-26: filters by kind: funds only, or companies only', () => {
+    const mixed = [...rows, company(99, 'Gilboa Ventures', { kind: 'fund' })];
+    expect(names(filterRows(mixed, { ...ALL, kind: 'fund' }))).toEqual(['Gilboa Ventures']);
+    expect(filterRows(mixed, { ...ALL, kind: 'company' })).toHaveLength(rows.length);
   });
 
   it('filters by owner: one person, or nobody', () => {

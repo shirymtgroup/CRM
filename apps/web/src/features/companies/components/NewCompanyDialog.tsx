@@ -5,10 +5,10 @@ import { useId, useState, type SubmitEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { TriangleAlert } from 'lucide-react';
-import { normalizeDomain, webAddress } from '@ymt/domain';
+import { COMPANY_KINDS, companyKindOf, normalizeDomain, webAddress, type CompanyKind } from '@ymt/domain';
 import { useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
-import { Button, Dialog, ErrorBox, FieldLabel, Notice, TextInput, useToast } from '@/shared/ui/index.ts';
+import { Button, Dialog, ErrorBox, FieldLabel, Notice, Select, TextInput, useToast } from '@/shared/ui/index.ts';
 import { companyDuplicatesQuery, createCompany } from '../api.ts';
 import { parseRange } from '../labels.ts';
 import { COMPANY_LIMITS } from '../types.ts';
@@ -35,6 +35,7 @@ export function NewCompanyDialog({ open, onClose, name: startName = '' }: NewCom
   const toast = useToast();
   const formId = useId();
   const [values, setValues] = useState({ ...EMPTY, name: startName });
+  const [kind, setKind] = useState<CompanyKind>('company');
   const [errors, setErrors] = useState<Partial<Record<Name, string>>>({});
   // What the duplicate check last looked for: it runs when the person leaves the name or the website field.
   const [looked, setLooked] = useState({ name: startName, website: '' });
@@ -43,6 +44,7 @@ export function NewCompanyDialog({ open, onClose, name: startName = '' }: NewCom
 
   function close() {
     setValues(EMPTY);
+    setKind('company');
     setErrors({});
     setLooked({ name: '', website: '' });
     create.clearError();
@@ -75,6 +77,7 @@ export function NewCompanyDialog({ open, onClose, name: startName = '' }: NewCom
     const revenue = parseRange(values.revenue);
     const company = await create.run({
       name: values.name.trim(),
+      kind,
       industry: values.industry.trim(),
       country: values.country.trim(),
       website: webAddress(values.website),
@@ -136,6 +139,11 @@ export function NewCompanyDialog({ open, onClose, name: startName = '' }: NewCom
             </ul>
           </Notice>
         )}
+        <FieldLabel label={t('companies.kind.label')} htmlFor={`${formId}-kind`}>
+          <Select id={`${formId}-kind`} value={kind} onChange={(event) => setKind(companyKindOf(event.target.value))}>
+            {COMPANY_KINDS.map((value) => <option key={value} value={value}>{t(`companies.kind.${value}`)}</option>)}
+          </Select>
+        </FieldLabel>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {field('industry')}
           {field('country')}

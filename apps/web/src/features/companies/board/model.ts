@@ -1,8 +1,8 @@
-// The companies board without its screen: which companies a person sees (search, owner, hide closed), how they are
+// The companies board without its screen: which companies a person sees (search, owner, kind, hide closed), how they are
 // grouped (status, owner, mandate, approach again, segment) and sorted (empties last either way), and the few values
 // the board derives from the rows the database returns (the next step, the last touch, the mandate's label, overdue).
 
-import { BOARD_STATUSES, REAPPROACH, type BoardStatus } from '@ymt/domain';
+import { BOARD_STATUSES, REAPPROACH, type BoardStatus, type CompanyKind } from '@ymt/domain';
 import type { BoardTask, CompanyListRow } from '../types.ts';
 
 export const GROUP_BYS = ['status', 'owner', 'mandate', 'reapproach', 'segment'] as const;
@@ -25,6 +25,8 @@ export type OwnerFilter = { kind: 'all' } | { kind: 'none' } | { kind: 'person';
 export interface BoardFilters {
   search: string;
   owner: OwnerFilter;
+  /** Companies only or funds only; null shows both. */
+  kind: CompanyKind | null;
   hideClosed: boolean;
 }
 
@@ -67,6 +69,7 @@ export function filterRows(rows: readonly CompanyListRow[], filters: BoardFilter
   const wanted = filters.search.trim().toLocaleLowerCase();
   return rows.filter((row) => {
     if (filters.hideClosed && isClosedStatus(row.board_status)) return false;
+    if (filters.kind !== null && row.kind !== filters.kind) return false;
     if (filters.owner.kind === 'none' && row.owner_id !== null) return false;
     if (filters.owner.kind === 'person' && row.owner_id !== filters.owner.id) return false;
     if (wanted === '') return true;

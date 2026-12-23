@@ -6,6 +6,7 @@ import { useI18n } from '@/shared/i18n/index.ts';
 import { Avatar, DataTable, useMediaQuery, type DataColumn } from '@/shared/ui/index.ts';
 import { needsYou } from '@/features/flow/index.ts';
 import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
+import { FundBadge } from './CompanyKind.tsx';
 import { StatusLabel } from './StatusLabel.tsx';
 import type { FlowSort } from './flowFilters.ts';
 import { ACTION_ICONS, FLOW_GROUPS, flowGroupOf, isOverdueCard, nextDayOf, useFlowText, type FlowGroup } from '@/features/flow/components/flowText.ts';
@@ -59,7 +60,7 @@ export function FlowTable({ cards, today, sort, onSort, selectedId, onOpen, empt
           <Avatar name={card.company_name} shape="company" size={32} className="max-md:hidden" />
           <span className="min-w-0">
             <bdi className="block truncate font-semibold text-fg">{card.company_name}</bdi>
-            <bdi className="block truncate text-xs text-subtle">{card.target_country}</bdi>
+            <span className="flex min-w-0 items-center gap-1.5 text-xs text-subtle"><bdi className="truncate">{card.target_country}</bdi><FundBadge kind={card.company_kind} /></span>
           </span>
         </span>
       ),

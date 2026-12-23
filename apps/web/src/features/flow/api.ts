@@ -4,6 +4,7 @@
 
 import { queryOptions } from '@tanstack/react-query';
 import {
+  companyKindOf,
   CLOSE_REASONS, DRAFT_KINDS, DRAFT_STATUSES, LEAD_STAGES, LEAD_STATUSES, MAX_FOLLOWUPS_HARD_LIMIT, MEETING_STATUSES, NEEDS_YOU_ACTIONS,
   boardStatus, leadFlowFor,
 } from '@ymt/domain';
@@ -23,7 +24,7 @@ const FOLLOWUP_SETTING_KEYS = ['max_followups', 'followup_after_days'];
 const BOARD_COLUMNS = `id, company_id, status, stage, owner_id, created_at, decided_at, replied_at, stage_changed_at, closed_at, close_reason,
   close_note, approach_step, target_country, need_type, business_need, deal_model, expected_value_usd,
   owner:profiles!leads_owner_id_fkey(display_name),
-  company:companies(id, name, general_email, general_phone,
+  company:companies(id, name, kind, general_email, general_phone,
     contacts(id, full_name, job_title, email, phone, linkedin_url, verified, opted_out_at, status),
     meetings(id, status, scheduled_at, created_at, lead_id),
     tasks(id, description, due_date, done),
@@ -154,6 +155,7 @@ export function flowCardFor(row: FlowBoardRow, settings: FollowupSettings, now: 
     id: row.id,
     company_id: row.company_id,
     company_name: row.company.name,
+    company_kind: companyKindOf(row.company.kind),
     status: oneOf(LEAD_STATUSES, row.status, 'needs_review'),
     stage: oneOf(LEAD_STAGES, row.stage, null),
     business_need: row.business_need,

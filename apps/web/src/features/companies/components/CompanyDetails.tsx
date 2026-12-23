@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
-import { EXPORT_PROOFS, webAddress } from '@ymt/domain';
+import { COMPANY_KINDS, EXPORT_PROOFS, webAddress } from '@ymt/domain';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { Badge, Button, InlineEdit, PropertyList, Section, SourceLink, sourceHost, type PropertyItem } from '@/shared/ui/index.ts';
 import { useCompanyEdit } from '../hooks/useCompanyEdit.ts';
@@ -36,7 +36,7 @@ export function CompanyDetails({ company }: { company: CompanyDetail }) {
     website: t('companies.field.website'),
     employees: t('companies.field.employees'), revenue: t('companies.field.revenue'), registry: t('companies.field.registry'),
     exportProof: t('companies.field.exportProof'), email: t('companies.field.generalEmail'), phone: t('companies.field.generalPhone'),
-    notes: t('companies.field.notes'), kind: t('companies.field.kind'), otherNames: t('companies.field.otherNames'),
+    notes: t('companies.field.notes'), kind: t('companies.field.kind'), companyKind: t('companies.kind.label'), otherNames: t('companies.field.otherNames'),
   };
 
   const items: (PropertyItem & { empty?: boolean })[] = [
@@ -76,6 +76,11 @@ export function CompanyDetails({ company }: { company: CompanyDetail }) {
         options={EXPORT_PROOFS.map((value) => ({ value, label: exportProofLabel(t, value) }))}
         display={(value) => <Badge tone={value === 'proven' ? 'success' : 'neutral'}>{exportProofLabel(t, value)}</Badge>}
         onSave={(next) => save({ export_proof: next })} />
+    ) },
+    { key: 'companyKind', label: labels.companyKind, value: (
+      <InlineEdit {...common} label={edit(labels.companyKind)} type="select" required value={company.kind}
+        options={COMPANY_KINDS.map((kind) => ({ value: kind, label: t(`companies.kind.${kind}`) }))}
+        onSave={(next) => save({ kind: next ?? company.kind })} />
     ) },
     { key: 'kind', label: labels.kind, value: (
       <InlineEdit {...common} label={edit(labels.kind)} type="select" value={company.is_client ? 'client' : 'prospect'}

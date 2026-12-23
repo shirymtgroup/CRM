@@ -7,7 +7,7 @@ let nextId = 1;
 
 function lead(extra: Partial<PipelineLead> = {}): PipelineLead {
   return {
-    id: nextId++, company_name: 'Arava Pumps', business_need: 'A distributor', status: 'open', stage: 'approach', owner_id: 'shir', owner_name: 'Shir Cohen', country: 'India',
+    id: nextId++, company_name: 'Arava Pumps', kind: 'company', business_need: 'A distributor', status: 'open', stage: 'approach', owner_id: 'shir', owner_name: 'Shir Cohen', country: 'India',
     industry: 'Water', deal_model: null, expected_usd: 0, revenue_usd: 0, started_at: '2026-10-01T00:00:00Z', closed_at: null, last_activity_at: '2026-12-13T09:00:00Z', ...extra,
   };
 }

@@ -1,7 +1,7 @@
 // The period of a report: this month, the last 90 days, this year, or two dates; shared by the research and the
 // outreach report.
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useFormat, useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { todayUtc } from '@/shared/lib/days.ts';
 import { FieldLabel, FilterBar, SegmentedControl, TextInput } from '@/shared/ui/index.ts';
@@ -32,7 +32,8 @@ export function usePeriod(initial: Exclude<Period, 'custom'> = 'month'): PeriodS
   return { period, setPeriod, custom, setCustom, problem, range: period === 'custom' ? custom : periodRange(period) };
 }
 
-export function PeriodBar({ state, idPrefix }: { state: PeriodState; idPrefix: string }) {
+/** `children`: a report's own filters, after the period. */
+export function PeriodBar({ state, idPrefix, children }: { state: PeriodState; idPrefix: string; children?: ReactNode }) {
   const { t } = useI18n();
   const format = useFormat();
   const { period, setPeriod, custom, setCustom, problem, range } = state;
@@ -52,6 +53,7 @@ export function PeriodBar({ state, idPrefix }: { state: PeriodState; idPrefix: s
           </FieldLabel>
         </span>
       )}
+      {children}
       <span className="text-sm text-muted max-md:hidden">{t('reports.rangeLine', { from: format.date(`${range.from}T12:00:00Z`), to: format.date(`${range.to}T12:00:00Z`) })}</span>
     </FilterBar>
   );

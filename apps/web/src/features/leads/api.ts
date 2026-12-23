@@ -17,7 +17,7 @@ type PersonName = Pick<Tables<'profiles'>, 'id' | 'display_name'>;
 
 /** A lead with what its page shows beside the lead itself. Its timeline and tasks are read by their own features. */
 export type LeadDetail = Lead & {
-  company: Pick<Tables<'companies'>, 'id' | 'name' | 'industry' | 'country' | 'is_client'>;
+  company: Pick<Tables<'companies'>, 'id' | 'name' | 'kind' | 'industry' | 'country' | 'is_client'>;
   owner: PersonName | null;
   /** The drafts written for the lead: the follow-ups sent are counted from them. */
   drafts: Pick<Tables<'drafts'>, 'id' | 'kind' | 'status' | 'sent_at'>[];
@@ -48,7 +48,7 @@ export type LeadClosing =
   | { outcome: 'won'; note?: string | null }
   | { outcome: 'lost'; reason: CloseReason; note?: string | null; /** Put the company on the excluded list. */ dontSuggest: boolean };
 
-const DETAIL_COLUMNS = `*, company:companies(id, name, industry, country, is_client), owner:profiles!leads_owner_id_fkey(id, display_name),
+const DETAIL_COLUMNS = `*, company:companies(id, name, kind, industry, country, is_client), owner:profiles!leads_owner_id_fkey(id, display_name),
   drafts(id, kind, status, sent_at)`;
 
 /** A lead with its company, owner and drafts; null when there is no such lead. */
