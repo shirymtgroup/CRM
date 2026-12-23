@@ -69,6 +69,7 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
       ),
     }]),
     ...(card.next_task === null ? [] : [{ key: 'task', label: t('flow.prop.task'), value: card.next_task.description }]),
+    { key: 'kind', label: t('companies.kind.label'), value: t(`companies.kind.${card.company_kind}`) },
     { key: 'market', label: t('flow.prop.market'), value: card.target_country },
     ...(card.deal_model === null ? [] : [{
       key: 'deal', label: t('flow.prop.deal'), value: <bdi>{format.usd(card.expected_value_usd)} · {dealModelLabel(t, card.deal_model)}</bdi>,

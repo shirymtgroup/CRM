@@ -9,6 +9,7 @@ import { BOARD_STATUSES } from '@ymt/domain';
 import { shortDay, useI18n } from '@/shared/i18n/index.ts';
 import { localDay } from '@/shared/lib/days.ts';
 import { Badge, Checkbox } from '@/shared/ui/index.ts';
+import { FundBadge } from '@/features/leads/components/CompanyKind.tsx';
 import type { CompanyListRow, MandateOption } from '../types.ts';
 import {
   DateField, DistributionBar, MandateCell, NextStepCell, OwnerCell, ReapproachCell, SegmentCell, StatusCell, statusParts, type EditRow,
@@ -200,6 +201,7 @@ function BoardRow({ row, selected, open, onSelect, onOpen, people, mandates, onE
           >
             {row.name}
           </button>
+          <FundBadge kind={row.kind} />
           {row.is_client && <Badge tone="success">{t('companies.client')}</Badge>}
           <button
             type="button"

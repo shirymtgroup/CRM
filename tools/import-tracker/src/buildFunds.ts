@@ -444,8 +444,8 @@ ${fillColumns.length === 0 ? '' : `  else
   -- A new company, found again by its name key when the import runs a second time.
   select c.id into v_company from public.companies c where private.name_key(${literal(firm)}) = any(c.name_keys) order by c.id limit 1;
   if v_company is null then
-    insert into public.companies (name, industry, country, website, description, notes, origin, reapproach, outreach_owner_id, created_at)
-    values (${literal(firm)}, ${literal(industry)}, 'Israel', null, null, v_block, 'manual', ${literal(reapproach)}, v_owner, v_imported_at)
+    insert into public.companies (name, kind, industry, country, website, description, notes, origin, reapproach, outreach_owner_id, created_at)
+    values (${literal(firm)}, 'fund', ${literal(industry)}, 'Israel', null, null, v_block, 'manual', ${literal(reapproach)}, v_owner, v_imported_at)
     returning id into v_company;
   end if;`;
     const notesSql = `

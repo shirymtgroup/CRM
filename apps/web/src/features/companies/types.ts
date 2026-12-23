@@ -21,7 +21,7 @@ export type BoardTask = Pick<Tables<'tasks'>, 'id' | 'description' | 'due_date' 
 export type BoardContact = Pick<Tables<'contacts'>, 'id' | 'full_name' | 'job_title' | 'email' | 'phone' | 'linkedin_url'>;
 
 /** One row of the companies list (the companies board). */
-export type CompanyListRow = Pick<Company, 'id' | 'name' | 'industry' | 'country' | 'website' | 'employees_min' | 'employees_max'
+export type CompanyListRow = Pick<Company, 'id' | 'name' | 'kind' | 'industry' | 'country' | 'website' | 'employees_min' | 'employees_max'
   | 'revenue_usd_min' | 'revenue_usd_max' | 'is_client' | 'origin' | 'updated_at' | 'description' | 'notes' | 'original_disqualification'
   | 'search_template_codes' | 'outreach_owner_id'> & {
   /** `companies.reapproach`, the known values only. */
@@ -54,7 +54,7 @@ export type CompanyListRow = Pick<Company, 'id' | 'name' | 'industry' | 'country
 };
 
 /** The company columns the board and its side panel change directly. */
-export type CompanyBoardChanges = Pick<TablesUpdate<'companies'>, 'industry' | 'description' | 'notes' | 'original_disqualification'
+export type CompanyBoardChanges = Pick<TablesUpdate<'companies'>, 'kind' | 'industry' | 'description' | 'notes' | 'original_disqualification'
   | 'search_template_codes' | 'outreach_owner_id'> & { reapproach?: Reapproach | null };
 
 /** A search template as the mandate picker lists it. */
@@ -74,7 +74,7 @@ export type CompanyDetail = Omit<Company, 'markets'> & {
 };
 
 /** What a person may fill in. The database sets `origin = manual`, the dates and the id. */
-export type CompanyInput = Pick<TablesInsert<'companies'>, 'name' | 'industry' | 'country' | 'website' | 'employees_min' | 'employees_max'
+export type CompanyInput = Pick<TablesInsert<'companies'>, 'name' | 'kind' | 'industry' | 'country' | 'website' | 'employees_min' | 'employees_max'
   | 'revenue_usd_min' | 'revenue_usd_max' | 'other_names' | 'export_proof' | 'is_client' | 'notes' | 'description' | 'general_email'
   | 'general_phone' | 'linkedin_page_url' | 'contact_page_url' | 'registry_number'>;
 

@@ -6,12 +6,13 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ChevronDown, ChevronUp, Mail, Phone, X } from 'lucide-react';
-import { webAddress } from '@ymt/domain';
+import { COMPANY_KINDS, webAddress } from '@ymt/domain';
 import { shortDay, useI18n } from '@/shared/i18n/index.ts';
 import { localDay } from '@/shared/lib/days.ts';
 import {
-  Avatar, Badge, Button, ExternalLink, IconButton, ResizeHandle, TextInput, Textarea, paneWidthStyle, usePaneWidth, useToast,
+  Avatar, Badge, Button, ExternalLink, IconButton, ResizeHandle, Select, TextInput, Textarea, paneWidthStyle, usePaneWidth, useToast,
 } from '@/shared/ui/index.ts';
+import { FundBadge } from '@/features/leads/components/CompanyKind.tsx';
 import { COMPANY_LIMITS } from '../types.ts';
 import type { CompanyListRow, MandateOption } from '../types.ts';
 import { DateField, MandateCell, NEXT_STEP_MAX, OwnerCell, ReapproachCell, StatusCell, type EditRow } from './cells.tsx';
@@ -79,6 +80,7 @@ export function CompanyDrawer({ row, people, mandates, onEdit, onClose, onStep, 
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-2 text-xl font-semibold text-fg">
             <span dir="auto" className="truncate">{row.name}</span>
+            <FundBadge kind={row.kind} />
             {row.is_client && <Badge tone="success">{t('companies.client')}</Badge>}
           </h2>
           <div className="flex flex-wrap items-center gap-x-3 text-xs">
@@ -184,6 +186,12 @@ export function CompanyDrawer({ row, people, mandates, onEdit, onClose, onStep, 
 
         <DrawerSection title={t('companies.drawer.section.about')}>
           <div className="flex flex-col gap-2.5">
+            <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+              {t('companies.kind.label')}
+              <Select value={row.kind} onChange={(event) => save({ kind: 'fields', changes: { kind: event.target.value } })}>
+                {COMPANY_KINDS.map((kind) => <option key={kind} value={kind}>{t(`companies.kind.${kind}`)}</option>)}
+              </Select>
+            </label>
             <BlurField
               label={t('companies.board.column.segment')}
               value={row.industry === '' ? null : row.industry}

@@ -7,6 +7,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Download, Plus } from 'lucide-react';
+import type { CompanyKind } from '@ymt/domain';
 import { peopleQuery } from '@/features/tasks/index.ts';
 import { useI18n } from '@/shared/i18n/index.ts';
 import { downloadText } from '@/shared/lib/download.ts';
@@ -15,6 +16,7 @@ import { useAddressSwitch } from '@/shared/lib/useAddressSwitch.ts';
 import {
   Button, Checkbox, CountBadge, EmptyState, ErrorBox, FilterBar, IconButton, Notice, PageBody, PageHeader, SearchField, Select, SkeletonRows, useHotkeys,
 } from '@/shared/ui/index.ts';
+import { CompanyKindControl } from '@/features/leads/components/CompanyKind.tsx';
 import { COMPANY_LIST_LIMIT, companiesListQuery, mandateOptionsQuery } from '../api.ts';
 import { BoardGroupSection } from '../board/BoardGroup.tsx';
 import { BulkBar } from '../board/BulkBar.tsx';
@@ -49,6 +51,7 @@ export function CompaniesPage() {
   const [prefs, setPrefs] = useBoardPrefs();
   const [search, setSearch] = useState('');
   const [owner, setOwner] = useState(OWNER_ALL);
+  const [kind, setKind] = useState<CompanyKind | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [openId, setOpenId] = useState<number | null>(null);
   // The old address of the new-company form arrives here as /companies?new=1.
@@ -66,9 +69,9 @@ export function CompaniesPage() {
 
   const all = useMemo(() => list.data ?? [], [list.data]);
   const groups = useMemo(() => {
-    const shown = filterRows(all, { search, owner: ownerFilterOf(owner), hideClosed: prefs.hideClosed });
+    const shown = filterRows(all, { search, owner: ownerFilterOf(owner), kind, hideClosed: prefs.hideClosed });
     return groupRows(sortRows(shown, prefs.sort, people, language), prefs.groupBy, people, language);
-  }, [all, search, owner, prefs.hideClosed, prefs.sort, prefs.groupBy, people, language]);
+  }, [all, search, owner, kind, prefs.hideClosed, prefs.sort, prefs.groupBy, people, language]);
   const shownRows = useMemo(() => groups.flatMap((group) => group.rows), [groups]);
   // The companies the filters show, collapsed groups included: only these can be selected and changed together.
   const shownIds = useMemo(() => new Set(shownRows.map((row) => row.id)), [shownRows]);
@@ -194,6 +197,7 @@ export function CompaniesPage() {
             <option value={OWNER_NONE}>{t('companies.board.unassigned')}</option>
           </Select>
         </label>
+        <CompanyKindControl value={kind} onChange={setKind} />
         <label className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm text-muted">
           <Checkbox checked={prefs.hideClosed} onChange={(event) => { const hideClosed = event.target.checked; setPrefs(() => ({ hideClosed })); }} />
           {t('companies.board.hideClosed')}

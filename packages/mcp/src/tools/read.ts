@@ -16,7 +16,7 @@ const cut = (value: string | null | undefined, max: number): string | null => {
 
 // ---------------------------------------------------------------- companies
 
-const COMPANY_LIST = 'id, name, website, country, industry, sector, subsector, is_client, origin, employees_min, employees_max, revenue_usd_min, revenue_usd_max';
+const COMPANY_LIST = 'id, name, kind, website, country, industry, sector, subsector, is_client, origin, employees_min, employees_max, revenue_usd_min, revenue_usd_max';
 
 export const searchCompanies = defineTool<Paging & { query?: string; country?: string; sector?: string; is_client?: boolean }>({
   name: 'search_companies',
@@ -54,7 +54,7 @@ export const getCompany = defineTool<{ company_id: number }>({
   inputSchema: object({ company_id: id('The company\'s id.') }, ['company_id']),
   async run({ company_id }, { db }) {
     const company = await rows<Record<string, unknown> | null>(db.from('companies').select(
-      'id, name, other_names, website, country, industry, sector, subsector, description, is_client, origin, israel_connection, export_proof, '
+      'id, name, kind, other_names, website, country, industry, sector, subsector, description, is_client, origin, israel_connection, export_proof, '
       + 'employees_min, employees_max, revenue_usd_min, revenue_usd_max, registry_number, ownership, parent_company, markets, general_email, '
       + 'general_phone, linkedin_page_url, contact_page_url, notes, outreach_owner_id, via_agent, created_at').eq('id', company_id).maybeSingle());
     if (!company) throw new InputError(`Company ${company_id} was not found.`);

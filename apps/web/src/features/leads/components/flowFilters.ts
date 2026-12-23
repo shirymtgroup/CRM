@@ -1,6 +1,6 @@
 // The Lead flow screen's filters and order. The filters live in the address, so a filtered view can be linked to.
 
-import type { LeadFlowStep } from '@ymt/domain';
+import { COMPANY_KINDS, type CompanyKind, type LeadFlowStep } from '@ymt/domain';
 import { needsYou } from '@/features/flow/index.ts';
 import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
 import { FLOW_GROUPS, flowGroupOf, isFlowStep, isOverdueCard, nextDayOf } from '@/features/flow/components/flowText.ts';
@@ -14,6 +14,8 @@ export interface FlowFilters {
   needsMe: boolean;
   overdue: boolean;
   market: string | null;
+  /** Companies only or funds only. */
+  kind: CompanyKind | null;
   /** A profile id, or `none`. */
   owner: string | null;
   step: LeadFlowStep | null;
@@ -32,6 +34,7 @@ export function readFilters(params: URLSearchParams): FlowFilters {
     needsMe: params.get('needs') !== 'all',
     overdue: params.get('overdue') === '1',
     market: params.get('market'),
+    kind: COMPANY_KINDS.find((kind) => kind === params.get('kind')) ?? null,
     owner: params.get('owner'),
     step: isFlowStep(step) ? step : null,
   };
@@ -39,7 +42,7 @@ export function readFilters(params: URLSearchParams): FlowFilters {
 
 /** Whether any filter narrows the list. */
 export function isFiltered(filters: FlowFilters): boolean {
-  return filters.query.trim() !== '' || filters.needsMe || filters.overdue || filters.market !== null || filters.owner !== null || filters.step !== null;
+  return filters.query.trim() !== '' || filters.needsMe || filters.overdue || filters.market !== null || filters.kind !== null || filters.owner !== null || filters.step !== null;
 }
 
 /** The card's next action waits on this person: they own it, or nobody does yet. */
@@ -54,6 +57,7 @@ export function applyFilters(cards: readonly LeadFlowBoardCard[], filters: FlowF
     if (filters.needsMe && !needsPerson(card, userId)) return false;
     if (filters.overdue && !isOverdueCard(card, today)) return false;
     if (filters.market !== null && card.target_country !== filters.market) return false;
+    if (filters.kind !== null && card.company_kind !== filters.kind) return false;
     if (filters.owner !== null && (card.owner_id ?? NO_OWNER) !== filters.owner) return false;
     if (filters.step !== null && card.flow.step !== filters.step) return false;
     return true;

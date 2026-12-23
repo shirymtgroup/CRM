@@ -29,6 +29,7 @@ Screen labels in Hebrew and English are added to this file when the translation 
 |---|---|---|
 | Company (`companies`) | An organisation YMT knows. `origin` says who added it: `manual` or `research`. `country` is the HQ country. | (`country` and `hq_country` were two columns) |
 | Other name (`companies.other_names`) | Hebrew name, former name or group name of a company. Used to find duplicates. | first rewrite schema: table `company_aliases` |
+| Kind (`companies.kind`) | `company`, or `fund`: an investment fund, a family office or another investor. "Company or fund" on screen. Not the relationship (client or prospect), which is `is_client`. | (new; was only told by the sector text) |
 | Name key (`name_key`; `companies.name_keys`) | A name in lower case without legal suffixes or punctuation. Two names with the same key are the same company. `companies.name_keys` holds the key of the name and of each other name, kept by the database. | `normalizeName()` |
 | Domain | The registrable part of a website (`example.co.il`). The first duplicate key. | `normalizeDomain()` |
 | Registry number | Israeli company number or other registry id, digits only. The second duplicate key. | |

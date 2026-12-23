@@ -5,10 +5,11 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart3 } from 'lucide-react';
-import { DEAL_MODELS } from '@ymt/domain';
+import { DEAL_MODELS, companyKindOf, type CompanyKind } from '@ymt/domain';
 import { leadStageLabel } from '@/features/flow/index.ts';
 import { useProfile } from '@/features/auth/index.ts';
 import { dealModelLabel } from '@/features/leads/index.ts';
+import { CompanyKindControl } from '@/features/leads/components/CompanyKind.tsx';
 import { DEFAULT_STALE_DAYS, outreachSettingsQuery } from '@/features/outreach/index.ts';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import {
@@ -84,6 +85,7 @@ function WhereFrom({ leads, now }: { leads: readonly PipelineLead[]; now: Date }
   const rows = useMemo(() => splitBy(leads, split, now), [leads, split, now]);
   const most = Math.max(0, ...rows.map((row) => row.value));
   const nameOf = (row: SplitRow): string => {
+    if (split === 'kind') return t(`companies.kind.${companyKindOf(row.key)}`);
     if (split === 'model') {
       const model = DEAL_MODELS.find((value) => value === row.key);
       return model === undefined ? t('reports.pipeline.noModel') : dealModelLabel(t, model);
@@ -153,17 +155,19 @@ export function PipelineReport() {
   const { t } = useI18n();
   const profile = useProfile();
   const [mine, setMine] = useState(false);
+  const [kind, setKind] = useState<CompanyKind | null>(null);
   const query = useQuery(pipelineLeadsQuery());
   return (
     <>
       <FilterBar>
         <SegmentedControl label={t('reports.pipeline.whose')} value={mine ? 'mine' : 'all'} onChange={(next) => setMine(next === 'mine')}
           options={[{ key: 'all', label: t('reports.pipeline.everyone') }, { key: 'mine', label: t('reports.pipeline.mine') }]} />
+        <CompanyKindControl value={kind} onChange={setKind} />
       </FilterBar>
       <div className="mx-auto flex max-w-[1080px] flex-col gap-7 p-3 md:p-5">
         <Loaded query={query} skeleton={<SkeletonRows rows={6} />}>
           {(all) => {
-            const shown = mine ? all.filter((lead) => lead.owner_id === profile.id) : all;
+            const shown = all.filter((lead) => (!mine || lead.owner_id === profile.id) && (kind === null || lead.kind === kind));
             return shown.length === 0 ? (
               <EmptyState icon={BarChart3} title={t('reports.pipeline.empty')} action={<ButtonLink to="/review" variant="primary">{t('leads.goReview')}</ButtonLink>}>
                 {t('reports.pipeline.emptyHint')}

@@ -32,7 +32,7 @@ const LEAD = {
     // What the lead's next step is worked out from: the company's meetings and open tasks, and whether it is excluded.
     meetings: [{ id: 41, status: 'done', scheduled_at: '2026-12-03T10:00:00+00:00', created_at: '2026-12-01T09:00:00+00:00', lead_id: 12 }],
     tasks: [], outbound: [], excluded: [], general_email: null, general_phone: null,
-    id: 7, name: 'AquaPure Systems', industry: 'Water', country: 'Israel', is_client: false, sector: null, subsector: null, website: 'aquapure.example',
+    id: 7, name: 'AquaPure Systems', kind: 'company', industry: 'Water', country: 'Israel', is_client: false, sector: null, subsector: null, website: 'aquapure.example',
     employees_min: 50, employees_max: 200, revenue_usd_min: null, revenue_usd_max: null, israel_connection: 'hq_israel', export_proof: 'proven',
     markets: { india: { status: 'exploring', fit: 'fit', note: 'Office in Mumbai', source_url: null, checked_at: null } },
     contacts: [

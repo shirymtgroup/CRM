@@ -29,7 +29,7 @@ const LEADS = [
 const COMPANY = {
   id: 7, name: 'AquaPure Systems', industry: 'Water', country: 'Israel', website: 'aquapure.example', employees_min: 210, employees_max: 210,
   revenue_usd_min: 1000000, revenue_usd_max: 5000000, other_names: ['AquaPure Ltd'],
-  registry_number: null, export_proof: 'proven', origin: 'research', is_client: false, via_agent: true, notes: null, general_email: null, general_phone: null,
+  registry_number: null, export_proof: 'proven', origin: 'research', kind: 'company', is_client: false, via_agent: true, notes: null, general_email: null, general_phone: null,
   contacts: [NOA, AVI, RINA], leads: LEADS, excluded: [],
   markets: { india: { status: 'exploring', fit: 'fit', note: 'Tender in Q1', source_url: 'https://example.com/tender', checked_at: null } },
 };

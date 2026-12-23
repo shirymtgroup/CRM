@@ -2,10 +2,12 @@
 // (written to → replied → said yes → meetings → became clients), how the lost ones ended, and one row per lead owner
 // and search template (outreach_report, rules R-VIEW-05 and R-VIEW-06).
 
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart3 } from 'lucide-react';
-import { CLOSE_REASONS } from '@ymt/domain';
+import { CLOSE_REASONS, type CompanyKind } from '@ymt/domain';
 import { closeReasonLabel } from '@/features/leads/index.ts';
+import { CompanyKindControl } from '@/features/leads/components/CompanyKind.tsx';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import { BarList, Button, DataTable, EmptyState, Notice, ProgressBar, Section, StatTile, type DataColumn } from '@/shared/ui/index.ts';
 import { outreachReportQuery, type OutreachReportRow } from '../api.ts';
@@ -50,7 +52,8 @@ export function OutreachReport() {
   const { t } = useI18n();
   const format = useFormat();
   const period = usePeriod();
-  const report = useQuery({ ...outreachReportQuery(period.range), enabled: period.problem === null });
+  const [kind, setKind] = useState<CompanyKind | null>(null);
+  const report = useQuery({ ...outreachReportQuery(period.range, kind), enabled: period.problem === null });
   const rows = report.data ?? [];
   const total = totalsOf(rows);
   const answered = total.positive + total.negative;
@@ -80,7 +83,7 @@ export function OutreachReport() {
 
   return (
     <>
-      <PeriodBar state={period} idPrefix="outreach-report" />
+      <PeriodBar state={period} idPrefix="outreach-report"><CompanyKindControl value={kind} onChange={setKind} /></PeriodBar>
       <div className="flex flex-col gap-4 p-3 md:p-5">
         {period.problem && <Notice tone="signal">{period.problem}</Notice>}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

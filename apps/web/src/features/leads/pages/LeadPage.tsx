@@ -32,6 +32,7 @@ import {
 } from '@/shared/ui/index.ts';
 import { leadDetailQuery, leadEvidenceQuery, offeringsQuery, updateLead, type LeadChanges, type LeadDecision, type LeadDetail } from '../api.ts';
 import { CloseDialog } from '../components/CloseDialog.tsx';
+import { FundBadge } from '../components/CompanyKind.tsx';
 import { DecisionDialog, decisionDoneText } from '../components/LeadDecision.tsx';
 import { CompanyFacts, LeadFlags, UnknownsNotice, WhyNow } from '../components/LeadEvidence.tsx';
 import { LeadMoney } from '../components/LeadMoney.tsx';
@@ -233,6 +234,7 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
           }}
         >
           <Link to={`/companies/${lead.company.id}`} className="font-medium text-link hover:underline"><bdi>{lead.company.name}</bdi></Link>
+          <FundBadge kind={lead.company.kind} />
           <span aria-hidden="true">·</span>
           <bdi>{lead.target_country}</bdi>
           {lead.via_agent && <AgentMark>{t('leads.foundByAgent')}</AgentMark>}

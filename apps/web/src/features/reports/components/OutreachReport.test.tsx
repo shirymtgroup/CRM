@@ -48,6 +48,14 @@ describe('OutreachReport', () => {
     expect(fakeSupabase.rpc).toHaveBeenLastCalledWith('outreach_report', { p_from: '2026-01-01', p_to: '2026-12-14' });
   });
 
+  it('R-CO-26: asks for funds only', async () => {
+    const user = userEvent.setup();
+    fakeSupabase.rpc.mockResolvedValue({ data: ROWS, error: null });
+    renderWithProviders(<OutreachReport />);
+    await user.click(await screen.findByRole('radio', { name: 'Funds' }));
+    expect(fakeSupabase.rpc).toHaveBeenLastCalledWith('outreach_report', { p_from: '2026-12-01', p_to: '2026-12-14', p_kind: 'fund' });
+  });
+
   it('shows the error of a failed read', async () => {
     fakeSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'permission denied for function outreach_report' } });
     renderWithProviders(<OutreachReport />);

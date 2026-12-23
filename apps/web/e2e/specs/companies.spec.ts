@@ -113,3 +113,21 @@ test('a status list opened right after the board scrolled stays open', async ({ 
   expect(opened).toBe('true');
   await expect(page.getByRole('listbox')).toBeVisible();
 });
+
+test('a company marked as a fund is told apart on the board, on the lead flow and in the reports', async ({ page, backend }) => {
+  await page.getByRole('button', { name: 'Galil Foods', exact: true }).click();
+  await page.getByRole('complementary', { name: 'Galil Foods' }).getByRole('combobox', { name: 'Company or fund' }).selectOption('Fund');
+  await expect(page.getByRole('row', { name: /Galil Foods/ }).getByText('Fund', { exact: true })).toBeVisible();
+  expect(backend.db.rows('companies').find((company) => company.id === IDS.companies.galil)).toMatchObject({ kind: 'fund' });
+  await page.getByRole('radio', { name: 'Funds' }).click();
+  await expect(page.getByRole('button', { name: 'Galil Foods', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Arava Agritech', exact: true })).toBeHidden();
+
+  await open(page, '/flow?needs=all&kind=fund', 'Lead flow');
+  await expect(page.getByRole('row', { name: /Galil Foods/ }).getByText('Fund', { exact: true })).toBeVisible();
+  await expect(page.getByText('Arava Agritech')).toBeHidden();
+
+  await open(page, '/reports', 'Reports');
+  await page.getByRole('radio', { name: 'Funds' }).click();
+  await expect(page.getByRole('link', { name: /Open now.*1 lead/ })).toBeVisible();
+});

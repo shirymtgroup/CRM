@@ -26,6 +26,7 @@ import {
   AgentMark, Avatar, Badge, ButtonLink, EmptyState, InlineEdit, Loaded, Menu, PageBody, PageHeader, RecordLayout, RecordTitle, Section, Skeleton, SkeletonRows,
   Tabs, buttonClasses, useConfirm, useHotkeys, useToast,
 } from '@/shared/ui/index.ts';
+import { FundBadge } from '@/features/leads/components/CompanyKind.tsx';
 import { companyDetailQuery, deleteCompany } from '../api.ts';
 import { CompanyDetails } from '../components/CompanyDetails.tsx';
 import { MarketsSection } from '@/features/markets/components/MarketsSection.tsx';
@@ -144,6 +145,7 @@ function CompanyRecord({ company }: { company: CompanyDetail }) {
               </span>
             </span>
           ))}
+          <FundBadge kind={company.kind} />
           {company.is_client && <Badge tone="success">{t('companies.client')}</Badge>}
           {company.via_agent && <AgentMark>{t('companies.foundByAgent')}</AgentMark>}
         </RecordTitle>

@@ -32,7 +32,7 @@ export const IDS = {
 
 function company(id: number, name: string, extra: Row = {}): Row {
   return {
-    id, name, country: 'Israel', industry: 'Water', origin: 'research', website: `${name.toLowerCase().split(' ')[0]}.example`, israel_connection: 'hq_israel',
+    id, name, kind: 'company', country: 'Israel', industry: 'Water', origin: 'research', website: `${name.toLowerCase().split(' ')[0]}.example`, israel_connection: 'hq_israel',
     export_proof: 'proven', employees_min: 50, employees_max: 200, created_at: days(-30), updated_at: days(-3), name_keys: [name.toLowerCase()], ...extra,
   };
 }

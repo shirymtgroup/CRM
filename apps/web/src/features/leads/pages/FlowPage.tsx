@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Inbox, List, SearchX, SquareKanban } from 'lucide-react';
+import { COMPANY_KINDS } from '@ymt/domain';
 import { useProfile } from '@/features/auth/index.ts';
 import { localeOf, useI18n } from '@/shared/i18n/index.ts';
 import { todayUtc } from '@/shared/lib/days.ts';
@@ -61,7 +62,7 @@ export function FlowPage() {
     }, { replace: true });
   }
 
-  const clearFilters = () => change({ q: null, needs: 'all', overdue: null, market: null, owner: null, step: null });
+  const clearFilters = () => change({ q: null, needs: 'all', overdue: null, market: null, kind: null, owner: null, step: null });
 
   function movePeek(step: 1 | -1) {
     if (peekCard === null) return;
@@ -128,6 +129,14 @@ export function FlowPage() {
             clearLabel={clearLabel(t('flow.filter.step'))}
           />
         )}
+        <FilterChip
+          label={t('companies.kind.label')}
+          value={filters.kind === null ? undefined : t(`companies.kind.${filters.kind}`)}
+          options={COMPANY_KINDS.map((kind) => ({ key: kind, label: t(`companies.kind.${kind}`) }))}
+          onSelect={(kind) => change({ kind })}
+          onClear={() => change({ kind: null })}
+          clearLabel={clearLabel(t('companies.kind.label'))}
+        />
         {(choices.markets.length > 0 || filters.market !== null) && (
           <FilterChip
             label={t('flow.filter.market')}

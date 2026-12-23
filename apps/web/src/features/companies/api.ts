@@ -15,7 +15,7 @@ import type {
 
 export const COMPANY_LIST_LIMIT = 500;
 
-const LIST_COLUMNS = `id, name, industry, country, website, employees_min, employees_max, revenue_usd_min, revenue_usd_max, is_client, origin,
+const LIST_COLUMNS = `id, name, kind, industry, country, website, employees_min, employees_max, revenue_usd_min, revenue_usd_max, is_client, origin,
   updated_at, markets, description, notes, reapproach, original_disqualification, search_template_codes, outreach_owner_id`;
 // Rule R-CO-05: a company found by research is listed only once one of its leads is accepted. The accepted leads are
 // embedded (see the filter on `accepted_leads.status`), and a research company without one is filtered out by the
@@ -62,6 +62,7 @@ export function companiesListQuery(filters: CompanyFilters = {}) {
         return {
           id: row.id,
           name: row.name,
+          kind: row.kind,
           industry: row.industry,
           country: row.country,
           website: row.website,
