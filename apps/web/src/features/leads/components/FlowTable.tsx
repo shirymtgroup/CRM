@@ -59,8 +59,8 @@ export function FlowTable({ cards, today, sort, onSort, selectedId, onOpen, empt
         <span className="flex min-w-0 items-center gap-2.5">
           <Avatar name={card.company_name} shape="company" size={32} className="max-md:hidden" />
           <span className="min-w-0">
-            <span className="flex min-w-0 items-center gap-1.5"><bdi className="truncate font-semibold text-fg">{card.company_name}</bdi><FundBadge kind={card.company_kind} /></span>
-            <bdi className="block truncate text-xs text-subtle">{card.target_country}</bdi>
+            <bdi className="block truncate font-semibold text-fg">{card.company_name}</bdi>
+            <span className="flex min-w-0 items-center gap-1.5 text-xs text-subtle"><bdi className="truncate">{card.target_country}</bdi><FundBadge kind={card.company_kind} /></span>
           </span>
         </span>
       ),
