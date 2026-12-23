@@ -8,7 +8,9 @@ const drafts = (page: Page, name: string) => page.getByRole('listbox', { name })
 
 it('composes a first approach from a lead; it waits for approval', async ({ page, backend }) => {
   await page.goto(`/leads/${IDS.leads.arava}`);
-  await page.getByRole('button', { name: 'Write first approach' }).click();
+  // Arava was already written to, so its next step is to wait; the Add menu offers this at any time.
+  await page.getByRole('button', { name: 'Add', exact: true }).first().click();
+  await page.getByRole('menuitem', { name: 'First approach' }).click();
   const dialog = page.getByRole('dialog', { name: 'First approach to Arava Agritech' });
   await dialog.getByRole('button', { name: 'E-mail to Dana Levi' }).click();
   await dialog.getByLabel('Subject').fill('Greenhouse controllers in India');

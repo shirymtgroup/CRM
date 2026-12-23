@@ -80,8 +80,9 @@ test('the old data arrives in the new shape with real types, and nothing is lost
 
   const company = await one(`select name, is_client, customer_types, outreach_owner_id, other_names, name_keys, markets, employees_min, employees_max,
     revenue_usd_min, revenue_usd_max, country, notes from companies where id = 7`);
+  // The outreach owner is the owner of the company's current accepted lead (R-BOARD-11), not the one in the old file.
   assert.deepEqual(company, {
-    name: "O'Brien Foods", is_client: true, customer_types: ['b2b'], outreach_owner_id: dana, other_names: ['אובריין "פודס"'],
+    name: "O'Brien Foods", is_client: true, customer_types: ['b2b'], outreach_owner_id: avi, other_names: ['אובריין "פודס"'],
     name_keys: ["o brien foods", 'אובריין פודס'],
     markets: { india: { status: 'exploring', fit: 'fit', note: null, source_url: 'https://example.com/a', checked_at: '2026-11-01T00:00:00.000Z' } },
     employees_min: 40, employees_max: 40, revenue_usd_min: 2000000, revenue_usd_max: 2000000, country: 'Israel', notes: null,

@@ -17,6 +17,7 @@ const CHANNEL = 'public-changes';
  * computes its blockers from the contact, the lead, the do-not-contact entries and the settings, and names people.
  */
 export const ALSO_REFRESH: Readonly<Record<string, readonly (readonly string[])[]>> = {
+  activities: [['leads', 'flow'], ['companies']],
   drafts: [['leads', 'flow'], ['leads', 'detail']],
   meetings: [['leads', 'flow'], ['drafts', 'report']],
   contacts: [['leads', 'flow'], ['leads', 'review'], ['leads', 'evidence'], ['companies'], ['meetings'], ['drafts']],

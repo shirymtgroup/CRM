@@ -76,6 +76,42 @@ describe('message and waiting', () => {
   });
 });
 
+describe('the approach step set on the companies board (R-FLOW-27)', () => {
+  const sent = draft({ status: 'sent', sent_at: '2026-12-04T09:00:00.000Z' });
+  const at = (approach_step: string | null, over: Partial<LeadFlowInput> = {}) => leadFlowFor(input({ lead: lead({ approach_step }), ...over }));
+  it('a message sent outside the CRM counts: the lead waits, then a follow-up is due', () => {
+    for (const step of ['linkedin_sent', 'email_sent', 'reminder_sent']) {
+      expect(at(step, { last_outbound_at: '2026-12-08T09:00:00.000Z' })).toMatchObject({
+        step: 'waiting', since: '2026-12-08T09:00:00.000Z', next: { kind: 'wait', contact_id: null, due_at: '2026-12-13T09:00:00.000Z' }, skipped: ['replied', 'meeting'],
+      });
+    }
+    expect(at('email_sent', { last_outbound_at: '2026-12-01T09:00:00.000Z' })?.next).toMatchObject({ kind: 'followup', number: 1 });
+    expect(at('reminder_sent', { last_outbound_at: '2026-12-01T09:00:00.000Z' })?.next).toMatchObject({ kind: 'followup', number: 2 });
+  });
+  it('a reminder at the follow-up limit: wait with no due date', () => {
+    expect(at('reminder_sent', { last_outbound_at: '2026-12-01T09:00:00.000Z', settings: { max_followups: 1, followup_after_days: 5 } })?.next)
+      .toMatchObject({ kind: 'wait', due_at: null });
+  });
+  it('when nobody knows the day it was sent: it waits, with no invented date', () => {
+    expect(at('linkedin_sent')).toMatchObject({ step: 'waiting', since: '2026-12-03T08:00:00.000Z', next: { kind: 'wait', due_at: null } });
+  });
+  it('a draft already written goes out first', () => {
+    expect(at('linkedin_sent', { drafts: [draft()] })).toMatchObject({ step: 'waiting', next: { kind: 'send', draft_id: 1 } });
+  });
+  it('the later of the last sent draft and the last outbound message counts', () => {
+    expect(at('reminder_sent', { drafts: [sent], last_outbound_at: '2026-12-09T09:00:00.000Z' })).toMatchObject({
+      since: '2026-12-09T09:00:00.000Z', next: { kind: 'wait', contact_id: 9, due_at: '2026-12-14T09:00:00.000Z' },
+    });
+    expect(at('email_sent', { drafts: [sent], last_outbound_at: '2026-12-02T09:00:00.000Z' })?.since).toBe('2026-12-04T09:00:00.000Z');
+  });
+  it('"not started" picked by a person is not started, whatever was sent before', () => {
+    expect(at('not_started', { drafts: [sent], contacts: [reachable] })).toMatchObject({ step: 'approved', next: { kind: 'draft_message' } });
+  });
+  it('an outbound message alone does not move a lead whose step is empty', () => {
+    expect(at(null, { last_outbound_at: '2026-12-08T09:00:00.000Z' })?.step).toBe('approved');
+  });
+});
+
 describe('replied', () => {
   const sent = draft({ status: 'sent', sent_at: '2026-12-04T09:00:00.000Z' });
   const replied = lead({ replied_at: '2026-12-06T10:00:00.000Z' });

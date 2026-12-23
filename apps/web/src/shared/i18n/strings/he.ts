@@ -187,6 +187,7 @@ export const he: Record<StringKey, string> = {
   'flow.view.board': 'לוח',
   'flow.caption': 'לידים לפי שלב בתהליך',
   'flow.col.company': 'חברה',
+  'flow.col.status': 'סטטוס',
   'flow.col.next': 'הצעד הבא',
   'flow.col.due': 'תאריך',
   'flow.col.contact': 'איש קשר',

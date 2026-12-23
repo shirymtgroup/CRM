@@ -185,6 +185,7 @@ export const en = {
   'flow.view.board': 'Board',
   'flow.caption': 'Leads by lead-flow step',
   'flow.col.company': 'Company',
+  'flow.col.status': 'Status',
   'flow.col.next': 'Next step',
   'flow.col.due': 'Due',
   'flow.col.contact': 'Contact',

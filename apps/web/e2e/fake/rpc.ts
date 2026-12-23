@@ -268,8 +268,12 @@ export const RPC: Record<string, Handler> = {
     timeline(db, me, now, { company_id: lead.company_id, lead_id: lead.id, summary: `Review: ${text(p_decision)}` });
     return lead;
   },
-  assign_lead: ({ db }, { p_lead_id, p_owner_id }) => db.update('leads', leadFor(db, p_lead_id), { owner_id: p_owner_id,
-    status: leadFor(db, p_lead_id).status === 'manual_assignment' ? 'needs_review' : leadFor(db, p_lead_id).status }),
+  // The company's owner follows an accepted lead (trigger company_owner_follows_lead, migration 20261223000001).
+  assign_lead: ({ db }, { p_lead_id, p_owner_id }) => {
+    const lead = leadFor(db, p_lead_id);
+    if (['open', 'won', 'lost'].includes(text(lead.status))) db.update('companies', db.get('companies', lead.company_id), { outreach_owner_id: p_owner_id });
+    return db.update('leads', lead, { owner_id: p_owner_id, status: lead.status === 'manual_assignment' ? 'needs_review' : lead.status });
+  },
 
   // ----- the companies board
   // As public.set_tracker_status (migration 20261220000001): the current lead (newest open, else newest, then the higher
@@ -334,7 +338,8 @@ export const RPC: Record<string, Handler> = {
     const lead = leadFor(db, p_lead_id);
     const step = text(p_step);
     if (['approved', 'meeting', 'quote'].includes(step)) {
-      db.update('leads', lead, { status: 'open', stage: step === 'approved' ? 'approach' : step });
+      db.update('leads', lead, { status: 'open', stage: step === 'approved' ? 'approach' : step,
+        approach_step: step === 'approved' ? 'not_started' : lead.approach_step });
     } else if (step === 'won') db.update('leads', lead, { status: 'won', closed_at: now });
     else if (step === 'review') db.update('leads', lead, { status: 'needs_review', stage: null, decided_at: null });
     else db.update('leads', lead, { status: step });
@@ -454,6 +459,12 @@ export const RPC: Record<string, Handler> = {
     if (codes.length > 0) blocked(codes);
     const sentAt = text(p_sent_at) || now;
     db.update('drafts', draft, { status: 'sent', sent_by: me, sent_at: sentAt });
+    // A sent draft moves the approach step (trigger draft_moves_approach, migration 20261223000001).
+    const lead = draft.lead_id === null ? undefined : db.find('leads', draft.lead_id);
+    const step = draft.kind === 'approach_followup' ? 'reminder_sent' : draft.channel === 'linkedin' ? 'linkedin_sent' : 'email_sent';
+    if (lead?.status === 'open' && lead.stage === 'approach' && (step === 'reminder_sent' || lead.approach_step !== 'reminder_sent')) {
+      db.update('leads', lead, { approach_step: step });
+    }
     timeline(db, me, now, { company_id: draft.company_id, lead_id: draft.lead_id, contact_id: draft.contact_id, channel: text(draft.channel),
       summary: `${draft.kind === 'first_approach' ? 'First approach' : 'Follow-up'} sent: ${text(draft.subject) || text(draft.content).slice(0, 60)}` });
     return draft;
