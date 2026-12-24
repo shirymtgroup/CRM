@@ -22,10 +22,14 @@ import { FlowTable } from '../components/FlowTable.tsx';
 import {
   NO_OWNER, applyFilters, filterChoices, isFiltered, needsPerson, readFilters, readView, sortCards, type FlowSort, type FlowView,
 } from '../components/flowFilters.ts';
+import { chosenCards, overviewChoice, overviewOf } from '../components/flowOverview.ts';
 import { boardStatusLabel } from '../boardStatus.ts';
 import { isOverdueCard, useFlowText } from '@/features/flow/components/flowText.ts';
 
 const PHONE = '(max-width: 767px)';
+/** Up to this many people the overview shows side by side; more go into a menu. */
+const OWNER_SEGMENTS = 3;
+const EVERYONE = 'all';
 const NO_CARDS: readonly LeadFlowBoardCard[] = [];
 
 export function FlowPage() {
@@ -48,14 +52,17 @@ export function FlowPage() {
     () => sortCards(applyFilters(cards, filters, profile.id, today), sort, locale),
     [cards, filters, profile.id, today, sort, locale],
   );
-  // The overview counts everyone's leads: it leaves out the filters that it is there to choose.
-  const overviewCards = useMemo(
-    () => applyFilters(cards, { ...filters, needsMe: false, overdue: false, step: null, status: null, next: null, gap: null }, profile.id, today),
-    [cards, filters, profile.id, today],
+  // The overview leaves out the filters that it is there to choose.
+  const overview = useMemo(
+    () => overviewOf(applyFilters(cards, { ...filters, needsMe: false, overdue: false, step: null, status: null, gap: null }, profile.id, today), today, locale),
+    [cards, filters, profile.id, today, locale],
   );
+  const choice = useMemo(() => overviewChoice(overview, filters), [overview, filters]);
+  const chosen = useMemo(() => chosenCards(overview, choice, locale), [overview, choice, locale]);
+  const listed = view === 'overview' ? chosen : visible;
   const choices = useMemo(() => filterChoices(cards, locale), [cards, locale]);
   const peekId = Number(params.get('peek'));
-  const peekCard = view === 'table' && !phone ? (cards.find((card) => card.id === peekId) ?? null) : null;
+  const peekCard = view !== 'board' && !phone ? (cards.find((card) => card.id === peekId) ?? null) : null;
 
   /** Changes the address in place: a null value removes the parameter. The view stays unless it is changed too. */
   function change(changes: Record<string, string | null>) {
@@ -70,11 +77,21 @@ export function FlowPage() {
     }, { replace: true });
   }
 
-  const clearFilters = () => change({ q: null, needs: 'all', overdue: null, market: null, kind: null, owner: null, step: null, status: null, next: null, gap: null });
+  const clearFilters = () => change({ q: null, needs: 'all', overdue: null, market: null, kind: null, owner: null, step: null, status: null, gap: null });
+
+  /** The table shows the leads that were chosen in the overview, not only those that need the reader. */
+  const changeView = (next: FlowView) => change({
+    view: next, peek: null, ...(view === 'overview' && (filters.status !== null || filters.gap !== null) ? { needs: 'all' } : {}),
+  });
+
+  function openCard(card: LeadFlowBoardCard) {
+    if (phone) void navigate(`/leads/${card.id}`);
+    else change({ peek: String(card.id) });
+  }
 
   function movePeek(step: 1 | -1) {
     if (peekCard === null) return;
-    const next = visible[visible.findIndex((card) => card.id === peekCard.id) + step];
+    const next = listed[listed.findIndex((card) => card.id === peekCard.id) + step];
     if (next) change({ peek: String(next.id) });
   }
 
@@ -82,20 +99,20 @@ export function FlowPage() {
     j: () => movePeek(1),
     k: () => movePeek(-1),
     o: () => { if (peekCard) void navigate(`/leads/${peekCard.id}`); },
-    b: () => change({ view: 'board', peek: null }),
-    l: () => change({ view: 'table' }),
+    b: () => changeView('board'),
+    l: () => { if (view !== 'table') changeView('table'); },
   });
 
   const needsMeCount = cards.filter((card) => needsPerson(card, profile.id)).length;
   const overdueCount = cards.filter((card) => isOverdueCard(card, today)).length;
   const ownerName = (key: string) => choices.owners.find((owner) => owner.key === key)?.name ?? t('flow.owner.none');
+  const ownerSegments = view === 'overview' && choices.owners.length > 1 && choices.owners.length <= OWNER_SEGMENTS;
   const clearLabel = (filter: string) => t('flow.filter.clear', { filter });
 
   // Filters a link sets (from the overview, or Today). They have no menu: a chip shows only while one is on.
   const narrowed = [
     { key: 'step', label: t('flow.filter.step'), value: filters.step && text.stepLabel(filters.step) },
     { key: 'status', label: t('flow.col.status'), value: filters.status && boardStatusLabel(t, filters.status) },
-    { key: 'next', label: t('flow.col.next'), value: filters.next && text.kindLabel(filters.next) },
     { key: 'gap', label: t('flow.gap'), value: filters.gap && t(`flow.gap.${filters.gap}`) },
   ].flatMap(({ key, label, value }) => (value === null ? [] : [{ key, label, value }]));
 
@@ -117,7 +134,7 @@ export function FlowPage() {
           <SegmentedControl
             label={t('flow.view')}
             value={view}
-            onChange={(next) => change({ view: next, peek: null })}
+            onChange={changeView}
             options={[{ key: 'overview', label: t('flow.view.overview'), icon: ChartNoAxesColumn }, { key: 'table', label: t('flow.view.table'), icon: List }, { key: 'board', label: t('flow.view.board'), icon: SquareKanban }]}
           />
         )}
@@ -162,7 +179,15 @@ export function FlowPage() {
             clearLabel={clearLabel(t('flow.filter.market'))}
           />
         )}
-        {(choices.owners.length > 1 || filters.owner !== null) && (
+        {ownerSegments && (
+          <SegmentedControl
+            label={t('flow.filter.owner')}
+            value={filters.owner ?? EVERYONE}
+            onChange={(owner) => change({ owner: owner === EVERYONE ? null : owner })}
+            options={[{ key: EVERYONE, label: t('flow.owner.all') }, ...choices.owners.map((owner) => ({ key: owner.key, label: owner.name ?? t('flow.owner.none') }))]}
+          />
+        )}
+        {!ownerSegments && (choices.owners.length > 1 || filters.owner !== null) && (
           <FilterChip
             label={t('flow.filter.owner')}
             value={filters.owner === null ? undefined : ownerName(filters.owner)}
@@ -175,11 +200,20 @@ export function FlowPage() {
       </FilterBar>
       {cards.length >= FLOW_BOARD_LIMIT && <Notice className="mx-3 mt-3 md:mx-5">{t('flow.limit', { count: FLOW_BOARD_LIMIT })}</Notice>}
       {view === 'overview' && (
-        <div className="p-4 md:p-5">
-          <Loaded query={board} skeleton={<SkeletonRows rows={6} />}>
-            {() => <FlowOverview cards={overviewCards} today={today} params={params} empty={empty} />}
-          </Loaded>
-        </div>
+        <Loaded query={board} skeleton={<div className="p-4 md:p-5"><SkeletonRows rows={6} /></div>}>
+          {() => (
+            <FlowOverview
+              overview={overview}
+              choice={choice}
+              cards={chosen}
+              today={today}
+              onChoose={(next) => change({ status: next?.by === 'status' ? next.key : null, gap: next?.by === 'gap' ? next.key : null, peek: null })}
+              selectedId={peekCard?.id ?? null}
+              onOpen={openCard}
+              empty={empty}
+            />
+          )}
+        </Loaded>
       )}
       {view === 'table' && (
         <FlowTable
@@ -188,10 +222,7 @@ export function FlowPage() {
           sort={sort}
           onSort={(key) => setSort((previous) => ({ key, direction: previous.key === key && previous.direction === 'asc' ? 'desc' : 'asc' }))}
           selectedId={peekCard?.id ?? null}
-          onOpen={(card) => {
-            if (phone) void navigate(`/leads/${card.id}`);
-            else change({ peek: String(card.id) });
-          }}
+          onOpen={openCard}
           empty={empty}
           loading={board.data === undefined && !board.error}
           error={board.data === undefined ? (board.error?.message ?? null) : null}

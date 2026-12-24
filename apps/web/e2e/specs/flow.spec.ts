@@ -19,12 +19,20 @@ test('the board shows the steps, and a card opens its lead', async ({ page }) =>
   await expect(page.getByRole('heading', { level: 1, name: 'A food-tech distributor in Bangalore' })).toBeVisible();
 });
 
-test('the overview shows where the leads stand, and a row opens the leads behind it', async ({ page }) => {
+test('the overview counts the leads at each status, and a count lists its leads', async ({ page }) => {
   await page.goto('/flow');
   const status = page.getByRole('region', { name: 'Where the leads stand' });
-  await status.getByRole('link', { name: /^E-mail sent/ }).click();
-  await expect(page).toHaveURL(/view=table.*status=email_sent/);
-  await expect(page.getByRole('row', { name: /Arava Agritech/ })).toBeVisible();
+  await status.getByRole('button', { name: /^E-mail sent/ }).click();
+  await expect(page).toHaveURL(/view=overview.*status=email_sent/);
+  await page.getByRole('row', { name: /Arava Agritech/ }).click();
+  await expect(page.getByRole('link', { name: /Open the lead/ })).toBeVisible();
+});
+
+test('the overview fits a phone without sideways scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/flow');
+  await expect(page.getByRole('region', { name: 'Where the leads stand' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test('a row opens the quick view, which links to the lead', async ({ page }) => {

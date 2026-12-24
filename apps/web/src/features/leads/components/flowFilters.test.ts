@@ -18,11 +18,11 @@ const card = (name: string) => {
 describe('readFilters', () => {
   it('has "needs me" on unless the address turns it off', () => {
     expect(filters()).toEqual({
-      query: '', needsMe: true, overdue: false, market: null, kind: null, owner: null, step: null, status: null, next: null, gap: null,
+      query: '', needsMe: true, overdue: false, market: null, kind: null, owner: null, step: null, status: null, gap: null,
     });
-    expect(filters('needs=all&overdue=1&market=Japan&kind=fund&owner=u2&step=waiting&status=email_sent&next=wait&gap=no_date&q=ar')).toEqual({
+    expect(filters('needs=all&overdue=1&market=Japan&kind=fund&owner=u2&step=waiting&status=email_sent&gap=no_date&q=ar')).toEqual({
       query: 'ar', needsMe: false, overdue: true, market: 'Japan', kind: 'fund', owner: 'u2', step: 'waiting',
-      status: 'email_sent', next: 'wait', gap: 'no_date',
+      status: 'email_sent', gap: 'no_date',
     });
     expect(filters('step=nonsense').step).toBeNull();
     expect(isFiltered(filters())).toBe(true);
@@ -80,7 +80,7 @@ describe('filterChoices', () => {
   it('lists the markets and owners that occur', () => {
     expect(filterChoices([...CARDS, { ...card('Arava'), owner_id: null, owner_name: null }], 'en')).toEqual({
       markets: ['India', 'Japan'],
-      owners: [{ key: 'u1', name: 'Shir' }, { key: 'u2', name: 'Dana' }, { key: 'none', name: null }],
+      owners: [{ key: 'u2', name: 'Dana' }, { key: 'u1', name: 'Shir' }, { key: 'none', name: null }],
     });
   });
 });
