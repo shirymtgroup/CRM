@@ -139,6 +139,13 @@ describe('meeting and quote', () => {
     expect(leadFlowFor(input({ meetings: [meeting({ lead_id: null })] }))?.step).toBe('meeting');
     expect(leadFlowFor(input({ lead: lead({ decided_at: null }), meetings: [meeting({ lead_id: 8 })] }))?.step).toBe('approved');
   });
+  it('a lead set back to approach after a meeting was held follows the approach again', () => {
+    const held = meeting({ status: 'done', lead_id: null, scheduled_at: '2026-12-02T10:00:00.000Z' });
+    const back = lead({ stage: 'approach', approach_step: 'email_sent', stage_changed_at: '2026-12-08T08:00:00.000Z' });
+    expect(leadFlowFor(input({ lead: back, meetings: [held] }))?.step).toBe('waiting');
+    expect(leadFlowFor(input({ lead: back, meetings: [{ ...held, scheduled_at: '2026-12-08T12:00:00.000Z' }] }))?.step).toBe('meeting');
+    expect(leadFlowFor(input({ lead: back, meetings: [{ ...held, status: 'scheduled' }] }))?.next.kind).toBe('summarize');
+  });
   it('the stage set by hand moves the lead: meeting waits for a booking, quote waits for the close', () => {
     expect(leadFlowFor(input({ lead: lead({ stage: 'meeting' }) }))).toMatchObject({
       step: 'meeting', since: '2026-12-03T08:00:00.000Z', next: { kind: 'schedule', lead_id: 5 },

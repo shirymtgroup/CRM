@@ -153,7 +153,8 @@ function skippedSteps(input: LeadFlowInput): LeadFlowStep[] {
 
 /**
  * Where an accepted lead stands while it is open (also used to tell how far a closed one got). The stage is set by
- * hand: quote is quote; a meeting of the lead (or logged after it was accepted) or the stage meeting is meeting;
+ * hand: quote is quote; a meeting of the lead (or logged after it was accepted) or the stage meeting is meeting,
+ * unless a person set the lead back to approach after that meeting was held;
  * inside approach the step comes from the recorded reply, the approach step of the companies board and the drafts.
  */
 function openFlow(input: LeadFlowInput, now: Date): LeadFlow {
@@ -161,7 +162,9 @@ function openFlow(input: LeadFlowInput, now: Date): LeadFlow {
   const since = lead.stage_changed_at ?? lead.decided_at ?? lead.created_at;
   if (lead.stage === 'quote') return { step: 'quote', since, next: { kind: 'close', lead_id: lead.id } };
 
-  const meetings = input.meetings.filter((meeting) => meeting.status !== 'cancelled'
+  const setBack = (meeting: FlowMeeting) => lead.stage === 'approach' && meeting.status === 'done'
+    && lead.stage_changed_at !== null && Date.parse(meeting.scheduled_at) < Date.parse(lead.stage_changed_at);
+  const meetings = input.meetings.filter((meeting) => meeting.status !== 'cancelled' && !setBack(meeting)
     && (meeting.lead_id === lead.id || (lead.decided_at !== null && meeting.created_at >= lead.decided_at)));
   const meeting = latest(meetings, 'scheduled_at');
   if (meeting) {
