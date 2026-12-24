@@ -521,6 +521,7 @@ export const he: Record<StringKey, string> = {
   'leads.add': 'הוספה',
   'leads.editField': 'עריכה: {field}',
   'leads.needRequired': 'לליד חייב להיות צורך עסקי.',
+  'leads.countryRequired': 'לליד חייבת להיות מדינת יעד.',
   'leads.modelRequired': 'לליד חייב להיות מודל.',
   'leads.amountInvalid': 'יש להזין סכום שלם בדולרים, אפס או יותר.',
   'leads.saveFailed': 'השינוי לא נשמר. נסו שוב.',

@@ -39,7 +39,7 @@ export interface LeadInput {
 }
 
 /** What the page of a lead may change. Stage and status have their own functions. */
-export type LeadChanges = Partial<Pick<Lead, 'business_need' | 'deal_model' | 'expected_value_usd' | 'actual_revenue_usd' | 'owner_id'>>;
+export type LeadChanges = Partial<Pick<Lead, 'business_need' | 'target_country' | 'deal_model' | 'expected_value_usd' | 'actual_revenue_usd' | 'owner_id'>>;
 
 export const CLOSE_NOTE_MAX = 1000;
 

@@ -443,6 +443,23 @@ describe('LeadPage', () => {
     expect(updates(leads)).toHaveLength(3);
   });
 
+  it('changes the target country in place, and refuses an empty one', async () => {
+    const user = userEvent.setup();
+    const { leads } = answers();
+    renderPage();
+    await ready();
+    await user.click(screen.getByRole('button', { name: 'Edit: Target country India' }));
+    const field = screen.getByRole('textbox', { name: 'Edit: Target country' });
+    await user.clear(field);
+    await user.type(field, 'Japan{Enter}');
+    await waitFor(() => expect(updates(leads)).toEqual([{ target_country: 'Japan' }]));
+    await user.click(await screen.findByRole('button', { name: /^Edit: Target country/ }));
+    await user.clear(screen.getByRole('textbox', { name: 'Edit: Target country' }));
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText('A lead needs a target country.')).toBeInTheDocument();
+    expect(updates(leads)).toHaveLength(1);
+  });
+
   it('logs an activity on the lead', async () => {
     const user = userEvent.setup();
     const { activities } = answers();

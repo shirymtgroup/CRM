@@ -28,7 +28,7 @@ import { daysSince } from '@/shared/lib/days.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { useAddressSwitch } from '@/shared/lib/useAddressSwitch.ts';
 import {
-  AgentMark, Badge, Button, ButtonLink, CountBadge, EmptyState, Loaded, Menu, PageBody, PageHeader, RecordLayout, RecordTitle, Section, Skeleton, SkeletonRows,
+  AgentMark, Badge, Button, ButtonLink, CountBadge, EmptyState, InlineEdit, Loaded, Menu, PageBody, PageHeader, RecordLayout, RecordTitle, Section, Skeleton, SkeletonRows,
   StepTracker, buttonClasses, useHotkeys, useToast, type MenuItem, type StepState, type TrackerStep,
 } from '@/shared/ui/index.ts';
 import { leadDetailQuery, leadEvidenceQuery, offeringsQuery, updateLead, type LeadChanges, type LeadDecision, type LeadDetail } from '../api.ts';
@@ -239,7 +239,18 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
           <Link to={`/companies/${lead.company.id}`} className="font-medium text-link hover:underline"><bdi>{lead.company.name}</bdi></Link>
           <FundBadge kind={lead.company.kind} />
           <span aria-hidden="true">·</span>
-          <bdi>{lead.target_country}</bdi>
+          <span className="min-w-0">
+            <InlineEdit
+              label={t('leads.editField', { field: t('leads.field.targetCountry') })}
+              placeholder={t('leads.add')}
+              value={lead.target_country}
+              onError={onError}
+              onSave={async (next) => {
+                if (next === null) throw new Error(t('leads.countryRequired'));
+                await save({ target_country: next });
+              }}
+            />
+          </span>
           {lead.via_agent && <AgentMark>{t('leads.foundByAgent')}</AgentMark>}
           {stale && <Badge tone="signal"><TriangleAlert aria-hidden="true" size={12} />{t('leads.stale', { count: idleDays })}</Badge>}
         </RecordTitle>
