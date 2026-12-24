@@ -3,7 +3,7 @@ import { expect, test } from '../fixtures.ts';
 import { IDS } from '../fake/seed.ts';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/flow');
+  await page.goto('/flow?view=table');
   await expect(page.getByRole('heading', { level: 1, name: 'Lead flow' })).toBeVisible();
 });
 
@@ -17,6 +17,14 @@ test('the board shows the steps, and a card opens its lead', async ({ page }) =>
   await board.getByText('Galil Foods').click();
   await expect(page).toHaveURL(`/leads/${IDS.leads.galil}`);
   await expect(page.getByRole('heading', { level: 1, name: 'A food-tech distributor in Bangalore' })).toBeVisible();
+});
+
+test('the overview shows where the leads stand, and a row opens the leads behind it', async ({ page }) => {
+  await page.goto('/flow');
+  const status = page.getByRole('region', { name: 'Where the leads stand' });
+  await status.getByRole('link', { name: /^E-mail sent/ }).click();
+  await expect(page).toHaveURL(/view=table.*status=email_sent/);
+  await expect(page.getByRole('row', { name: /Arava Agritech/ })).toBeVisible();
 });
 
 test('a row opens the quick view, which links to the lead', async ({ page }) => {

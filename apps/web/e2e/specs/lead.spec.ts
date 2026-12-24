@@ -3,7 +3,7 @@ import { expect, test } from '../fixtures.ts';
 import { IDS, YOSSI } from '../fake/seed.ts';
 
 test('the next step of the page is the one the lead flow shows, and leads to where it is done', async ({ page }) => {
-  await page.goto('/flow');
+  await page.goto('/flow?view=table');
   await page.getByRole('row', { name: /Golan Water/ }).click();
   const title = await page.getByRole('complementary', { name: 'Golan Water' }).getByRole('region').first().getByRole('heading').textContent();
   await page.goto(`/leads/${IDS.leads.golan}`);

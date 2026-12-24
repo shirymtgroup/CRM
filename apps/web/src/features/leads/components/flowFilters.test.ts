@@ -17,9 +17,12 @@ const card = (name: string) => {
 
 describe('readFilters', () => {
   it('has "needs me" on unless the address turns it off', () => {
-    expect(filters()).toEqual({ query: '', needsMe: true, overdue: false, market: null, kind: null, owner: null, step: null });
-    expect(filters('needs=all&overdue=1&market=Japan&kind=fund&owner=u2&step=waiting&q=ar')).toEqual({
+    expect(filters()).toEqual({
+      query: '', needsMe: true, overdue: false, market: null, kind: null, owner: null, step: null, status: null, next: null, gap: null,
+    });
+    expect(filters('needs=all&overdue=1&market=Japan&kind=fund&owner=u2&step=waiting&status=email_sent&next=wait&gap=no_date&q=ar')).toEqual({
       query: 'ar', needsMe: false, overdue: true, market: 'Japan', kind: 'fund', owner: 'u2', step: 'waiting',
+      status: 'email_sent', next: 'wait', gap: 'no_date',
     });
     expect(filters('step=nonsense').step).toBeNull();
     expect(isFiltered(filters())).toBe(true);

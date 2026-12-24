@@ -1,26 +1,28 @@
-// Lead flow: every lead that is in the flow, grouped by step, as a table or a board, with a quick view beside
-// the table. Filters, the view and the open card live in the address.
+// Lead flow: every lead that is in the flow, as an overview of where they all stand, or grouped by step as a table or
+// a board, with a quick view beside the table. Filters, the view and the open card live in the address.
 
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Inbox, List, SearchX, SquareKanban } from 'lucide-react';
+import { ChartNoAxesColumn, Inbox, List, SearchX, SquareKanban } from 'lucide-react';
 import { COMPANY_KINDS } from '@ymt/domain';
 import { useProfile } from '@/features/auth/index.ts';
 import { localeOf, useI18n } from '@/shared/i18n/index.ts';
 import { todayUtc } from '@/shared/lib/days.ts';
 import {
-  Button, ButtonLink, EmptyState, ErrorBox, FilterBar, FilterChip, Notice, PageBody, PageHeader, SearchField, SegmentedControl, SkeletonRows,
+  Button, ButtonLink, EmptyState, ErrorBox, FilterBar, FilterChip, Loaded, Notice, PageBody, PageHeader, SearchField, SegmentedControl, SkeletonRows,
   useHotkeys, useMediaQuery,
 } from '@/shared/ui/index.ts';
 import { FLOW_BOARD_LIMIT, leadFlowBoardQuery } from '@/features/flow/index.ts';
 import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
 import { FlowBoard } from '../components/FlowBoard.tsx';
+import { FlowOverview } from '../components/FlowOverview.tsx';
 import { FlowPeek } from '../components/FlowPeek.tsx';
 import { FlowTable } from '../components/FlowTable.tsx';
 import {
-  NO_OWNER, applyFilters, filterChoices, isFiltered, needsPerson, readFilters, sortCards, type FlowSort, type FlowView,
+  NO_OWNER, applyFilters, filterChoices, isFiltered, needsPerson, readFilters, readView, sortCards, type FlowSort, type FlowView,
 } from '../components/flowFilters.ts';
+import { boardStatusLabel } from '../boardStatus.ts';
 import { isOverdueCard, useFlowText } from '@/features/flow/components/flowText.ts';
 
 const PHONE = '(max-width: 767px)';
@@ -40,20 +42,26 @@ export function FlowPage() {
   const today = todayUtc();
   const locale = localeOf(language);
 
-  const view: FlowView = params.get('view') === 'board' ? 'board' : 'table';
+  const view: FlowView = readView(params);
   const filters = useMemo(() => readFilters(params), [params]);
   const visible = useMemo(
     () => sortCards(applyFilters(cards, filters, profile.id, today), sort, locale),
     [cards, filters, profile.id, today, sort, locale],
   );
+  // The overview counts everyone's leads: it leaves out the filters that it is there to choose.
+  const overviewCards = useMemo(
+    () => applyFilters(cards, { ...filters, needsMe: false, overdue: false, step: null, status: null, next: null, gap: null }, profile.id, today),
+    [cards, filters, profile.id, today],
+  );
   const choices = useMemo(() => filterChoices(cards, locale), [cards, locale]);
   const peekId = Number(params.get('peek'));
   const peekCard = view === 'table' && !phone ? (cards.find((card) => card.id === peekId) ?? null) : null;
 
-  /** Changes the address in place: a null value removes the parameter. */
+  /** Changes the address in place: a null value removes the parameter. The view stays unless it is changed too. */
   function change(changes: Record<string, string | null>) {
     setParams((previous) => {
       const next = new URLSearchParams(previous);
+      next.set('view', readView(previous));
       for (const [key, value] of Object.entries(changes)) {
         if (value === null || value === '') next.delete(key);
         else next.set(key, value);
@@ -62,7 +70,7 @@ export function FlowPage() {
     }, { replace: true });
   }
 
-  const clearFilters = () => change({ q: null, needs: 'all', overdue: null, market: null, kind: null, owner: null, step: null });
+  const clearFilters = () => change({ q: null, needs: 'all', overdue: null, market: null, kind: null, owner: null, step: null, status: null, next: null, gap: null });
 
   function movePeek(step: 1 | -1) {
     if (peekCard === null) return;
@@ -75,13 +83,21 @@ export function FlowPage() {
     k: () => movePeek(-1),
     o: () => { if (peekCard) void navigate(`/leads/${peekCard.id}`); },
     b: () => change({ view: 'board', peek: null }),
-    l: () => change({ view: null }),
+    l: () => change({ view: 'table' }),
   });
 
   const needsMeCount = cards.filter((card) => needsPerson(card, profile.id)).length;
   const overdueCount = cards.filter((card) => isOverdueCard(card, today)).length;
   const ownerName = (key: string) => choices.owners.find((owner) => owner.key === key)?.name ?? t('flow.owner.none');
   const clearLabel = (filter: string) => t('flow.filter.clear', { filter });
+
+  // Filters a link sets (from the overview, or Today). They have no menu: a chip shows only while one is on.
+  const narrowed = [
+    { key: 'step', label: t('flow.filter.step'), value: filters.step && text.stepLabel(filters.step) },
+    { key: 'status', label: t('flow.col.status'), value: filters.status && boardStatusLabel(t, filters.status) },
+    { key: 'next', label: t('flow.col.next'), value: filters.next && text.kindLabel(filters.next) },
+    { key: 'gap', label: t('flow.gap'), value: filters.gap && t(`flow.gap.${filters.gap}`) },
+  ].flatMap(({ key, label, value }) => (value === null ? [] : [{ key, label, value }]));
 
   const empty = cards.length === 0
     ? (
@@ -101,12 +117,13 @@ export function FlowPage() {
           <SegmentedControl
             label={t('flow.view')}
             value={view}
-            onChange={(next) => change({ view: next === 'board' ? 'board' : null, peek: null })}
-            options={[{ key: 'table', label: t('flow.view.table'), icon: List }, { key: 'board', label: t('flow.view.board'), icon: SquareKanban }]}
+            onChange={(next) => change({ view: next, peek: null })}
+            options={[{ key: 'overview', label: t('flow.view.overview'), icon: ChartNoAxesColumn }, { key: 'table', label: t('flow.view.table'), icon: List }, { key: 'board', label: t('flow.view.board'), icon: SquareKanban }]}
           />
         )}
       >
         <SearchField label={t('flow.search')} value={filters.query} onChange={(query) => change({ q: query })} />
+        {view !== 'overview' && (
         <FilterChip
           label={t('flow.filter.needsMe')}
           value={filters.needsMe ? String(needsMeCount) : undefined}
@@ -114,6 +131,8 @@ export function FlowPage() {
           onClear={() => change({ needs: 'all' })}
           clearLabel={clearLabel(t('flow.filter.needsMe'))}
         />
+        )}
+        {view !== 'overview' && (
         <FilterChip
           label={t('flow.filter.overdue')}
           value={filters.overdue ? String(overdueCount) : undefined}
@@ -121,14 +140,10 @@ export function FlowPage() {
           onClear={() => change({ overdue: null })}
           clearLabel={clearLabel(t('flow.filter.overdue'))}
         />
-        {filters.step !== null && (
-          <FilterChip
-            label={t('flow.filter.step')}
-            value={text.stepLabel(filters.step)}
-            onClear={() => change({ step: null })}
-            clearLabel={clearLabel(t('flow.filter.step'))}
-          />
         )}
+        {view !== 'overview' && narrowed.map(({ key, label, value }) => (
+          <FilterChip key={key} label={label} value={value} onClear={() => change({ [key]: null })} clearLabel={clearLabel(label)} />
+        ))}
         <FilterChip
           label={t('companies.kind.label')}
           value={filters.kind === null ? undefined : t(`companies.kind.${filters.kind}`)}
@@ -159,6 +174,13 @@ export function FlowPage() {
         )}
       </FilterBar>
       {cards.length >= FLOW_BOARD_LIMIT && <Notice className="mx-3 mt-3 md:mx-5">{t('flow.limit', { count: FLOW_BOARD_LIMIT })}</Notice>}
+      {view === 'overview' && (
+        <div className="p-4 md:p-5">
+          <Loaded query={board} skeleton={<SkeletonRows rows={6} />}>
+            {() => <FlowOverview cards={overviewCards} today={today} params={params} empty={empty} />}
+          </Loaded>
+        </div>
+      )}
       {view === 'table' && (
         <FlowTable
           cards={visible}

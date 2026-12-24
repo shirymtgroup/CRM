@@ -92,6 +92,8 @@ export interface FlowText {
   groupLabel: (group: FlowGroup) => string;
   /** The card's next action in words. */
   actionLabel: (card: Pick<LeadFlowBoardCard, 'flow' | 'status'>) => string;
+  /** An action in words without a lead's details, for a group of leads. */
+  kindLabel: (kind: LeadFlowAction) => string;
   /** The words of the button that does the next action; null when the action is not the owner's. */
   doLabel: (card: Pick<LeadFlowBoardCard, 'flow'>) => string | null;
   /** A date or date-time as a short day. */
@@ -110,6 +112,7 @@ export function useFlowText(): FlowText {
       stepLabel: (step) => t(`flowStep.${step}`),
       groupLabel: (group) => t(`flowStep.${group}`),
       actionLabel: (card) => actionLabel(t, day, card),
+      kindLabel: (kind) => (kind === 'meeting_upcoming' ? t('flow.next.meeting') : t(`flowAction.${kind}`)),
       doLabel: (card) => {
         const { kind } = card.flow.next;
         if (!needsYou(card) || kind === 'wait' || kind === 'meeting_upcoming' || kind === 'done') return null;

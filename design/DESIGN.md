@@ -493,10 +493,16 @@ Made to be shown in the weekly meeting: one card, at most 768px wide, one compan
 
 ### 7.4 Lead flow (`/flow`) · prototype `flow.html` (`?view=board`, `?peek=1`)
 
+- **Overview** (`?view=overview`, and what a bare `/flow` opens on). For the weekly meeting: where the open leads stand:
+  under each status its companies by name, with the date of the next step, and the funds folded away behind their count.
+  Below, where we get stuck (what leads are missing, the largest first) and the next steps: one bar per row, companies and
+  funds in the two chart colours, and how many each person owns. A name opens its lead; a count opens the
+  table with exactly the leads it counts. The search, kind, market and owner filters apply; "Needs me" and "Overdue" are not offered here. A link that
+  carries filters and no view opens the table.
 - **Layout.** List.
 - **Header bar.** Title with the total; a "more" menu (Import a list, Export CSV, Select several); **Add company**.
 - **Filter bar.** Search (company or contact) · chip "Needs me" (on by default, with its count) · chip "Overdue" ·
-  "+ Market" · "+ Template" · "+ Owner" (only with more than one person) · spacer · `SegmentedControl` Table | Board.
+  "+ Market" · "+ Template" · "+ Owner" (only with more than one person) · spacer · `SegmentedControl` Overview | Table | Board.
 - **Table.** Grouped by lead-flow step in order; group rows are quiet (sunken, 12px/600): chevron, step icon, name,
   count, and "· N need you" in amber text. Closed is split into Won and Lost and collapsed by default. Columns:
   1. **Company** (priority 1): 32px company avatar, name (600), sector · market (12px).
