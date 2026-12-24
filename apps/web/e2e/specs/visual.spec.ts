@@ -10,7 +10,8 @@ import { IDS } from '../fake/seed.ts';
 const SCREENS: readonly (readonly [name: string, path: string])[] = [
   ['today', '/today'],
   ['review', '/review/list'],
-  ['flow', '/flow'],
+  ['flow', '/flow?view=table'],
+  ['flow-overview', '/flow'],
   ['flow-board', '/flow?view=board'],
   ['outreach', '/outreach'],
   ['meetings', '/meetings?view=summarize'],
@@ -26,7 +27,7 @@ const SCREENS: readonly (readonly [name: string, path: string])[] = [
 const NARROW: readonly (readonly [name: string, path: string])[] = [
   ['today', '/today'],
   ['review', '/review/list'],
-  ['flow', '/flow'],
+  ['flow', '/flow?view=table'],
   ['companies', '/companies'],
 ];
 

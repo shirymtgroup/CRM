@@ -30,7 +30,7 @@ afterEach(() => vi.useRealTimers());
 describe('FlowPage', () => {
   it('shows skeleton rows while the board loads, and reads everyone\'s cards', async () => {
     const { leads: cards } = answers();
-    renderWithProviders(<FlowPage />, { route: '/flow' });
+    renderWithProviders(<FlowPage />, { route: '/flow?view=table' });
     expect(screen.getByText('Loading…')).toBeInTheDocument();
     await screen.findByText('Arava');
     expect(cards[0]?.calls.some((call) => call[1] === 'owner_id')).toBe(false);
@@ -38,7 +38,7 @@ describe('FlowPage', () => {
 
   it('opens on the cards that need me, grouped by step in the flow\'s order', async () => {
     answers();
-    renderWithProviders(<FlowPage />, { route: '/flow' });
+    renderWithProviders(<FlowPage />, { route: '/flow?view=table' });
     await screen.findByText('Arava');
     expect(groups()).toEqual(['To review1', 'Approved1']);
     expect(companies()).toEqual(['NNegevIndia', 'AAravaIndia']);
@@ -49,7 +49,7 @@ describe('FlowPage', () => {
 
   it('shows every card once "Needs me" is off, the closed ones last and split by outcome', async () => {
     answers();
-    renderWithProviders(<FlowPage />, { route: '/flow' });
+    renderWithProviders(<FlowPage />, { route: '/flow?view=table' });
     await userEvent.click(await screen.findByRole('button', { name: /^Needs me: ?2$/ }));
     expect(groups()).toEqual(['To review1', 'Approved1', 'First message1', 'Waiting for reply1', 'Became clients1']);
     const galil = within(screen.getByRole('row', { name: /Galil/ }));
@@ -80,6 +80,22 @@ describe('FlowPage', () => {
     expect(companies()).toEqual(['GGalilIndia']);
   });
 
+  it('opens on the overview; a row opens the table with the leads it counts, and its chip clears', async () => {
+    answers();
+    renderWithProviders(<FlowPage />, { route: '/flow' });
+    const status = within(await screen.findByRole('region', { name: 'Where the leads stand' }));
+    expect(status.getByRole('link', { name: /Arava/ })).toHaveAttribute('href', '/leads/1');
+    const gaps = within(await screen.findByRole('region', { name: 'Where we get stuck' }));
+    expect(gaps.getAllByRole('link')[0]).toHaveTextContent(/^Nothing was sent yet/);
+    // The filters that the rows are there to set are not offered above them.
+    expect(screen.queryByRole('button', { name: /^Needs me/ })).not.toBeInTheDocument();
+    await userEvent.click(gaps.getByRole('link', { name: /date of the next step has passed/ }));
+    expect(companies()).toEqual(['AAravaIndia']);
+    expect(screen.getByRole('radio', { name: 'Table' })).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear the filter: Missing' }));
+    expect(companies()).toHaveLength(5);
+  });
+
   it('says when the filters hide everything, and clears them', async () => {
     answers();
     renderWithProviders(<FlowPage />, { route: '/flow?q=zzz' });
@@ -90,7 +106,7 @@ describe('FlowPage', () => {
 
   it('opens the quick view on a row click: next step with its button, properties, recent activity', async () => {
     const { activities } = answers();
-    renderWithProviders(<FlowPage />, { route: '/flow' });
+    renderWithProviders(<FlowPage />, { route: '/flow?view=table' });
     await userEvent.click(await screen.findByRole('row', { name: /Arava/ }));
     const panel = within(screen.getByRole('complementary', { name: 'Arava' }));
     expect(panel.getByRole('heading', { name: 'Write the first message' })).toBeInTheDocument();
@@ -194,21 +210,21 @@ describe('FlowPage', () => {
   it('on a phone a row opens the lead card, not the quick view', async () => {
     setMediaQuery('(max-width: 767px)', true);
     answers();
-    renderWithProviders(<FlowPage />, { route: '/flow' });
+    renderWithProviders(<FlowPage />, { route: '/flow?view=table' });
     await userEvent.click(await screen.findByRole('row', { name: /Arava/ }));
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
   });
 
   it('says where companies come from when the flow is empty', async () => {
     answers({ leads: ok([]) });
-    renderWithProviders(<FlowPage />, { route: '/flow' });
+    renderWithProviders(<FlowPage />, { route: '/flow?view=table' });
     expect(await screen.findByText('No companies in the flow yet')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to Review' })).toHaveAttribute('href', '/review');
   });
 
   it('shows the error with a retry', async () => {
     answers({ leads: failed('permission denied for table leads') });
-    renderWithProviders(<FlowPage />, { route: '/flow' });
+    renderWithProviders(<FlowPage />, { route: '/flow?view=table' });
     expect(await screen.findByText('permission denied for table leads')).toBeInTheDocument();
     answers();
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -230,7 +246,7 @@ describe('FlowPage', () => {
   it('sets the step of a lead by hand and records a reply from the quick view', async () => {
     answers();
     fakeSupabase.rpc.mockResolvedValue({ data: { id: 1 }, error: null });
-    renderWithProviders(<FlowPage />, { route: '/flow' });
+    renderWithProviders(<FlowPage />, { route: '/flow?view=table' });
     await userEvent.click(await screen.findByRole('row', { name: /Arava/ }));
     const panel = within(screen.getByRole('complementary', { name: 'Arava' }));
     await userEvent.click(panel.getByRole('button', { name: 'Set the step…' }));
