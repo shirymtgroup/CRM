@@ -653,8 +653,8 @@ Made to be shown in the weekly meeting: one card, at most 768px wide, one compan
   whether everything is saved, and the way to the lead. A change made elsewhere stops the saving and says so.
 - **The card and the call.** A meeting ahead has "Call preparation" as its main button, on the lead, in the lead flow and in the
   meeting panel. A phone call opens the tool for the phone, another meeting the presentation; the header names the meeting.
-- **Phone.** The bar stays one row (the link to the lead or company is an icon) and the tool fills the space down to the tab bar.
   Saving the summary closes the meeting on the card, and the next meeting or task opens filled in, for a person to confirm.
+- **Phone.** The bar stays one row (the link to the lead or company is an icon) and the tool fills the space down to the tab bar.
 - **From a record.** "Call preparation" in the Add menu of a lead and of a company opens the one in preparation, or a new one.
 - **Shortcuts.** `N` prepare a call.
 
