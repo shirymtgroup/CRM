@@ -68,7 +68,8 @@ export function callPrepsQuery() {
 const DETAIL_COLUMNS = `*,
   company:companies(id, name, sector, country, employees_min, employees_max, revenue_usd_min, revenue_usd_max,
     contacts(id, full_name, job_title, email, phone, status, verified, lead_id, opted_out_at, preferred_language)),
-  lead:leads(id, business_need, reason_to_act, target_country, service_code)`;
+  lead:leads(id, business_need, reason_to_act, target_country, service_code),
+  meeting:meetings(attendee_contact_ids)`;
 
 export type CallPrepContact = Pick<Tables<'contacts'>,
   'id' | 'full_name' | 'job_title' | 'email' | 'phone' | 'status' | 'verified' | 'lead_id' | 'opted_out_at' | 'preferred_language'>;
@@ -77,6 +78,7 @@ export type CallPrep = Tables<'call_preps'> & {
   company: Pick<Tables<'companies'>, 'id' | 'name' | 'sector' | 'country' | 'employees_min' | 'employees_max' | 'revenue_usd_min' | 'revenue_usd_max'>
     & { contacts: CallPrepContact[] };
   lead: Pick<Tables<'leads'>, 'id' | 'business_need' | 'reason_to_act' | 'target_country' | 'service_code'> | null;
+  meeting: Pick<Tables<'meetings'>, 'attendee_contact_ids'> | null;
   /** What was written in the company's last summarised call; read for a preparation that has nothing written in it yet. */
   previous: Json | null;
 };
