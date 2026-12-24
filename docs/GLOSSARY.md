@@ -100,7 +100,7 @@ Screen labels in Hebrew and English are added to this file when the translation 
 | Win rate | Won leads ÷ all leads closed (won or lost), over this month and the eleven before it. Not shown below ten closed leads. | |
 | Open value | The expected values (`expected_value_usd`) of the open leads, added up. Revenue is what won leads brought in (`actual_revenue_usd`). | pipeline value |
 | Current lead | The lead the companies board reads for a company: its newest open lead, else its newest lead (`currentLead`). | (new) |
-| Approach step (`leads.approach_step`) | How far the first approach got while the lead is open at stage `approach`: `not_started`, `linkedin_sent`, `email_sent`, `reminder_sent`. Empty reads as `not_started`. | tracker sheet status |
+| Approach step (`leads.approach_step`) | How far the first approach got while the lead is open at stage `approach`: `not_started`, `invite_sent` (LinkedIn connection request), `invite_accepted`, `linkedin_sent` (LinkedIn message), `email_sent`, `reminder_sent`. Empty reads as `not_started`. | tracker sheet status |
 | Board status | What the companies board shows for a company, the status of the tracker sheet. Computed, see below. Set with `set_tracker_status`. | tracker sheet status |
 
 Workflows (ordered lists of deal stages, `workflows`) are gone: the three stages below are a fixed list.
@@ -110,8 +110,8 @@ Workflows (ordered lists of deal stages, `workflows`) are gone: the three stages
 They are different things. Do not mix them.
 
 The board status of a company (`boardStatus`, `packages/domain/src/tracker.ts`) is not a fourth one: it is computed
-from the status, stage, close reason and approach step of the company's current lead, never stored. The nine statuses a
-person picks are not_started, linkedin_sent, email_sent, reminder_sent, meeting, proposal, not_interested, no_answer,
+from the status, stage, close reason and approach step of the company's current lead, never stored. The eleven statuses a
+person picks are not_started, invite_sent, invite_accepted, linkedin_sent, email_sent, reminder_sent, meeting, proposal, not_interested, no_answer,
 not_relevant; the board also shows no_lead, in_review, deferred, rejected, won and closed_other.
 
 ### 1. Status of a lead (`leads.status`)

@@ -112,6 +112,28 @@ describe('the approach step set on the companies board (R-FLOW-27)', () => {
   });
 });
 
+describe('a LinkedIn connection request (R-FLOW-28)', () => {
+  const sent = draft({ status: 'sent', sent_at: '2026-12-04T09:00:00.000Z' });
+  const at = (approach_step: string, over: Partial<LeadFlowInput> = {}) => leadFlowFor(input({ lead: lead({ approach_step }), ...over }));
+  it('waits the usual days, then asks to check whether it was accepted, and never asks for a follow-up', () => {
+    expect(at('invite_sent', { last_outbound_at: '2026-12-08T09:00:00.000Z' })).toMatchObject({
+      step: 'waiting', since: '2026-12-08T09:00:00.000Z', next: { kind: 'wait', due_at: '2026-12-13T09:00:00.000Z' },
+    });
+    expect(at('invite_sent', { last_outbound_at: '2026-12-05T12:00:00.000Z' })?.next).toEqual({ kind: 'check_invite', due_at: '2026-12-10T12:00:00.000Z' });
+  });
+  it('when nobody knows the day it was sent: check it now, with no invented date', () => {
+    expect(at('invite_sent')).toMatchObject({ step: 'waiting', since: '2026-12-03T08:00:00.000Z', next: { kind: 'check_invite', due_at: null } });
+  });
+  it('a draft already written goes out without waiting for the connection', () => {
+    expect(at('invite_sent', { drafts: [draft()] })).toMatchObject({ step: 'waiting', next: { kind: 'send', draft_id: 1 } });
+  });
+  it('once accepted, the first message is next, whatever was sent before', () => {
+    expect(at('invite_accepted', { drafts: [sent], contacts: [reachable], last_outbound_at: '2026-12-01T09:00:00.000Z' }))
+      .toMatchObject({ step: 'approved', next: { kind: 'draft_message' } });
+    expect(at('invite_accepted', { drafts: [draft()] })).toMatchObject({ step: 'message', next: { kind: 'send' } });
+  });
+});
+
 describe('replied', () => {
   const sent = draft({ status: 'sent', sent_at: '2026-12-04T09:00:00.000Z' });
   const replied = lead({ replied_at: '2026-12-06T10:00:00.000Z' });

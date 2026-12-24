@@ -266,7 +266,7 @@ export function DateField({ value, onSave, label, overdue, disabled, hint, class
   );
 }
 
-/** How many rows have each value, as one bar of coloured parts. Read out as text ("Status: LinkedIn sent 3, Proposal 1"). */
+/** How many rows have each value, as one bar of coloured parts. Read out as text ("Status: LinkedIn message sent 3, Proposal 1"). */
 export function DistributionBar({ field, parts }: { field: string; parts: readonly { label: string; count: number; fill: string }[] }) {
   const { t } = useI18n();
   if (parts.length === 0) return null;

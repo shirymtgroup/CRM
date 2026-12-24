@@ -3,7 +3,7 @@
 // are in the full list (/review/list).
 
 import { useMemo, useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Inbox } from 'lucide-react';
 import { useProfile } from '@/features/auth/index.ts';
@@ -39,11 +39,14 @@ function Summary({ made, left, onBack }: { made: readonly WeeklyDecisionMade[]; 
                 <ul className="flex flex-col text-sm">
                   {rows.map((item) => (
                     <li key={item.leadId} className="flex justify-between gap-2 border-t border-line py-1.5">
-                      <bdi className="min-w-0 truncate">{item.company}</bdi>
+                      <Link to={`/leads/${item.leadId}`} className="min-w-0 truncate font-medium text-link hover:underline"><bdi>{item.company}</bdi></Link>
                       {item.owner && <bdi className="shrink-0 text-muted">{item.owner}</bdi>}
                     </li>
                   ))}
                 </ul>
+              )}
+              {outcome === 'accept' && rows.length > 0 && (
+                <ButtonLink to="/flow" variant="secondary" size="sm" className="mt-2">{t('review.openFlow')}</ButtonLink>
               )}
             </section>
           );
@@ -64,6 +67,7 @@ export function WeeklyReviewPage() {
 function WeeklyReview() {
   const { t, dir } = useI18n();
   const toast = useToast();
+  const navigate = useNavigate();
   const me = useProfile();
   const queue = useQuery(reviewQueueQuery('review'));
   const offerings = useQuery(offeringsQuery());
@@ -123,7 +127,11 @@ function WeeklyReview() {
     }
     const outcome = choice.decision;
     setMade((list) => [...list, { leadId: lead.id, company: lead.company.name, outcome, owner: persons.find((person) => person.id === ownerId)?.display_name ?? null }]);
-    toast({ tone: 'success', title: t(`review.weekly.saved.${outcome}`, { company: lead.company.name }) });
+    toast({
+      tone: 'success',
+      title: t(`review.weekly.saved.${outcome}`, { company: lead.company.name }),
+      action: outcome === 'accept' ? { label: t('review.openFlow'), onClick: () => { void navigate('/flow'); } } : undefined,
+    });
     if (next) setCurrentId(next.id);
     else setStep('summary');
   }

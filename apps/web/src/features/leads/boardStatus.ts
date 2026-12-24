@@ -8,6 +8,8 @@ const tracker = (name: string): string => `var(--tracker-${name})`;
 
 const STATUS_COLORS: Record<BoardStatus, string> = {
   not_started: tracker('not-started'),
+  invite_sent: tracker('invite'),
+  invite_accepted: tracker('connected'),
   linkedin_sent: tracker('linkedin'),
   email_sent: tracker('email'),
   reminder_sent: tracker('reminder'),

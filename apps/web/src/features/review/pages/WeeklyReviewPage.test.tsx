@@ -58,7 +58,8 @@ describe('WeeklyReviewPage (R-VIEW-08)', () => {
     ]);
     await click(user, 'Summary');
     const fits = within(screen.getByRole('region', { name: 'It fits' }));
-    expect(fits.getByText('AquaPure Systems')).toBeInTheDocument();
+    expect(fits.getByRole('link', { name: 'AquaPure Systems' })).toHaveAttribute('href', '/leads/12');
+    expect(fits.getByRole('link', { name: 'Open the lead flow' })).toHaveAttribute('href', '/flow');
     expect(fits.getByText('Dana')).toBeInTheDocument();
     expect(screen.getByText(/^One company was left/)).toBeInTheDocument();
   });

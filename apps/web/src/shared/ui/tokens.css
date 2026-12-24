@@ -27,9 +27,11 @@
   /* Charts */
   --chart: #22A3E6; --chart-2: #6AB04C; --chart-track: #E4E8EE;
   /* Companies board: the colour of each status, as a dot and a light tint of it behind the label. Grey not started,
-     blue LinkedIn, teal e-mail, amber reminder, violet meeting, green proposal, red not interested, slate no answer,
+     blue LinkedIn (paler for a connection request and an accepted one), teal e-mail, amber reminder, violet meeting, green proposal, red not interested, slate no answer,
      light slate not relevant; "none" and "review" for the statuses a person does not pick. */
   --tracker-not-started: #93A0B1;
+  --tracker-invite: #A6CDF2;
+  --tracker-connected: #5BA3E6;
   --tracker-linkedin: #1D6FC4;
   --tracker-email: #0E7C93;
   --tracker-reminder: #F0A020;
@@ -69,6 +71,8 @@
   --agent-fg: #B9A5F5; --agent-soft: #1E1A38; --agent-line: #3A3170;
   --chart: #4CB8F0; --chart-2: #8BC34A; --chart-track: #1E2939;
   --tracker-not-started: #75839A;
+  --tracker-invite: #9CC0E4;
+  --tracker-connected: #5F9AD6;
   --tracker-linkedin: #2F6DB5;
   --tracker-email: #12788D;
   --tracker-reminder: #D9901A;

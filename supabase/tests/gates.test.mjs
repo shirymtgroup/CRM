@@ -149,6 +149,26 @@ test('defer and verify need a note and leave a task for the owner', async () => 
   });
 });
 
+test('R-REV-20: the next decision closes the task the last one opened, through every gate, and no other task', async () => {
+  const openTasks = async (lead) => (await db.query(`select description from tasks where lead_id = $1 and not done order by id`, [lead])).rows.map((row) => row.description);
+  const accepts = {
+    decide_lead: ({ lead }) => db.query(`select public.decide_lead($1, 'accept')`, [lead]),
+    set_lead_step: ({ lead }) => db.query(`select public.set_lead_step($1, 'approved')`, [lead]),
+    set_tracker_status: ({ company }) => db.query(`select public.set_tracker_status($1, 'not_started')`, [company]),
+  };
+  for (const [gate, accept] of Object.entries(accepts)) {
+    const made = await newLead();
+    await asOwner(async () => {
+      await db.query(`insert into tasks (company_id, lead_id, description, assignee_id) values ($1, $2, 'Prepare a deck', $3)`, [made.company, made.lead, owner]);
+      await db.query(`select public.decide_lead($1, 'verify', null, 'who decides')`, [made.lead]);
+      await db.query(`select public.decide_lead($1, 'defer', null, 'next year')`, [made.lead]);
+      assert.deepEqual(await openTasks(made.lead), ['Prepare a deck', 'Come back (deferred): Needs a distributor – next year'], gate);
+      await accept(made);
+      assert.deepEqual(await openTasks(made.lead), ['Prepare a deck'], gate);
+    });
+  }
+});
+
 test('closing: only open leads, lost needs a reason, the company may join the exclusion list', async () => {
   const waiting = await newLead();
   const lost = await newLead();

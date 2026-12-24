@@ -10,8 +10,8 @@ const lead = (over: Partial<TrackerLead> = {}): TrackerLead => ({
 });
 
 describe('the lists', () => {
-  it('nine statuses to pick, in the order of the work; three of them close the lead', () => {
-    expect(TRACKER_STATUSES).toEqual(['not_started', 'linkedin_sent', 'email_sent', 'reminder_sent', 'meeting', 'proposal',
+  it('eleven statuses to pick, in the order of the work; three of them close the lead', () => {
+    expect(TRACKER_STATUSES).toEqual(['not_started', 'invite_sent', 'invite_accepted', 'linkedin_sent', 'email_sent', 'reminder_sent', 'meeting', 'proposal',
       'not_interested', 'no_answer', 'not_relevant']);
     expect(CLOSED_TRACKER_STATUSES.every((s) => (TRACKER_STATUSES as readonly string[]).includes(s))).toBe(true);
     expect(APPROACH_STEPS.every((s) => (TRACKER_STATUSES as readonly string[]).includes(s))).toBe(true);

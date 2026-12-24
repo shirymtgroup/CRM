@@ -287,6 +287,12 @@ describe('one status with the companies board', () => {
     });
   });
 
+  it('a connection request is not shown as a message, and an e-mail before it still is (R-FLOW-28)', () => {
+    const card = boardCardFor(row({ approach_step: 'invite_sent' }, { outbound }), SETTINGS, NOW);
+    expect(card).toMatchObject({ board_status: 'invite_sent', last_action: { type: 'invite', channel: 'linkedin' }, flow: { next: { kind: 'wait' } } });
+    expect(boardCardFor(row({ approach_step: 'invite_accepted' }, { outbound: outbound.slice(0, 1) }), SETTINGS, NOW)?.last_action).toMatchObject({ type: 'sent', channel: 'email' });
+  });
+
   it('every other state has the status of the companies board too', () => {
     const status = (changes: Partial<FlowBoardRow>) => boardCardFor(row(changes), SETTINGS, NOW)?.board_status;
     expect(status({})).toBe('not_started');

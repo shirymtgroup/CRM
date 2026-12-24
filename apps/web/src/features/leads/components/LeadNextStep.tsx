@@ -124,6 +124,10 @@ function useStepParts({ lead, progress, onSchedule, onOpenMeeting, onReply, onLo
   ));
   const reply = <Button size="lg" variant="secondary" onClick={onReply}>{t('leads.reply.menu')}</Button>;
 
+  const accepted = (primary: boolean) => (
+    <Button size="lg" variant={primary ? 'primary' : 'secondary'} loading={progress.accepting} onClick={() => { void progress.acceptInvite(); }}>{t('leads.markInviteAccepted')}</Button>
+  );
+
   return (card) => {
     const { next } = card.flow;
     const person = card.contact ? <bdi>{[card.contact.full_name, card.contact.job_title].filter(Boolean).join(', ')}</bdi> : null;
@@ -141,7 +145,12 @@ function useStepParts({ lead, progress, onSchedule, onOpenMeeting, onReply, onLo
       case 'pick_contact': return { help: t('leads.next.pick_contact'), action: link };
       case 'find_route': return { help: t('leads.next.find_route'), action: link };
       case 'send': return { help: t(next.approved === true ? 'leads.next.sendApproved' : 'leads.next.sendPending'), action: link };
-      case 'wait': return { help: typeof next.due_at === 'string' ? t('leads.next.waitUntil', { date: text.day(next.due_at) }) : t('leads.next.waitLimit'), secondary: reply };
+      case 'check_invite': return { help: t('leads.next.checkInvite'), action: accepted(true), secondary: reply };
+      case 'wait':
+        if (card.board_status === 'invite_sent') {
+          return { help: typeof next.due_at === 'string' ? t('leads.next.waitInvite', { date: text.day(next.due_at) }) : undefined, action: accepted(false) };
+        }
+        return { help: typeof next.due_at === 'string' ? t('leads.next.waitUntil', { date: text.day(next.due_at) }) : t('leads.next.waitLimit'), secondary: reply };
       case 'followup': return { help: t('leads.next.followup', { number: Number(next.number) }), action: link, secondary: reply };
       case 'schedule':
         return {

@@ -112,9 +112,12 @@ function reachAction(input: LeadFlowInput): LeadFlowAction {
 /** Board steps that say a message went out, wherever it was sent from (rule R-FLOW-27). */
 const MESSAGE_STEPS: readonly string[] = ['linkedin_sent', 'email_sent', 'reminder_sent'];
 
-/** The drafts that count as sent: none when a person set the approach back to "not started" on the companies board. */
+/** Steps that start over with the first message: nothing was sent yet, or a connection was just accepted (rule R-FLOW-28). */
+const FIRST_MESSAGE_STEPS: readonly string[] = ['not_started', 'invite_accepted'];
+
+/** The drafts that count as sent: none when the approach stands before its first message, whatever was sent earlier. */
 function sentDrafts(input: LeadFlowInput): FlowDraft[] {
-  if (input.lead.approach_step === 'not_started') return [];
+  if (FIRST_MESSAGE_STEPS.includes(input.lead.approach_step ?? '')) return [];
   return input.drafts.filter((draft) => draft.status === 'sent' && draft.sent_at !== null);
 }
 
@@ -139,6 +142,19 @@ function boardWaiting(input: LeadFlowInput, now: Date, last: FlowDraft | null, s
       ? { kind: 'followup', contact_id: contactId, number: done + 1, due_at: dueAt }
       : { kind: 'wait', contact_id: contactId, due_at: limit ? null : dueAt },
   };
+}
+
+/**
+ * A connection request went out on LinkedIn and no message with it (rule R-FLOW-28). There is nothing to follow up: after
+ * the usual days a person looks whether it was accepted, and at once when nobody knows the day it was sent.
+ */
+function inviteWaiting(input: LeadFlowInput, now: Date, sendNext: NextAction | null, fallback: string): LeadFlow {
+  const at = input.last_outbound_at ?? null;
+  const since = at ?? fallback;
+  if (sendNext) return { step: 'waiting', since, next: sendNext };
+  const dueAt = at === null ? null : new Date(Date.parse(at) + input.settings.followup_after_days * DAY_MS).toISOString();
+  const waits = dueAt !== null && dueAt > now.toISOString();
+  return { step: 'waiting', since, next: { kind: waits ? 'wait' : 'check_invite', due_at: dueAt } };
 }
 
 function skippedSteps(input: LeadFlowInput): LeadFlowStep[] {
@@ -188,6 +204,7 @@ function openFlow(input: LeadFlowInput, now: Date): LeadFlow {
     return { step: 'replied', since: lead.replied_at, next: sendNext ?? { kind: 'schedule', contact_id: last?.contact_id ?? null, lead_id: lead.id } };
   }
 
+  if (lead.approach_step === 'invite_sent') return inviteWaiting(input, now, sendNext, since);
   if (MESSAGE_STEPS.includes(lead.approach_step ?? '')) return boardWaiting(input, now, last, sendNext, since);
 
   if (last && last.sent_at) {
