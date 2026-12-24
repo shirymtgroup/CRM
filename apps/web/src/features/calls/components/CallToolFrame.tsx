@@ -49,6 +49,7 @@ export function CallToolFrame({ title, html, opening, update, onMessage }: CallT
 
   return (
     <iframe ref={frame} title={title} src="/call-tool-frame.html" sandbox="allow-scripts allow-popups" allow="fullscreen; clipboard-write"
-      className="block h-[80dvh] w-full border-0 md:h-full" />
+      // On a phone the frame fills what is left between the top bar (52px) and the tab bar (58px), so only the tool scrolls.
+      className="block h-[calc(100dvh-7rem-env(safe-area-inset-bottom))] w-full border-0 md:h-full" />
   );
 }

@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Presentation, TriangleAlert } from 'lucide-react';
+import { Building2, Presentation, TriangleAlert } from 'lucide-react';
 import { logActivity } from '@/features/activities/index.ts';
 import { useProfile } from '@/features/auth/index.ts';
 import { ScheduleMeetingDialog } from '@/features/meetings/components/MeetingDialog.tsx';
@@ -113,8 +113,10 @@ function CallRecord({ prep, page, onReload }: { prep: CallPrep; page: string; on
         actions={(
           <>
             <span role="status" className={`text-sm ${status === 'failed' || status === 'conflict' ? 'text-danger-fg' : 'text-subtle'}`}>{t(STATUS[status])}</span>
-            {prep.lead ? <ButtonLink to={`/leads/${prep.lead.id}`} variant="ghost">{t('calls.openLead')}</ButtonLink>
-              : <ButtonLink to={`/companies/${prep.company.id}`} variant="ghost">{t('calls.openCompany')}</ButtonLink>}
+            {/* On a phone only the icon shows, so the bar stays one row and the tool gets the height. */}
+            <ButtonLink to={prep.lead ? `/leads/${prep.lead.id}` : `/companies/${prep.company.id}`} variant="ghost" icon={Building2}>
+              <span className="max-md:sr-only">{t(prep.lead ? 'calls.openLead' : 'calls.openCompany')}</span>
+            </ButtonLink>
           </>
         )} />
       <PageBody layout="flush" className="flex flex-col">
