@@ -74,6 +74,14 @@ describe('notes and tasks', () => {
     expect((await call(db, 'create_task', { description: 'Call', assignee_email: 'nobody@x.com' })).value).toBe('nobody@x.com is not on the YMT list.');
   });
 
+  it('writes the brief of a company through the save_company_brief gate, with the known parts only', async () => {
+    const db = new FakeDb().fn('save_company_brief', ok({ why: 'משרד חדש', via_agent: true }));
+    expect((await call(db, 'save_company_brief', { company_id: 8, why: 'משרד חדש' })).value)
+      .toEqual({ result: 'saved', company_id: 8, brief: { why: 'משרד חדש', via_agent: true } });
+    expect(db.rpcCalls[0]).toEqual(['save_company_brief', { p_company_id: 8, p_brief: { why: 'משרד חדש' } }]);
+    expect((await call(db, 'save_company_brief', { company_id: 8, home: 'maybe' })).isError).toBe(true);
+  });
+
   it('changes a search template through the agent_save_search_template gate: criteria with a note, the owner by e-mail', async () => {
     const db = new FakeDb().fn('agent_save_search_template', ok({ id: 3, code: 'OM1', owner_id: 'user-2', current_version_id: 41 }))
       .table('profiles', ok({ id: 'user-2' }));

@@ -68,6 +68,20 @@ describe('CompanyPage', () => {
     expect(screen.getByRole('status', { name: 'Loading…' })).toBeInTheDocument();
   });
 
+  it('shows the brief, and a part changed by a person is saved with the rest and without the mark of the agent (R-CO-27)', async () => {
+    const user = userEvent.setup();
+    const { companies } = answers({ companies: ok({ ...COMPANY, brief: { abroad: 'yes', abroad_note: 'Spain', abroad_url: 'https://a.example', via_agent: true } }) });
+    renderPage();
+    await ready();
+    expect(screen.getByText('Written by an agent')).toBeInTheDocument();
+    expect(screen.getByText('Spain')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Source' })).toHaveAttribute('href', 'https://a.example');
+    await user.click(screen.getByRole('button', { name: /^Edit: What it is worth/ }));
+    await user.type(screen.getByRole('textbox', { name: 'Edit: What it is worth' }), '5M{Enter}');
+    await waitFor(() => expect(companies.flatMap((query) => query.calls)).toContainEqual(
+      ['update', { brief: { abroad: 'yes', abroad_note: 'Spain', abroad_url: 'https://a.example', worth: '5M' } }]));
+  });
+
   it('says so when there is no such company or the address is not a number', async () => {
     answers({ companies: ok(null) });
     const first = renderPage('/companies/404');

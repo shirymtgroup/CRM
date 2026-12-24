@@ -8,6 +8,7 @@ import { IDS } from '../fake/seed.ts';
 const SCREENS: readonly (readonly [name: string, path: string])[] = [
   ['today', '/today'],
   ['review', '/review'],
+  ['review-list', '/review/list'],
   ['tasks', '/tasks'],
   ['flow', '/flow'],
   ['flow-board', '/flow?view=board'],

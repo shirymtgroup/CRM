@@ -51,6 +51,7 @@ export const NAV_ITEMS: readonly NavItem[] = [...NAV_GROUPS.flatMap((group) => g
 
 /** Pages below a destination. The destination stays marked in the navigation while one of them is open. */
 export const DETAIL_ROUTES: readonly { path: string; parent: NavItem['to'] }[] = [
+  { path: '/review/list', parent: '/review' },
   { path: '/leads/:id', parent: '/flow' },
   { path: '/companies/:id', parent: '/companies' },
   { path: '/search/:id', parent: '/search' },

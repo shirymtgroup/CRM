@@ -450,7 +450,16 @@ For each screen: regions, what each width shows, the primary action, secondary a
   next dated item and links to Review and Lead flow. Error: `ErrorBox` with Retry in place of the lists.
 - **Shortcuts.** `J`/`K` move through rows, `Enter` runs the row's button, `X` ticks a task, `N` new company, `T` new task.
 
-### 7.3 Review (`/review`) · prototype `review.html`
+### 7.3 Review (`/review`)
+
+Made to be shown in the weekly meeting: one card, at most 768px wide, one company at a time.
+
+- **Start.** How many wait, whose (everyone or one person), one primary button.
+- **Company.** Avatar 32px, name 20px, what it does; three facts (abroad, worth, decisions in Israel) with a note and a source; "Why yes" (green) beside "Open question" (amber); who to approach and the owner.
+- **Decision.** Two clicks: fits / check first / not a fit, then the person or the reason. Nothing is saved at the first. The arrow keys move between companies.
+- **Summary.** Three lists of what was decided in this meeting, and how many are left.
+
+### 7.3a All leads (`/review/list`) · prototype `review.html`
 
 - **Layout.** Split.
 - **Header bar.** Title with the count; a `SegmentedControl`: To review · To verify · Deferred · Decided; "Add card".
