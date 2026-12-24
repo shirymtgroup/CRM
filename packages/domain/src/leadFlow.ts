@@ -136,7 +136,7 @@ function boardWaiting(input: LeadFlowInput, now: Date, last: FlowDraft | null, s
     step: 'waiting',
     since: at,
     next: !limit && dueAt <= now.toISOString()
-      ? { kind: 'followup', contact_id: contactId, number: done + 1 }
+      ? { kind: 'followup', contact_id: contactId, number: done + 1, due_at: dueAt }
       : { kind: 'wait', contact_id: contactId, due_at: limit ? null : dueAt },
   };
 }
@@ -196,7 +196,7 @@ function openFlow(input: LeadFlowInput, now: Date): LeadFlow {
       step: 'waiting',
       since: last.sent_at,
       next: followup.due
-        ? { kind: 'followup', contact_id: last.contact_id, number: followup.number }
+        ? { kind: 'followup', contact_id: last.contact_id, number: followup.number, due_at: followup.due_at }
         : { kind: 'wait', contact_id: last.contact_id, due_at: followup.blocker === 'limit' ? null : followup.due_at },
     };
   }
