@@ -4,9 +4,9 @@
 
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarPlus, Check, CircleSlash, Clock, Ellipsis, Search, Trophy, UserPlus } from 'lucide-react';
+import { CalendarPlus, Check, CircleSlash, Clock, Ellipsis, Presentation, Search, Trophy, UserPlus } from 'lucide-react';
 import type { LeadStage } from '@ymt/domain';
-import { ACTION_ICONS, actionTarget, useFlowText } from '@/features/flow/components/flowText.ts';
+import { ACTION_ICONS, actionTarget, upcomingLabel, useFlowText } from '@/features/flow/components/flowText.ts';
 import { leadFlowCardQuery, leadStageLabel, needsYou, type LeadFlowBoardCard } from '@/features/flow/index.ts';
 import { useMeetingText } from '@/features/meetings/components/meetingText.ts';
 import { WriteFirstApproach } from '@/features/outreach/components/LeadOutreach.tsx';
@@ -134,6 +134,8 @@ function useStepParts({ lead, progress, onSchedule, onOpenMeeting, onReply, onLo
     const link = <ButtonLink to={actionTarget(card)} variant="primary" size="lg">{text.doLabel(card)}</ButtonLink>;
     const details = (id: unknown, primary: boolean) => (typeof id !== 'number' ? undefined
       : <Button size="lg" variant={primary ? 'primary' : 'secondary'} onClick={() => onOpenMeeting(id)}>{t(primary ? 'flowAction.do.summarize' : 'meetings.lead.details')}</Button>);
+    const prepare = (id: unknown, primary: boolean) => (typeof id !== 'number' ? undefined
+      : <ButtonLink to={`/calls/meeting/${id}`} size="lg" variant={primary ? 'primary' : 'secondary'} icon={Presentation}>{t('nav.calls')}</ButtonLink>);
     switch (next.kind) {
       case 'draft_message':
         return {
@@ -158,8 +160,8 @@ function useStepParts({ lead, progress, onSchedule, onOpenMeeting, onReply, onLo
           action: <Button size="lg" icon={CalendarPlus} onClick={onSchedule}>{t('flowAction.do.schedule')}</Button>,
           secondary: moveButton(nextStage),
         };
-      case 'meeting_upcoming': return { help: person, secondary: details(next.meeting_id, false) };
-      case 'summarize': return { help: person, action: details(next.meeting_id, true) };
+      case 'meeting_upcoming': return { help: person, action: prepare(next.meeting_id, true), secondary: details(next.meeting_id, false) };
+      case 'summarize': return { help: person, action: details(next.meeting_id, true), secondary: prepare(next.meeting_id, false) };
       case 'close':
         return {
           help: t(nextStage === undefined ? 'leads.nextCloseHelp' : 'leads.next.closeHeld'),
@@ -198,7 +200,7 @@ export function OpenStep(props: OpenStepProps) {
       icon={ACTION_ICONS[next.kind]}
       eyebrow={t('leads.nextStep')}
       // A meeting is shown with its hour, which the flow table has no room for.
-      title={next.kind === 'meeting_upcoming' && typeof next.at === 'string' ? t('flowAction.meeting_upcoming', { date: meetingText.when(next.at) }) : text.actionLabel(card)}
+      title={next.kind === 'meeting_upcoming' && typeof next.at === 'string' ? upcomingLabel(t, card, meetingText.when(next.at)) : text.actionLabel(card)}
       action={action}
       secondary={secondary}
     >

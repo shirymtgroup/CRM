@@ -75,10 +75,17 @@ export function actionTarget(card: Pick<LeadFlowBoardCard, 'id' | 'company_id' |
 /** The board's short day ("5.12" / "5 Dec"), shared with other screens. */
 export { shortDay };
 
-function actionLabel(t: Translate, day: (value: string) => string, card: Pick<LeadFlowBoardCard, 'flow' | 'status'>): string {
+/** The words of a meeting ahead: a phone call is called one. */
+export function upcomingLabel(t: Translate, card: Pick<LeadFlowBoardCard, 'meeting_kind'>, date: string): string {
+  return t(card.meeting_kind === 'phone' ? 'flowAction.call_upcoming' : 'flowAction.meeting_upcoming', { date });
+}
+
+type LabelledCard = Pick<LeadFlowBoardCard, 'flow' | 'status' | 'meeting_kind'>;
+
+function actionLabel(t: Translate, day: (value: string) => string, card: LabelledCard): string {
   const { next, step } = card.flow;
   if (next.kind === 'send') return t(step === 'replied' ? 'flowAction.sendReply' : 'flowAction.send');
-  if (next.kind === 'meeting_upcoming') return typeof next.at === 'string' ? t('flowAction.meeting_upcoming', { date: day(next.at) }) : t('flowStep.meeting');
+  if (next.kind === 'meeting_upcoming') return typeof next.at === 'string' ? upcomingLabel(t, card, day(next.at)) : t('flowStep.meeting');
   if (next.kind === 'done') {
     if (isWon(card)) return t('flowAction.won');
     const reason = CLOSE_REASONS.find((item) => item === next.reason);
@@ -91,7 +98,7 @@ export interface FlowText {
   stepLabel: (step: LeadFlowStep) => string;
   groupLabel: (group: FlowGroup) => string;
   /** The card's next action in words. */
-  actionLabel: (card: Pick<LeadFlowBoardCard, 'flow' | 'status'>) => string;
+  actionLabel: (card: LabelledCard) => string;
   /** The words of the button that does the next action; null when the action is not the owner's. */
   doLabel: (card: Pick<LeadFlowBoardCard, 'flow'>) => string | null;
   /** A date or date-time as a short day. */

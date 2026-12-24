@@ -4,12 +4,13 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
-import { Briefcase, CalendarPlus, CircleSlash, Ellipsis, ListRestart, ListTodo, MessageSquareReply, PenLine, RotateCcw, TriangleAlert, Trophy } from 'lucide-react';
+import { Briefcase, CalendarPlus, CircleSlash, Ellipsis, ListRestart, ListTodo, MessageSquareReply, PenLine, Presentation, RotateCcw, TriangleAlert, Trophy } from 'lucide-react';
 import { ACCEPTED_STATUSES, LEAD_STAGES } from '@ymt/domain';
 import { leadStageLabel } from '@/features/flow/index.ts';
 import { ActivityComposer } from '@/features/activities/components/ActivityComposer.tsx';
 import { ActivityTimeline, parseSystemNote } from '@/features/activities/components/ActivityTimeline.tsx';
 import { leadTimelineQuery, type TimelineEntry } from '@/features/activities/index.ts';
+import { useOpenCallPrep } from '@/features/calls/hooks/useOpenCallPrep.ts';
 import { companyContactsQuery } from '@/features/contacts/index.ts';
 import { ScheduleMeetingDialog } from '@/features/meetings/components/MeetingDialog.tsx';
 import { MeetingPanel } from '@/features/meetings/components/MeetingPanel.tsx';
@@ -128,6 +129,7 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
   const { decide, busy: deciding } = useDecideLead();
   const update = useAction((changes: LeadChanges) => updateLead(lead.id, changes), { invalidates: LEAD_CHANGE });
   const progress = useLeadProgress(lead);
+  const { openCall } = useOpenCallPrep();
 
   const entries = timeline.data ?? NO_ENTRIES;
   const steps = useStageSteps(lead, entries);
@@ -174,6 +176,7 @@ function LeadRecord({ lead }: { lead: LeadDetail }) {
   const stepLead: StepLead = { id: lead.id, company_name: lead.company.name, status: lead.status, owner_id: lead.owner_id, replied_at: lead.replied_at };
   const hasReply = REPLY_STATUSES.includes(lead.status);
   const add: MenuItem[] = [
+    { key: 'call', label: t('nav.calls'), icon: Presentation, onSelect: () => { void openCall(lead.company_id, lead.id); } },
     { key: 'meeting', label: t('meetings.lead.meeting'), icon: CalendarPlus, onSelect: () => setScheduling(true) },
     { key: 'task', label: t('tasks.task'), icon: ListTodo, onSelect: () => setDialog('task') },
     { key: 'approach', label: t('outreach.kind.first_approach'), icon: PenLine, onSelect: () => setDialog('approach') },

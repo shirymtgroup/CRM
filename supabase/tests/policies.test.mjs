@@ -20,6 +20,8 @@ const MATRIX = {
   //                          signed out  stranger  person  agent
   activities:               ['----',      '----',   'SIUD', 'S---'], // notes from agents: add_note
   audit_log:                ['----',      '----',   'S---', 'S---'], // written by the audit trigger only
+  call_preps:               ['----',      '----',   'SIUD', 'S---'], // written in the call tool, by people
+  call_tools:               ['----',      '----',   'SI--', 'S---'], // a new version replaces the one before
   companies:                ['----',      '----',   'SIUD', 'S---'], // agents: submit_lead
   contacts:                 ['----',      '----',   'SIUD', 'S---'], // agents: suggest_contact
   drafts:                   ['----',      '----',   'S---', 'S---'], // create_draft, update_draft, approve_draft, ...
@@ -84,6 +86,7 @@ const DEFINER_FUNCTIONS = {
   'public.exclude_company': 'exclusions have no direct insert policy',
   'public.remove_exclusion': 'exclusions have no direct delete policy',
   'public.replace_shepha_list': 'exclusions have no direct insert or delete policy',
+  'private.call_prep_follows_meeting': 'a trigger: the preparation follows its meeting whoever changed the meeting',
 };
 
 // Tables without the audit trigger, and why. Every other table is audited (plan section 3: "who did what").
@@ -136,6 +139,8 @@ before(async () => {
   const list = await id(`insert into watch_lists (name) values ('Exhibitors') returning id`);
   const spareList = await id(`insert into watch_lists (name) values ('Spare list') returning id`);
   const entry = await id(`insert into watch_list_entries (watch_list_id, name, name_key) values ($1, 'Listed', 'listed') returning id`, [list]);
+  const callTool = await id(`insert into call_tools (file_name, html) values ('tool.html', '<!doctype html>') returning id`);
+  const callPrep = await id(`insert into call_preps (company_id) values ($1) returning id`, [company]);
   const audit = await id(`select id from audit_log order by id limit 1`);
 
   // Per table: the row a write targets (one without dependents for a delete), the column an update sets to itself, and
@@ -144,6 +149,8 @@ before(async () => {
     activities: { key: 'id', update: activity, remove: activity, column: 'summary',
       insert: [`(company_id, channel, direction, summary, occurred_at) values ($1, 'note', 'internal', 'x', now())`, [company]] },
     audit_log: { key: 'id', update: audit, remove: audit, column: 'action', insert: [`(action, entity) values ('insert', 'x')`, []] },
+    call_preps: { key: 'id', update: callPrep, remove: callPrep, column: 'state', insert: [`(company_id) values ($1)`, [company]] },
+    call_tools: { key: 'id', update: callTool, remove: callTool, column: 'file_name', insert: [`(file_name, html) values ('a.html', 'x')`, []] },
     companies: { key: 'id', update: company, remove: spareCompany, column: 'name', insert: [`(name, industry) values ('Matrix Co', 'Food')`, []] },
     contacts: { key: 'id', update: contact, remove: spareContact, column: 'full_name',
       insert: [`(company_id, full_name, department) values ($1, 'Matrix Person', 'sales')`, [company]] },

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>YMT call tool</title>
+</head>
+<body>
+<script>
+// The empty page the call tool is written into (src/features/calls/components/CallToolFrame.tsx). It holds nothing of
+// the tool itself: that comes from the CRM, after sign-in. The script is inline because a closed frame has no origin of
+// its own, so "this site's files" would not include one; public/_headers has the policy of this page.
+window.addEventListener('message', function (event) {
+  if (window.parent === window || event.source !== window.parent) return;
+  if (!event.data || event.data.ymt !== 'crm' || event.data.type !== 'page') return;
+  document.open();
+  document.write(event.data.html);
+  document.close();
+});
+if (window.parent !== window) window.parent.postMessage({ ymt: 'frame', type: 'ready' }, '*');
+</script>
+</body>
+</html>

@@ -64,6 +64,7 @@ A signed-out visitor sees the sign-in page at every address. Signed in:
 | `/flow` | Lead flow: table or board (`?view=board`), filters in the address, quick view, step, close and reopen |
 | `/outreach` | Outreach: `?view=approve`, `send`, `followups`, `sent`, `rejected`; `?draft=<id>` opens a draft |
 | `/meetings` | Meetings (`?view=summarize`, `week` or `past`, `?week=<day>`, `?who=all`, `?q=`, `?meeting=<id>` opens the panel) |
+| `/calls`, `/calls/:id` | Call preparation: the list (`?new=1` starts one) and one call in the call tool; `/calls/meeting/:id` goes to the one of a meeting |
 | `/tasks` | Tasks: `?view=all`, `client` (what clients owe us) or `done`; `?who=<person>`, `?q=` |
 | `/companies` | Companies: list with search, filters, sorting, CSV export and the new-company dialog |
 | `/search`, `/search/new` | Search templates and a new one |
@@ -120,7 +121,7 @@ Supabase delivers changes only for tables in the `supabase_realtime` publication
 `supabase/migrations/20261209000004_live_updates.sql` adds the first tables and
 `20261209000008_simplify.sql` adds `leads` and `exclusions` (the tables it drops leave the publication with them).
 Live now: `companies`, `contacts`, `leads`, `drafts`, `tasks`, `activities`, `meetings`, `search_sessions`,
-`search_templates`, `exclusions`, `watch_lists`, `watch_list_entries`. The migrations must be pushed
+`search_templates`, `exclusions`, `watch_lists`, `watch_list_entries`, `call_preps`. The migrations must be pushed
 (`npx supabase db push --remote`) for live updates to work.
 
 A screen that shows another table live needs that table added by a later migration. Candidates not in the list:
@@ -137,7 +138,7 @@ The database answers with at most 1,000 rows. A list that may be longer is read 
 `public/_headers` is read by Cloudflare's static hosting. Besides the usual headers it sets a
 Content-Security-Policy that allows only the app itself and the Supabase project (`https://` and `wss://` on
 `znjrfzrymnwkeeffapvz.supabase.co`): scripts, styles and fonts from the app only (the theme script is a file, not
-inline), images from the app and `data:`, no frames, no plugins, forms only to the app, and the app may not be
+inline), images from the app and `data:`, no frames but its own (the call tool, whose page has a policy of its own: closed off, nothing sent out), no plugins, forms only to the app, and the app may not be
 framed. Google sign-in needs nothing more: it is a top-level navigation to Supabase and Google and back. The browser
 tests serve the build with these headers (the Supabase origin swapped for the fake one) and fail on any violation.
 

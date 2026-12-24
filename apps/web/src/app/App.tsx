@@ -25,6 +25,9 @@ const TemplatePage = lazy(() => import('@/features/templates/pages/TemplatePage.
 const ListsPage = lazy(() => import('@/features/lists/pages/ListsPage.tsx').then((module) => ({ default: module.ListsPage })));
 const WatchListPage = lazy(() => import('@/features/lists/pages/WatchListPage.tsx').then((module) => ({ default: module.WatchListPage })));
 const MeetingsPage = lazy(() => import('@/features/meetings/pages/MeetingsPage.tsx').then((module) => ({ default: module.MeetingsPage })));
+const CallsPage = lazy(() => import('@/features/calls/pages/CallsPage.tsx').then((module) => ({ default: module.CallsPage })));
+const CallForMeetingPage = lazy(() => import('@/features/calls/pages/CallForMeetingPage.tsx').then((module) => ({ default: module.CallForMeetingPage })));
+const CallPage = lazy(() => import('@/features/calls/pages/CallPage.tsx').then((module) => ({ default: module.CallPage })));
 const TasksPage = lazy(() => import('@/features/tasks/pages/TasksPage.tsx').then((module) => ({ default: module.TasksPage })));
 const OutreachPage = lazy(() => import('@/features/outreach/pages/OutreachPage.tsx').then((module) => ({ default: module.OutreachPage })));
 const OutreachSettingsPage = lazy(() => import('@/features/outreach/pages/OutreachSettingsPage.tsx').then((module) => ({ default: module.OutreachSettingsPage })));
@@ -66,6 +69,9 @@ export function App() {
         <Route path="/lists" element={<ListsPage />} />
         <Route path="/lists/watch/:id" element={<WatchListPage />} />
         <Route path="/meetings" element={<MeetingsPage />} />
+        <Route path="/calls" element={<CallsPage />} />
+        <Route path="/calls/meeting/:id" element={<CallForMeetingPage />} />
+        <Route path="/calls/:id" element={<CallPage />} />
         <Route path="/tasks" element={<TasksPage />} />
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/outreach" element={<OutreachPage />} />

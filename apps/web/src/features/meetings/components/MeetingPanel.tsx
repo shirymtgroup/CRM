@@ -4,10 +4,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, CircleSlash } from 'lucide-react';
+import { CalendarClock, CircleSlash, Presentation } from 'lucide-react';
 import { useFormat, useI18n } from '@/shared/i18n/index.ts';
 import {
-  Badge, Button, EmptyState, ExternalLink, Loaded, Notice, PropertyList, Section, SidePanel, SkeletonRows, StatusBadge, type PropertyItem,
+  Badge, Button, ButtonLink, EmptyState, ExternalLink, Loaded, Notice, PropertyList, Section, SidePanel, SkeletonRows, StatusBadge, type PropertyItem,
 } from '@/shared/ui/index.ts';
 import { endOf, meetingDetailQuery, meetingState, type MeetingDetail } from '../api.ts';
 import { AddToCalendar } from './AddToCalendar.tsx';
@@ -25,12 +25,14 @@ function Details({ meeting }: { meeting: MeetingDetail }) {
   const [cancelling, setCancelling] = useState(false);
   const state = meetingState(meeting);
   const scheduled = meeting.status === 'scheduled';
+  const kind = text.kindLabel(meeting.kind);
 
   // The people who come are listed with their details before a meeting (MeetingPrep), so their names are not said twice.
   const listed = state === 'scheduled' && meeting.attendee_contact_ids.length > 0;
   const attendees = listed ? null : meeting.attendees ?? meeting.contact?.full_name ?? null;
   const items: PropertyItem[] = [
     { key: 'when', label: t('meetings.field.when'), value: <span className="font-medium"><bdi>{text.when(meeting.scheduled_at)}</bdi>–<bdi>{format.time(endOf(meeting))}</bdi></span> },
+    ...(kind === null ? [] : [{ key: 'kind', label: t('meetings.form.kind'), value: kind }]),
     ...(meeting.location === null ? [] : [{
       key: 'where', label: t('meetings.field.where'), value: isLink(meeting.location) ? <ExternalLink href={meeting.location}>{meeting.location}</ExternalLink> : meeting.location,
     }]),
@@ -48,6 +50,7 @@ function Details({ meeting }: { meeting: MeetingDetail }) {
         {state !== 'scheduled' && <StatusBadge tone={STATE_TONES[state]}>{text.stateLabel(state)}</StatusBadge>}
         {scheduled && (
           <span className="flex flex-wrap gap-2">
+            {meeting.company_id !== null && <ButtonLink size="sm" variant="primary" icon={Presentation} to={`/calls/meeting/${meeting.id}`}>{t('nav.calls')}</ButtonLink>}
             {state === 'scheduled' && <AddToCalendar meeting={meeting} />}
             <Button size="sm" variant="secondary" icon={CalendarClock} onClick={() => setChanging(true)}>{t('meetings.reschedule')}</Button>
             <Button size="sm" variant="danger" icon={CircleSlash} onClick={() => setCancelling(true)}>{t('meetings.cancelMeeting')}</Button>

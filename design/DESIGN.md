@@ -93,6 +93,7 @@ for "won", and Heebo.
 | Work | **Lead flow** | `/flow` | Every accepted card by lead-flow step, as table or board | cards that need me (amber) |
 | Work | **Outreach** | `/outreach` | Drafts to approve, approved drafts to send, people waiting for a reply or a follow-up, sent messages | drafts to approve + follow-ups due (amber) |
 | Work | **Meetings** | `/meetings` | Upcoming, waiting for a summary, past | waiting for a summary (amber), else none |
+| Work | **Call preparation** | `/calls` | Calls prepared in the call tool: the live presentation with what to say at each slide | – |
 | Work | **Companies** | `/companies` | Every company; company and deal pages | – |
 | Research | **Search templates** | `/search` | Templates, their versions and search sessions | – |
 | Research | **Lists** | `/lists` | Watch lists, excluded companies, SHEPHA exclusions, do-not-contact entries | – |
@@ -117,6 +118,7 @@ Settings and the person menu.
 | `/leads/:id` | Lead-card page | `?tab=lead` (default) `evidence` `outreach` `activity` |
 | `/outreach` | Outreach | `?tab=approve` (default) `send` `waiting` `sent`; `?draft=<id>` or `?person=<contactId>` selects the item |
 | `/meetings` | Meetings | `?meeting=<id>` opens the meeting panel (details, or the summary form when it is over) |
+| `/calls`, `/calls/:id` | Call preparation | The list; one call in the tool. `?new=1` asks which company; `/calls/meeting/:id` goes to the preparation of a meeting |
 | `/companies` | Companies list | `?new=1` opens the New company dialog |
 | `/companies/:id` | Company page | `?tab=activity` (default) `tasks` `meetings` `outreach` |
 | `/deals/:id` | Deal page | |
@@ -636,11 +638,24 @@ Made to be shown in the weekly meeting: one card, at most 768px wide, one compan
   happened (required), Decisions, New deal stage (when there is a deal), Tasks (rows: description, assignee, due
   date, "client owes this" checkbox; "Add task"); footer **Save summary** (`Ctrl Enter`). It autosaves a local draft.
 - **Schedule dialog.** Person (search or new), company (fixed when opened from a record), title, date and time,
-  duration, location, deal. Primary: Schedule.
+  duration, how (phone, video, in person), location, deal. Primary: Schedule.
 - **Phone.** Rows show When and Company · With; the panel is full screen.
 - **States.** Empty Upcoming: "No meetings booked" with "Schedule a meeting". Empty To summarize: "Every meeting has
   its summary". Loading and error as in `DataTable`.
 - **Shortcuts.** `N` schedule, `J`/`K`, `Enter` open panel.
+
+### 7.7a Call preparation (`/calls`)
+
+- **List.** Company and its need · State (In preparation / Summarised on a date) · Meeting (phone, video or in person, and when) ·
+  Last change. **Prepare a call** in the
+  header; the version of the tool and **Replace the tool** in the filter bar. Before the first upload the screen asks for the file.
+- **One call (`/calls/:id`).** The tool fills the sheet, in a frame closed off from the app. The header bar has the company,
+  whether everything is saved, and the way to the lead. A change made elsewhere stops the saving and says so.
+- **The card and the call.** A meeting ahead has "Call preparation" as its main button, on the lead, in the lead flow and in the
+  meeting panel. A phone call opens the tool for the phone, another meeting the presentation; the header names the meeting.
+  Saving the summary closes the meeting on the card, and the next meeting or task opens filled in, for a person to confirm.
+- **From a record.** "Call preparation" in the Add menu of a lead and of a company opens the one in preparation, or a new one.
+- **Shortcuts.** `N` prepare a call.
 
 ### 7.8 Companies (`/companies`) · prototype `companies.html`
 
@@ -797,7 +812,7 @@ Made to be shown in the weekly meeting: one card, at most 768px wide, one compan
 
 | Scope | Keys |
 |---|---|
-| Anywhere | `Ctrl K` or `/` palette · `?` shortcuts · `G` then `T` Today, `R` Review, `F` Lead flow, `O` Outreach, `M` Meetings, `K` Tasks, `C` Companies, `S` Search templates, `L` Lists, `P` Reports, `,` Settings · `N` new (company, or the screen's own "new") · `Esc` close panel, popover or dialog |
+| Anywhere | `Ctrl K` or `/` palette · `?` shortcuts · `G` then `T` Today, `R` Review, `F` Lead flow, `O` Outreach, `M` Meetings, `D` Call preparation, `K` Tasks, `C` Companies, `S` Search templates, `L` Lists, `P` Reports, `,` Settings · `N` new (company, or the screen's own "new") · `Esc` close panel, popover or dialog |
 | Any list or queue | `J` / `K` or arrows move · `Enter` open · `Space` quick view · `X` select |
 | Review | `A` accept · `V` verify · `D` defer · `R` reject · `O` open full card · `U` undo |
 | Outreach | `Ctrl Enter` approve & open / mark as sent · `R` reject · `E` edit body |
@@ -865,7 +880,8 @@ Written on 2026-12-21, after a pass over every screen that took away what was sa
 
 ### 11.2 What this changed
 
-- **Navigation.** Ten destinations: **Tasks** (`/tasks`, `G` then `K`) stands between Meetings and Companies.
+- **Navigation.** Eleven destinations: **Call preparation** (`/calls`, `G` then `D`) and **Tasks** (`/tasks`, `G` then `K`) stand between
+  Meetings and Companies.
 - **Search.** `Ctrl K` finds companies, people and open leads as well as screens, from two characters on.
 - **Record pages** (lead, company, search template). One title, `RecordTitle`: the page's `h1`, in the body,
   edited in place, with `Enter` to save. The header bar holds only the way back and the menus.

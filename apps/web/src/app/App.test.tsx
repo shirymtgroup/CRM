@@ -198,7 +198,7 @@ describe('navigation', () => {
     await renderSignedIn();
     const sidebar = screen.getByRole('navigation', { name: 'Main navigation' });
     expect(within(sidebar).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Today', 'Review', 'Lead flow', 'Outreach', 'Meetings', 'Tasks', 'Companies', 'Search templates', 'Lists', 'Reports',
+      'Today', 'Review', 'Lead flow', 'Outreach', 'Meetings', 'Call preparation', 'Tasks', 'Companies', 'Search templates', 'Lists', 'Reports',
     ]);
     expect(['Work', 'Research'].every((group) => within(sidebar).queryByText(group))).toBe(true);
     expect(within(screen.getByRole('navigation', { name: 'Main screens' })).getAllByRole('link').map((link) => link.textContent)).toEqual([

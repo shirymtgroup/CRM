@@ -12,14 +12,15 @@ const CHANNEL = 'public-changes';
  * facts, the template version and, for the score, the offerings. The research metrics (['leads', 'metrics', ...]) count
  * sessions and templates too; the template pages embed versions and sessions; the watch lists count their entries
  * and mark the excluded ones. Meeting lists and panels (['meetings', ...]) embed the company, lead, person and
- * organiser names, and a meeting's panel its tasks.
+ * organiser names, and a meeting's panel its tasks. The list of call preparations names their company, lead, meeting and
+ * person, and an open preparation shows its meeting.
  * Outreach (['drafts', ...]: the queue, the follow-ups due, a lead's first-approach choices and the outreach report)
  * computes its blockers from the contact, the lead, the do-not-contact entries and the settings, and names people.
  */
 export const ALSO_REFRESH: Readonly<Record<string, readonly (readonly string[])[]>> = {
   activities: [['leads', 'flow'], ['companies']],
   drafts: [['leads', 'flow'], ['leads', 'detail']],
-  meetings: [['leads', 'flow'], ['drafts', 'report']],
+  meetings: [['leads', 'flow'], ['drafts', 'report'], ['call_preps', 'list'], ['call_preps', 'meeting']],
   contacts: [['leads', 'flow'], ['leads', 'review'], ['leads', 'evidence'], ['companies'], ['meetings'], ['drafts']],
   evidence_facts: [['leads', 'review'], ['leads', 'evidence']],
   offerings: [['leads', 'review'], ['leads', 'evidence']],
@@ -29,9 +30,10 @@ export const ALSO_REFRESH: Readonly<Record<string, readonly (readonly string[])[
   tasks: [['leads', 'flow'], ['meetings', 'detail']],
   exclusions: [['leads', 'flow'], ['leads', 'review'], ['leads', 'pipeline'], ['companies'], ['watch_lists', 'detail'], ['drafts']],
   watch_list_entries: [['watch_lists']],
-  leads: [['companies'], ['meetings'], ['drafts']],
-  companies: [['leads', 'flow'], ['leads', 'detail'], ['leads', 'review'], ['leads', 'evidence'], ['leads', 'pipeline'], ['meetings'], ['drafts', 'report']],
-  profiles: [['meetings'], ['drafts']],
+  leads: [['companies'], ['meetings'], ['drafts'], ['call_preps', 'list']],
+  companies: [['leads', 'flow'], ['leads', 'detail'], ['leads', 'review'], ['leads', 'evidence'], ['leads', 'pipeline'], ['meetings'], ['drafts', 'report'],
+    ['call_preps', 'list']],
+  profiles: [['meetings'], ['drafts'], ['call_preps', 'list']],
   settings: [['drafts']],
 };
 

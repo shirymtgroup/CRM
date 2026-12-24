@@ -32,6 +32,8 @@ export const test = base.extend<E2eOptions & { backend: FakeBackend }>({
     const backend = new FakeBackend(data, backendOptions);
     await page.clock.setFixedTime(new Date(NOW));
     await page.addInitScript(([lang, colour]) => {
+      // The call tool's closed frame has no storage, and its policy is its own.
+      if (window.top !== window) return;
       if (window.sessionStorage.getItem('e2e.prefs') === null) {
         window.sessionStorage.setItem('e2e.prefs', '1');
         window.localStorage.setItem('ymt.language', lang);

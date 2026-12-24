@@ -4,6 +4,7 @@
 
 import { useId, useState, type SubmitEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { MEETING_KINDS, type MeetingKind } from '@ymt/domain';
 import { useProfile } from '@/features/auth/index.ts';
 import { CompanyPicker } from '@/features/companyPicker/components/CompanyPicker.tsx';
 import type { CompanyChoice } from '@/features/companyPicker/index.ts';
@@ -26,6 +27,14 @@ export type ScheduleFrom =
   | { kind: 'company'; company: CompanyChoice }
   /** From the Meetings screen; `start` is the empty time chosen in the week. */
   | { kind: 'anywhere'; start?: { date: string; time: string } };
+
+/** What is already known about a new meeting, for example from the call that agreed on it. */
+export interface MeetingPreset {
+  title: string;
+  /** ISO date-time. */
+  scheduled_at: string;
+  kind: MeetingKind;
+}
 
 const PROBLEM_KEYS: Record<MeetingProblem, StringKey> = {
   title: 'meetings.form.titleNeeded', titleLong: 'meetings.form.titleLong', time: 'meetings.form.timeNeeded', duration: 'meetings.form.durationInvalid',
@@ -111,7 +120,7 @@ function Attendees({ formId, companyId, contactIds, personIds, onContacts, onPeo
 
 interface MeetingFormProps {
   /** A new meeting from here, or the meeting to change. */
-  mode: { kind: 'new'; from: ScheduleFrom } | { kind: 'change'; meeting: MeetingItem };
+  mode: { kind: 'new'; from: ScheduleFrom; preset?: MeetingPreset } | { kind: 'change'; meeting: MeetingItem };
   onClose: () => void;
   /** After onClose. Of two address changes in one step only the last counts, so this one also takes `new` out. */
   onSaved?: (meeting: Meeting) => void;
@@ -124,14 +133,17 @@ function MeetingForm({ mode, onClose, onSaved }: MeetingFormProps) {
   const formId = useId();
   const existing = mode.kind === 'change' ? mode.meeting : null;
   const from = mode.kind === 'new' ? mode.from : null;
-  const start = existing ? localParts(existing.scheduled_at) : (from?.kind === 'anywhere' && from.start) || defaultStart();
+  const preset = mode.kind === 'new' ? mode.preset : undefined;
+  const given = existing ?? preset;
+  const start = given ? localParts(given.scheduled_at) : (from?.kind === 'anywhere' && from.start) || defaultStart();
 
   const fixedCompany: CompanyChoice | null = existing
     ? (existing.company ?? null)
     : from?.kind === 'lead' ? { id: from.lead.company_id, name: from.lead.company_name } : from?.kind === 'company' ? from.company : null;
   const [company, setCompany] = useState<CompanyChoice | null>(fixedCompany);
   const [leadId, setLeadId] = useState<string>(from?.kind === 'lead' ? String(from.lead.id) : '');
-  const [title, setTitle] = useState(existing?.title ?? '');
+  const [title, setTitle] = useState(given?.title ?? '');
+  const [kind, setKind] = useState<MeetingKind | null>(existing ? MEETING_KINDS.find((item) => item === existing.kind) ?? null : preset?.kind ?? 'video');
   const [date, setDate] = useState(start.date);
   const [time, setTime] = useState(start.time);
   const [duration, setDuration] = useState(String(existing?.duration_minutes ?? DEFAULT_DURATION));
@@ -149,7 +161,7 @@ function MeetingForm({ mode, onClose, onSaved }: MeetingFormProps) {
     : scheduleMeeting({ ...input, lead_id: leadId === '' ? null : Number(leadId), company_id: company?.id ?? null })), { invalidates: INVALIDATES });
 
   const input: MeetingInput = {
-    title, scheduled_at: toIso(date, time), duration_minutes: Number(duration), location, contact_ids: contactIds, person_ids: personIds,
+    title, kind, scheduled_at: toIso(date, time), duration_minutes: Number(duration), location, contact_ids: contactIds, person_ids: personIds,
   };
   const problems = meetingProblems(input);
   const needsWho = company === null && contactIds.length === 0;
@@ -200,6 +212,18 @@ function MeetingForm({ mode, onClose, onSaved }: MeetingFormProps) {
           <Textarea id={`${formId}-title`} rows={2} data-autofocus={companyFixed ? true : undefined} maxLength={TITLE_MAX} value={title}
             invalid={show('title') !== undefined} placeholder={t('meetings.form.purposePlaceholder')} onChange={(event) => setTitle(event.target.value)} />
         </FieldLabel>
+        <fieldset>
+          <legend className="mb-1 text-xs font-medium text-muted">{t('meetings.form.kind')}</legend>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {MEETING_KINDS.map((item) => (
+              <label key={item} htmlFor={`${formId}-kind-${item}`} className="flex min-h-8 cursor-pointer items-center gap-2 text-sm">
+                <input id={`${formId}-kind-${item}`} type="radio" name={`${formId}-kind`} value={item} checked={kind === item} onChange={() => setKind(item)}
+                  className="accent-[var(--primary)]" />
+                {t(`meetings.kind.${item}`)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <FieldLabel label={t('meetings.form.date')} htmlFor={`${formId}-date`} required error={show('time')}>
             <TextInput id={`${formId}-date`} type="date" value={date} invalid={show('time') !== undefined} onChange={(event) => setDate(event.target.value)} />
@@ -230,13 +254,14 @@ function MeetingForm({ mode, onClose, onSaved }: MeetingFormProps) {
 interface ScheduleMeetingDialogProps {
   /** Where the meeting is scheduled from; null keeps the dialog shut. */
   from: ScheduleFrom | null;
+  preset?: MeetingPreset;
   onClose: () => void;
   onSaved?: (meeting: Meeting) => void;
 }
 
-export function ScheduleMeetingDialog({ from, onClose, onSaved }: ScheduleMeetingDialogProps) {
+export function ScheduleMeetingDialog({ from, preset, onClose, onSaved }: ScheduleMeetingDialogProps) {
   // Mounted while open, so every opening starts from an empty form.
-  return from === null ? null : <MeetingForm mode={{ kind: 'new', from }} onClose={onClose} onSaved={onSaved} />;
+  return from === null ? null : <MeetingForm mode={{ kind: 'new', from, preset }} onClose={onClose} onSaved={onSaved} />;
 }
 
 export function ChangeMeetingDialog({ meeting, onClose }: { meeting: MeetingItem | null; onClose: () => void }) {

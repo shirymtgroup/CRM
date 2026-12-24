@@ -19,6 +19,7 @@ export function meetingRow(changes: Partial<MeetingItem> = {}): MeetingItem {
     attendee_person_ids: ['u1'],
     organizer_id: 'u1',
     status: 'scheduled',
+    kind: 'video',
     summary: null,
     decisions: null,
     cancel_reason: null,

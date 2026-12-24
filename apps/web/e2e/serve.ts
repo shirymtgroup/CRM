@@ -24,10 +24,13 @@ const TYPES: Record<string, string> = {
 
 interface HeaderRule {
   pattern: RegExp;
-  headers: [string, string][];
+  headers: [name: string, value: string | null][];
 }
 
-/** Cloudflare's _headers format: a path pattern (with * as a wildcard) on its own line, then indented "Name: value" lines. */
+/**
+ * Cloudflare's _headers format: a path pattern (with * as a wildcard) on its own line, then indented "Name: value" lines,
+ * or "! Name" to take away a header an earlier rule set (kept here as a null value).
+ */
 export function parseHeaders(text: string): HeaderRule[] {
   const rules: HeaderRule[] = [];
   for (const line of text.split(/\r?\n/)) {
@@ -39,6 +42,10 @@ export function parseHeaders(text: string): HeaderRule[] {
     }
     const at = line.indexOf(':');
     const rule = rules.at(-1);
+    if (rule && line.trim().startsWith('!')) {
+      rule.headers.push([line.trim().slice(1).trim(), null]);
+      continue;
+    }
     if (rule && at > 0) rule.headers.push([line.slice(0, at).trim(), line.slice(at + 1).trim()]);
   }
   return rules;
@@ -50,12 +57,15 @@ export function forFakeSupabase(value: string): string {
 }
 
 function headersFor(rules: readonly HeaderRule[], path: string): Record<string, string> {
-  const headers: Record<string, string> = {};
+  const headers = new Map<string, string>();
   for (const rule of rules) {
     if (!rule.pattern.test(path)) continue;
-    for (const [name, value] of rule.headers) headers[name] = name.toLowerCase() === 'content-security-policy' ? forFakeSupabase(value) : value;
+    for (const [name, value] of rule.headers) {
+      if (value === null) headers.delete(name);
+      else headers.set(name, name.toLowerCase() === 'content-security-policy' ? forFakeSupabase(value) : value);
+    }
   }
-  return headers;
+  return Object.fromEntries(headers);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

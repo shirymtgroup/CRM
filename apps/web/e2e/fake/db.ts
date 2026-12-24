@@ -6,7 +6,7 @@ import { SCHEMA, tableShape, type Row } from './schema.ts';
 
 /** Tables whose changes the real audit trigger records (supabase/migrations/20261209000002_access.sql). */
 const AUDITED = new Set(['profiles', 'settings', 'companies', 'contacts', 'search_templates', 'search_template_versions', 'search_sessions',
-  'leads', 'exclusions', 'drafts', 'meetings', 'tasks', 'watch_lists', 'offerings', 'message_templates']);
+  'leads', 'exclusions', 'drafts', 'meetings', 'tasks', 'watch_lists', 'offerings', 'message_templates', 'call_tools', 'call_preps']);
 
 export interface Seed {
   /** The signed-in person (a profile id). */

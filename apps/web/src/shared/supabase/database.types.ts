@@ -153,6 +153,105 @@ export type Database = {
           },
         ]
       }
+      call_preps: {
+        Row: {
+          company_id: number
+          created_at: string
+          id: number
+          lead_id: number | null
+          meeting_id: number | null
+          state: NonNullable<Json>
+          summarised_at: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: number
+          created_at?: string
+          id?: number
+          lead_id?: number | null
+          meeting_id?: number | null
+          state?: NonNullable<Json>
+          summarised_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          company_id?: number
+          created_at?: string
+          id?: number
+          lead_id?: number | null
+          meeting_id?: number | null
+          state?: NonNullable<Json>
+          summarised_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "call_preps_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "call_preps_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "call_preps_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "meetings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "call_preps_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      call_tools: {
+        Row: {
+          created_at: string
+          file_name: string
+          html: string
+          id: number
+          uploaded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_name: string
+          html: string
+          id?: number
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          html?: string
+          id?: number
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "call_tools_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       companies: {
         Row: {
           brief: NonNullable<Json>
@@ -919,6 +1018,7 @@ export type Database = {
           decisions: string | null
           duration_minutes: number
           id: number
+          kind: string | null
           lead_id: number | null
           location: string | null
           organizer_id: string | null
@@ -939,6 +1039,7 @@ export type Database = {
           decisions?: string | null
           duration_minutes?: number
           id?: number
+          kind?: string | null
           lead_id?: number | null
           location?: string | null
           organizer_id?: string | null
@@ -958,6 +1059,7 @@ export type Database = {
           decisions?: string | null
           duration_minutes?: number
           id?: number
+          kind?: string | null
           lead_id?: number | null
           location?: string | null
           organizer_id?: string | null
@@ -1751,6 +1853,7 @@ export type Database = {
           decisions: string | null
           duration_minutes: number
           id: number
+          kind: string | null
           lead_id: number | null
           location: string | null
           organizer_id: string | null
@@ -1770,6 +1873,7 @@ export type Database = {
         Args: {
           p_contact_ids?: number[]
           p_duration_minutes?: number
+          p_kind?: string
           p_location?: string
           p_meeting_id: number
           p_person_ids?: string[]
@@ -1787,6 +1891,7 @@ export type Database = {
           decisions: string | null
           duration_minutes: number
           id: number
+          kind: string | null
           lead_id: number | null
           location: string | null
           organizer_id: string | null
@@ -1931,6 +2036,7 @@ export type Database = {
           decisions: string | null
           duration_minutes: number
           id: number
+          kind: string | null
           lead_id: number | null
           location: string | null
           organizer_id: string | null
@@ -2721,6 +2827,7 @@ export type Database = {
           p_company_id?: number
           p_contact_ids?: number[]
           p_duration_minutes?: number
+          p_kind?: string
           p_lead_id?: number
           p_location?: string
           p_person_ids?: string[]
@@ -2738,6 +2845,7 @@ export type Database = {
           decisions: string | null
           duration_minutes: number
           id: number
+          kind: string | null
           lead_id: number | null
           location: string | null
           organizer_id: string | null

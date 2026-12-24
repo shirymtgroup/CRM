@@ -40,7 +40,7 @@ const contact = (changes: Partial<Contact> = {}): Contact => ({
   opted_out_at: null, status: 'confirmed', ...changes,
 });
 const meeting = (changes: Partial<Meeting> = {}): Meeting => ({
-  id: 40, status: 'scheduled', scheduled_at: '2026-12-20T09:00:00+00:00', created_at: '2026-11-10T08:00:00+00:00', lead_id: 1, ...changes,
+  id: 40, status: 'scheduled', scheduled_at: '2026-12-20T09:00:00+00:00', created_at: '2026-11-10T08:00:00+00:00', lead_id: 1, kind: null, ...changes,
 });
 
 describe('followupSettings', () => {
@@ -146,7 +146,7 @@ describe('boardCardFor', () => {
     expect(card).toEqual({
       id: 1, company_id: 7, board_status: 'not_started', company_name: 'Arava', company_kind: 'company', status: 'open', stage: 'approach', business_need: 'A distributor in Japan', deal_model: 'retainer',
       expected_value_usd: 20000, owner_id: 'u1', owner_name: 'Shir', target_country: 'Japan',
-      need_type: 'market_entry_distribution', created_at: '2026-11-01T08:00:00+00:00', replied_at: null,
+      need_type: 'market_entry_distribution', created_at: '2026-11-01T08:00:00+00:00', replied_at: null, meeting_kind: null,
       flow: { step: 'approved', since: '2026-11-02T08:00:00.000Z', next: { kind: 'find_route' }, skipped: ['message', 'waiting', 'replied', 'meeting'] },
       contact: null, last_action: null, next_task: null, next_date: null,
     });
@@ -213,6 +213,8 @@ describe('boardCardFor', () => {
   it('or the time of the upcoming meeting', () => {
     const card = boardCardFor(row({}, { meetings: [meeting()] }), SETTINGS, NOW);
     expect(card?.flow).toMatchObject({ step: 'meeting', next: { kind: 'meeting_upcoming', meeting_id: 40, at: '2026-12-20T09:00:00.000Z' } });
+    expect(card?.meeting_kind).toBeNull();
+    expect(boardCardFor(row({ stage: 'meeting' }, { meetings: [meeting({ kind: 'phone' })] }), SETTINGS, NOW)?.meeting_kind).toBe('phone');
     expect(card?.next_date).toBe('2026-12-20T09:00:00.000Z');
   });
 
@@ -314,7 +316,7 @@ describe('fetchLeadFlowBoard', () => {
     const select = String(cards[0]?.argsOf('select')?.[0]);
     for (const part of [
       'owner:profiles!leads_owner_id_fkey(display_name)', 'company:companies(', 'contacts(', 'opted_out_at, status)', 'meetings(',
-      'lead_id)', 'tasks(id, description, due_date, done)', 'excluded:exclusions(id)', 'drafts(', 'approach_step', 'outbound:activities(occurred_at, channel)', 'stage_changed_at', 'expected_value_usd',
+      'lead_id, kind)', 'tasks(id, description, due_date, done)', 'excluded:exclusions(id)', 'drafts(', 'approach_step', 'outbound:activities(occurred_at, channel)', 'stage_changed_at', 'expected_value_usd',
     ]) expect(select).toContain(part);
     expect(cards[0]?.calls.slice(1)).toEqual([
       ['eq', 'company.tasks.done', false],

@@ -34,7 +34,7 @@ const JSON_LISTS = new Set(['flags', 'unknowns', 'customer_markets', 'customer_t
 
 /** Columns of migration 12 the generated types may not know yet. */
 const EXTRA_COLUMNS: Record<string, Record<string, Value>> = {
-  meetings: { attendee_contact_ids: [], attendee_person_ids: [], cancel_reason: null },
+  meetings: { attendee_contact_ids: [], attendee_person_ids: [], cancel_reason: null, kind: null },
 };
 
 /** Defaults the database itself sets that are not the type's empty value. */

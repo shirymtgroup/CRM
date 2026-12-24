@@ -2,6 +2,7 @@
 // lead and company pages.
 
 import { useMemo } from 'react';
+import { MEETING_KINDS } from '@ymt/domain';
 import { useFormat, useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { daysBetween, localDay } from '@/shared/lib/days.ts';
 import type { Tone } from '@/shared/ui/index.ts';
@@ -13,6 +14,8 @@ const STATE_KEYS: Record<MeetingState, StringKey> = {
 };
 
 export interface MeetingText {
+  /** "Phone call", "Video call", "In person"; null when the meeting does not say. */
+  kindLabel: (kind: string | null) => string | null;
   stateLabel: (state: MeetingState) => string;
   /** "Today", "Tomorrow", "Yesterday" or the long date of a local day. */
   dayLabel: (day: string) => string;
@@ -33,6 +36,10 @@ export function useMeetingText(now: Date = new Date()): MeetingText {
       return format.longDate(`${day}T12:00:00`);
     };
     return {
+      kindLabel: (kind) => {
+        const known = MEETING_KINDS.find((item) => item === kind);
+        return known ? t(`meetings.kind.${known}`) : null;
+      },
       stateLabel: (state) => t(STATE_KEYS[state]),
       dayLabel,
       when: (at) => {

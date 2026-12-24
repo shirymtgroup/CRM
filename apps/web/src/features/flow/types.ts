@@ -25,7 +25,7 @@ export type FlowBoardRow = Pick<Tables<'leads'>, 'id' | 'company_id' | 'status' 
     /** The confirmed and the suggested people of the company (not the dismissed ones). */
     contacts: FlowContactRow[];
     /** Every meeting of the company, whatever the lead. */
-    meetings: Pick<Tables<'meetings'>, 'id' | 'status' | 'scheduled_at' | 'created_at' | 'lead_id'>[];
+    meetings: Pick<Tables<'meetings'>, 'id' | 'status' | 'scheduled_at' | 'created_at' | 'lead_id' | 'kind'>[];
     tasks: Pick<Tables<'tasks'>, 'id' | 'description' | 'due_date' | 'done'>[];
     /** Every message out to the company, in the CRM or outside it. */
     outbound: Pick<Tables<'activities'>, 'occurred_at' | 'channel'>[];
@@ -71,6 +71,8 @@ export interface LeadFlowBoardCard {
   board_status: BoardStatus;
   /** Where the lead stands and the one next action that moves it on. */
   flow: LeadFlow;
+  /** How the meeting of the next step is held; null when there is none or it does not say. */
+  meeting_kind: string | null;
   /** The person to talk to: not opted out, role-checked first, then the oldest (rule R-FLOW-15). */
   contact: FlowContact | null;
   /** The latest of: last message out (in the CRM or outside it), the reply, the last meeting that took place (rule R-FLOW-17). */

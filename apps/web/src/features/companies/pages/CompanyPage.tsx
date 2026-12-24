@@ -4,10 +4,11 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Briefcase, Building2, CalendarPlus, Ellipsis, ListTodo, Trash2 } from 'lucide-react';
+import { Briefcase, Building2, CalendarPlus, Ellipsis, ListTodo, Presentation, Trash2 } from 'lucide-react';
 import { ActivityComposer } from '@/features/activities/components/ActivityComposer.tsx';
 import { ActivityTimeline } from '@/features/activities/components/ActivityTimeline.tsx';
 import { companyTimelineQuery } from '@/features/activities/index.ts';
+import { useOpenCallPrep } from '@/features/calls/hooks/useOpenCallPrep.ts';
 import { PeopleSection } from '@/features/contacts/components/PeopleSection.tsx';
 import { LeadLinkCard } from '@/features/leads/components/LeadLinkCard.tsx';
 import { NewLeadDialog } from '@/features/leads/components/NewLeadDialog.tsx';
@@ -53,6 +54,7 @@ function CompanyRecord({ company }: { company: CompanyDetail }) {
   const labels = { name: t('companies.field.name'), industry: t('companies.field.industry'), country: t('companies.field.country') };
   const editLabel = (field: string) => t('companies.editField', { field });
   const navigate = useNavigate();
+  const { openCall } = useOpenCallPrep();
   const toast = useToast();
   const confirm = useConfirm();
   const [tab, setTab] = useState<TabKey>('activity');
@@ -108,6 +110,7 @@ function CompanyRecord({ company }: { company: CompanyDetail }) {
               align="end"
               items={[
                 { key: 'lead', label: t('leads.lead'), icon: Briefcase, onSelect: () => setNewLead(true) },
+                { key: 'call', label: t('nav.calls'), icon: Presentation, onSelect: () => { void openCall(company.id); } },
                 { key: 'meeting', label: t('meetings.lead.meeting'), icon: CalendarPlus, onSelect: () => setScheduling(true) },
                 { key: 'task', label: t('tasks.task'), icon: ListTodo, onSelect: () => setNewTask(true) },
               ]}
