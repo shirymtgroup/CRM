@@ -519,6 +519,7 @@ export const en = {
   'leads.add': 'Add',
   'leads.editField': 'Edit: {field}',
   'leads.needRequired': 'A lead needs a business need.',
+  'leads.countryRequired': 'A lead needs a target country.',
   'leads.modelRequired': 'A lead needs a model.',
   'leads.amountInvalid': 'Enter a whole amount in dollars, zero or more.',
   'leads.saveFailed': 'The change was not saved. Try again.',
