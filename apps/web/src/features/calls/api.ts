@@ -66,21 +66,24 @@ export function callPrepsQuery() {
 }
 
 const DETAIL_COLUMNS = `*,
-  company:companies(id, name, sector, country, employees_min, employees_max, revenue_usd_min, revenue_usd_max,
+  company:companies(id, name, sector, country, employees_min, employees_max, revenue_usd_min, revenue_usd_max, industry, description, notes, brief,
     contacts(id, full_name, job_title, email, phone, status, verified, lead_id, opted_out_at, preferred_language)),
-  lead:leads(id, business_need, reason_to_act, target_country, service_code),
+  lead:leads(id, business_need, reason_to_act, target_country, service_code, proposed_service),
   meeting:meetings(attendee_contact_ids)`;
 
 export type CallPrepContact = Pick<Tables<'contacts'>,
   'id' | 'full_name' | 'job_title' | 'email' | 'phone' | 'status' | 'verified' | 'lead_id' | 'opted_out_at' | 'preferred_language'>;
 
 export type CallPrep = Tables<'call_preps'> & {
-  company: Pick<Tables<'companies'>, 'id' | 'name' | 'sector' | 'country' | 'employees_min' | 'employees_max' | 'revenue_usd_min' | 'revenue_usd_max'>
+  company: Pick<Tables<'companies'>, 'id' | 'name' | 'sector' | 'country' | 'employees_min' | 'employees_max' | 'revenue_usd_min' | 'revenue_usd_max'
+    | 'industry' | 'description' | 'notes' | 'brief'>
     & { contacts: CallPrepContact[] };
-  lead: Pick<Tables<'leads'>, 'id' | 'business_need' | 'reason_to_act' | 'target_country' | 'service_code'> | null;
+  lead: Pick<Tables<'leads'>, 'id' | 'business_need' | 'reason_to_act' | 'target_country' | 'service_code' | 'proposed_service'> | null;
   meeting: Pick<Tables<'meetings'>, 'attendee_contact_ids'> | null;
   /** What was written in the company's last summarised call; read for a preparation that has nothing written in it yet. */
   previous: Json | null;
+  /** How someone last reached out to the company, or it to us; read with `previous`. */
+  last_channel: string | null;
 };
 
 /** One preparation with what the CRM knows about its company; null when there is no such preparation. */
@@ -90,12 +93,14 @@ export function callPrepQuery(id: number) {
     // The tool starts from this answer, so an old one would bring back answers someone has changed since.
     gcTime: 0,
     queryFn: async (): Promise<CallPrep | null> => {
-      const prep = unwrap<Omit<CallPrep, 'previous'> | null>(await supabase.from('call_preps').select(DETAIL_COLUMNS).eq('id', id).maybeSingle());
+      const prep = unwrap<Omit<CallPrep, 'previous' | 'last_channel'> | null>(await supabase.from('call_preps').select(DETAIL_COLUMNS).eq('id', id).maybeSingle());
       if (prep === null) return null;
-      if (Object.keys(prep.state).length > 0) return { ...prep, previous: null };
+      if (Object.keys(prep.state).length > 0) return { ...prep, previous: null, last_channel: null };
       const last = unwrap<{ state: Json } | null>(await supabase.from('call_preps').select('state').eq('company_id', prep.company_id)
         .not('summarised_at', 'is', null).order('summarised_at', { ascending: false }).limit(1).maybeSingle());
-      return { ...prep, previous: last?.state ?? null };
+      const touch = unwrap<{ channel: string } | null>(await supabase.from('activities').select('channel').eq('company_id', prep.company_id)
+        .in('channel', ['phone', 'email', 'linkedin']).order('occurred_at', { ascending: false }).limit(1).maybeSingle());
+      return { ...prep, previous: last?.state ?? null, last_channel: touch?.channel ?? null };
     },
   });
 }

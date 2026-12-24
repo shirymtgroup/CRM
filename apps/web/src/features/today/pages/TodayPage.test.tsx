@@ -90,6 +90,7 @@ describe('TodayPage', () => {
     const overdue = section('Overdue');
     expect(overdue.getByRole('link', { name: 'Summarize' })).toHaveAttribute('href', '/meetings?meeting=70');
     expect(section('Next 7 days').getByRole('link', { name: /Negev Water.*Second call/ })).toHaveAttribute('href', '/meetings?meeting=71');
+    expect(section('Next 7 days').getAllByRole('link', { name: 'Call preparation' }).map((link) => link.getAttribute('href'))).toContain('/calls/meeting/71');
   });
 
   it('says each thing once: the drafts no card asks for are one row, and there are no tiles', async () => {

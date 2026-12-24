@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CallPrep, CallPrepContact } from './api.ts';
-import { BRIDGE_VERSION, MAX_TOOL_BYTES, isHeldNow, meetingMessage, openMessage, readMessage, toolProblem } from './bridge.ts';
+import { BRIDGE_VERSION, MAX_TOOL_BYTES, contactCorrection, isHeldNow, meetingMessage, openMessage, readMessage, toolProblem } from './bridge.ts';
 
 const contact = (id: number, extra: Partial<CallPrepContact> = {}): CallPrepContact => ({
   id, full_name: `Person ${id}`, job_title: 'CEO', email: null, phone: null, status: 'confirmed', verified: false, lead_id: null, opted_out_at: null,
@@ -9,9 +9,10 @@ const contact = (id: number, extra: Partial<CallPrepContact> = {}): CallPrepCont
 
 function prep(extra: Partial<CallPrep> = {}, contacts: CallPrepContact[] = []): CallPrep {
   return {
-    id: 1, company_id: 2, lead_id: 3, meeting_id: null, meeting: null, previous: null, state: {}, summarised_at: null, updated_by: null, created_at: '', updated_at: '',
-    company: { id: 2, name: 'Arava', sector: 'agri_food', country: 'Israel', employees_min: 50, employees_max: null, revenue_usd_min: 1, revenue_usd_max: 9, contacts },
-    lead: { id: 3, business_need: 'A distributor', reason_to_act: 'New product', target_country: 'India', service_code: 'GL-6' },
+    id: 1, company_id: 2, lead_id: 3, meeting_id: null, meeting: null, previous: null, last_channel: null, state: {}, summarised_at: null, updated_by: null, created_at: '', updated_at: '',
+    company: { id: 2, name: 'Arava', sector: 'agri_food', country: 'Israel', employees_min: 50, employees_max: null, revenue_usd_min: 1, revenue_usd_max: 9, industry: 'Irrigation', description: 'Drip lines',
+      notes: null, brief: {}, contacts },
+    lead: { id: 3, business_need: 'A distributor', reason_to_act: 'New product', target_country: 'India', service_code: 'GL-6', proposed_service: null },
     ...extra,
   };
 }
@@ -99,7 +100,32 @@ describe('openMessage', () => {
     expect(openMessage(prep({ lead: null, lead_id: null }), 'Shir')).toMatchObject({ contact: null, language: null, target_country: null, notes: '' });
   });
 
-  it('a preparation already begun opens as it was left', () => {
-    expect(openMessage(prep({ state: { slide: 4 } }), 'Shir')).toEqual({ ymt: 'crm', type: 'open', state: { slide: 4 } });
+  it('a preparation already begun opens as it was left, with the card as it is now', () => {
+    const begun = prep({ state: { slide: 4 }, summarised_at: 'x' }, [contact(1)]);
+    expect(openMessage(begun, 'Shir')).toMatchObject({ state: { slide: 4 }, summarised: true, contact: { name: 'Person 1' } });
+  });
+
+  it('tells what the CRM knows, the brief before the description', () => {
+    const base = prep({ last_channel: 'email' });
+    expect(openMessage(base, 'Shir')).toMatchObject({ last_channel: 'email', known: { need: 'A distributor', industry: 'Irrigation', about: 'Drip lines' } });
+    expect(openMessage({ ...base, company: { ...base.company, brief: { about: 'Makes drip lines' } } }, 'Shir')).toMatchObject({ known: { about: 'Makes drip lines' } });
+  });
+});
+
+describe('contactCorrection', () => {
+  const card = prep({}, [contact(1, { phone: '+972-1' })]);
+  const person = { name: 'Person 1', role: '', phone: '', email: '' };
+
+  it('R-CALL-09: finds what the call corrected, and never an empty part', () => {
+    expect(contactCorrection(card, { ...person, phone: '+972-2', email: 'a@b.example', role: 'CEO' })).toEqual({ id: 1, name: 'Person 1', changes: { phone: '+972-2', email: 'a@b.example' } });
+    expect(contactCorrection(card, person)).toBeNull();
+    expect(contactCorrection(card, { ...person, name: 'Someone else', phone: '1' })).toBeNull();
+    expect(contactCorrection(card, null)).toBeNull();
+  });
+
+  it('reads the person of a summary', () => {
+    const summary = (value: unknown) => readMessage({ ymt: 'call', type: 'summary', state: {}, text: 'x', person: value });
+    expect(summary({ name: ' Noa ', phone: 5 })).toMatchObject({ person: { name: 'Noa', role: '', phone: '', email: '' } });
+    expect(summary(undefined)).toMatchObject({ person: null });
   });
 });

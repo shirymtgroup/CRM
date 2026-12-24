@@ -59,11 +59,11 @@ describe('the preparations', () => {
   });
 
   it('a new one is read with what was written in the call before', async () => {
-    const made = answerInTurn(ok({ id: 9, company_id: 1, state: {} }), ok({ state: { lead: 'x' } }));
-    await expect(runQuery(callPrepQuery(9))).resolves.toMatchObject({ previous: { lead: 'x' } });
+    const made = answerInTurn(ok({ id: 9, company_id: 1, state: {} }), ok({ state: { lead: 'x' } }), ok({ channel: 'email' }));
+    await expect(runQuery(callPrepQuery(9))).resolves.toMatchObject({ previous: { lead: 'x' }, last_channel: 'email' });
     expect(made[1]?.calls).toContainEqual(['not', 'summarised_at', 'is', null]);
-    answerInTurn(ok({ id: 9, company_id: 1, state: {} }), ok(null));
-    await expect(runQuery(callPrepQuery(9))).resolves.toMatchObject({ previous: null });
+    answerInTurn(ok({ id: 9, company_id: 1, state: {} }), ok(null), ok(null));
+    await expect(runQuery(callPrepQuery(9))).resolves.toMatchObject({ previous: null, last_channel: null });
     const begun = answerInTurn(ok({ id: 9, company_id: 1, state: { slide: 2 } }));
     await expect(runQuery(callPrepQuery(9))).resolves.toMatchObject({ previous: null });
     expect(begun).toHaveLength(1);
