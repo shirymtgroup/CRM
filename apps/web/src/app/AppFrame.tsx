@@ -71,8 +71,9 @@ export function AppFrame({ account, children }: AppFrameProps) {
         <CollapseButton collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
       </aside>
 
-      {/* The content sheet. `relative`: a SidePanel opens over its end edge. */}
-      <div className="relative flex min-h-dvh min-w-0 flex-col bg-surface pb-[calc(58px+env(safe-area-inset-bottom))] md:m-2 md:ms-0 md:min-h-0 md:overflow-hidden md:rounded-panel md:border md:border-line md:pb-0 md:shadow-e1">
+      {/* The content sheet. `relative`: a SidePanel opens over its end edge. On a phone the window itself scrolls, so what
+          sticks out sideways (a hidden tooltip near the edge) is cut here: it would make the whole page wider than the screen. */}
+      <div className="relative flex min-h-dvh min-w-0 flex-col bg-surface max-md:overflow-x-clip pb-[calc(58px+env(safe-area-inset-bottom))] md:m-2 md:ms-0 md:min-h-0 md:overflow-hidden md:rounded-panel md:border md:border-line md:pb-0 md:shadow-e1">
         <header className="no-print sticky top-0 z-30 flex min-h-[52px] shrink-0 flex-wrap items-center gap-x-2 border-b border-line bg-surface/90 px-3 backdrop-blur md:static md:min-h-[var(--head-h)] md:gap-x-3 md:bg-transparent md:px-5 md:backdrop-blur-none">
           <img src="/brand/ymt-mark.svg" alt="" className="brand-mark-light h-[13px] w-[34px] shrink-0 md:hidden" />
           <img src="/brand/ymt-mark-dark.svg" alt="" className="brand-mark-dark h-[13px] w-[34px] shrink-0 md:hidden" />

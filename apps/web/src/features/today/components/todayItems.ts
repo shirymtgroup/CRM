@@ -10,14 +10,16 @@ import type { TaskWithCompany } from '@/features/tasks/index.ts';
 import { addDays, dayOf } from '@/shared/lib/days.ts';
 import type { PendingDraft } from '../api.ts';
 
-/** In the order of the page: the day itself comes first. */
-export const TODAY_SECTIONS = ['today', 'overdue', 'week'] as const;
+/** In the order of the page: the day itself comes first. `check` is what the app dated by itself, apart from what a person dated. */
+export const TODAY_SECTIONS = ['today', 'overdue', 'check', 'week'] as const;
 export type TodaySection = (typeof TODAY_SECTIONS)[number];
 export const WEEK_DAYS = 7;
 
 export type TodayItem =
   /** A lead whose next step is its owner's, or that has a meeting coming. `day` is null when the step has no date. */
   | { kind: 'card'; key: string; day: string | null; card: LeadFlowBoardCard }
+  /** The leads of one person whose same step came due by the app's own count of days, as one row that opens to the leads. */
+  | { kind: 'check'; key: string; day: string; cards: readonly LeadFlowBoardCard[]; count: number }
   /** A task with a due date. */
   | { kind: 'task'; key: string; day: string; task: TaskWithCompany }
   /** All leads that wait for review, as one row that leads to Review. */
@@ -32,6 +34,7 @@ export type TodayItem =
 export interface TodayLists {
   overdue: TodayItem[];
   today: TodayItem[];
+  check: TodayItem[];
   week: TodayItem[];
   /** The earliest dated item after the coming week, for the "you are clear" block. */
   later: TodayItem | null;
@@ -59,12 +62,35 @@ function isSaidByTask(card: LeadFlowBoardCard, taskIds: ReadonlySet<number>): bo
   return card.next_task !== null && card.next_task.due_date !== null && taskIds.has(card.next_task.id) && !OWN_MOMENT.includes(card.flow.next.kind);
 }
 
+/** Whether the step came due by the app's count of days since the last message: nobody set that date, so it is not late. */
+function isDueByCount(card: LeadFlowBoardCard, today: string): boolean {
+  const day = dayOfCard(card);
+  return (card.next_task === null || card.next_task.due_date === null) && !OWN_MOMENT.includes(card.flow.next.kind) && day !== null && day <= today;
+}
+
+/** One row for each person and step; a lead that is alone in its row is shown as itself. */
+function checkItems(cards: readonly LeadFlowBoardCard[]): TodayItem[] {
+  const groups = new Map<string, LeadFlowBoardCard[]>();
+  for (const card of cards) {
+    const key = `${card.flow.next.kind}-${card.owner_id ?? 'none'}`;
+    groups.set(key, [...(groups.get(key) ?? []), card]);
+  }
+  return [...groups].flatMap(([key, group]): TodayItem[] => {
+    const sorted = group.toSorted((a, b) => (dayOfCard(a) ?? '').localeCompare(dayOfCard(b) ?? '') || a.company_name.localeCompare(b.company_name));
+    const [first] = sorted;
+    if (first === undefined) return [];
+    if (sorted.length === 1) return [{ kind: 'card', key: `card-${first.id}`, day: dayOfCard(first), card: first }];
+    return [{ kind: 'check', key: `check-${key}`, day: dayOfCard(first) ?? '', cards: sorted, count: sorted.length }];
+  });
+}
+
 /** How many of the cards wait for a review decision. */
 function reviewCount(cards: readonly LeadFlowBoardCard[]): number {
   return cards.filter(awaitingReview).length;
 }
 
 function sectionOf(item: TodayItem, today: string): TodaySection | 'later' {
+  if (item.kind === 'check' || (item.kind === 'card' && isDueByCount(item.card, today))) return 'check';
   if (item.day === null) {
     // A meeting that ended without a summary is late by definition; any other undated step is for today.
     return item.kind === 'card' && item.card.flow.next.kind === 'summarize' ? 'overdue' : 'today';
@@ -76,7 +102,7 @@ function sectionOf(item: TodayItem, today: string): TodaySection | 'later' {
   return item.day <= addDays(today, WEEK_DAYS) ? 'week' : 'later';
 }
 
-const ORDER = { meeting: 0, task: 1, card: 2, review: 3, drafts: 4, prepare: 5 } as const;
+const ORDER = { meeting: 0, task: 1, card: 2, check: 3, review: 4, drafts: 5, prepare: 6 } as const;
 
 /** Meetings by their hour, then tasks, then the steps of the leads, then the piles. */
 function rank(item: TodayItem): number {
@@ -88,8 +114,6 @@ function startOf(item: TodayItem): string {
   if (item.kind === 'meeting') return new Date(item.meeting.scheduled_at).toISOString();
   return item.kind === 'card' && item.card.flow.next.kind === 'meeting_upcoming' && typeof item.card.flow.next.at === 'string' ? item.card.flow.next.at : '';
 }
-
-const isFollowup = (item: TodayItem): boolean => item.kind === 'card' && item.card.flow.next.kind === 'followup';
 
 /** The meetings a card already shows as its next step. */
 function meetingsOnCards(cards: readonly LeadFlowBoardCard[]): Set<unknown> {
@@ -135,6 +159,7 @@ export function onlyMine<Sources extends Pick<TodaySources, 'cards' | 'tasks' | 
 /** The person a row waits for, or null for a pile and for what nobody owns. */
 export function personOf(item: TodayItem): string | null {
   if (item.kind === 'card') return item.card.owner_name;
+  if (item.kind === 'check') return item.cards[0]?.owner_name ?? null;
   if (item.kind === 'task') return item.task.assignee?.display_name ?? null;
   return item.kind === 'meeting' ? item.meeting.organizer?.display_name ?? null : null;
 }
@@ -143,7 +168,8 @@ export function personOf(item: TodayItem): string | null {
  * Row sources (DESIGN.md 7.2): cards whose next step waits on their owner, meetings to come, meetings that wait for a
  * summary, tasks with a due date. Cards that wait for review are one row, and so are those before their first message
  * without a date; closed cards and cards that wait on the company are left out. A task that dates its card is listed
- * alone. Meetings that no card shows come as meeting rows, and drafts that no card asks for are one row.
+ * alone. A step that came due by the app's own count of days is under `check`, never overdue: only a date a person set, or
+ * a meeting without its summary, is late. Meetings that no card shows come as meeting rows, and drafts that no card asks for are one row.
  */
 export function todayLists({ cards, tasks, today, meetings = [], drafts = [], now = new Date() }: TodaySources): TodayLists {
   const review = reviewCount(cards);
@@ -152,8 +178,10 @@ export function todayLists({ cards, tasks, today, meetings = [], drafts = [], no
   const taskIds = new Set(dated.map((task) => task.id));
   const active = cards.filter((card) => !awaitingReview(card) && (needsYou(card) || card.flow.next.kind === 'meeting_upcoming'));
   const preparing = active.filter(isUndatedPreparation).length;
+  const listed = active.filter((card) => !isUndatedPreparation(card) && !isSaidByTask(card, taskIds));
   const items: TodayItem[] = [
-    ...active.filter((card) => !isUndatedPreparation(card) && !isSaidByTask(card, taskIds))
+    ...checkItems(listed.filter((card) => isDueByCount(card, today))),
+    ...listed.filter((card) => !isDueByCount(card, today))
       .map((card): TodayItem => ({ kind: 'card', key: `card-${card.id}`, day: dayOfCard(card), card })),
     ...meetingItems(cards, meetings, now),
     ...(review > 0 ? [{ kind: 'review', key: 'review', day: null, count: review } satisfies TodayItem] : []),
@@ -166,7 +194,7 @@ export function todayLists({ cards, tasks, today, meetings = [], drafts = [], no
     return rank(a) - rank(b) || startOf(a).localeCompare(startOf(b)) || a.key.localeCompare(b.key, 'en', { numeric: true });
   });
 
-  const lists: TodayLists = { overdue: [], today: [], week: [], later: null, waiting: 0 };
+  const lists: TodayLists = { overdue: [], today: [], check: [], week: [], later: null, waiting: 0 };
   for (const item of items) {
     const section = sectionOf(item, today);
     if (section === 'later') lists.later ??= item;
@@ -176,7 +204,5 @@ export function todayLists({ cards, tasks, today, meetings = [], drafts = [], no
       if (!coming) lists.waiting += 'count' in item ? item.count : 1;
     }
   }
-  // Late follow-ups can be many: a task or a summary that is late stays above them.
-  lists.overdue.sort((a, b) => Number(isFollowup(a)) - Number(isFollowup(b)));
   return lists;
 }

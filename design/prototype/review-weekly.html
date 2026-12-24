@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>סקירה לישיבת WEEKLY</title>
+<style>
+:root{--bg:#F3F5F8;--card:#fff;--line:#DDE3EB;--fg:#0F1B2D;--muted:#45556B;--blue:#0B5CAD;--soft:#E9F2FD;--ok:#17633F;--okbg:#E3F4EA;--warn:#7A4B00;--warnbg:#FDF0D5;--no:#9B2C2C;--nobg:#FBE9E9}
+*{box-sizing:border-box}h1,h2,h3,p{margin:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:18px/1.5 Heebo,"Segoe UI",Arial,sans-serif;display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--fg);min-height:48px;padding:8px 20px}
+button:focus-visible{outline:4px solid #8fc1f5;outline-offset:2px}
+button:hover{border-color:var(--blue)}
+.go{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:22px 32px;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:20px;color:var(--muted);margin-bottom:18px}
+.bar{flex:1;display:flex;gap:5px}.bar i{flex:1;height:8px;border-radius:4px;background:#D5DCE6}
+.bar .yes{background:#1f8a57}.bar .check{background:#d48a12}.bar .no{background:#c25050}.bar .cur{background:var(--blue)}
+.hero{display:flex;gap:18px;align-items:center;margin-bottom:18px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:18px}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 20px}
+.fact h2{font-size:17px;color:var(--muted);font-weight:500}.fact b{display:block;font-size:26px;line-height:1.35}.fact .ask2{color:var(--warn)}.fact .unk{color:var(--muted)}
+.fact p{font-size:17px;color:var(--muted)}.fact a{color:var(--blue)}
+.logo{width:64px;height:64px;border-radius:16px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:26px;font-weight:800;flex:none}
+.hero h1{font-size:clamp(28px,3.2vw,38px);line-height:1.15}
+.hero p{font-size:20px;color:var(--muted);margin-top:4px}
+.mk{margin-inline-start:auto;background:var(--soft);color:var(--blue);border-radius:14px;padding:10px 22px;font-size:24px;font-weight:700}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.side{border-radius:16px;padding:18px 22px}
+.side h2{font-size:20px;margin-bottom:8px}.side p{font-size:22px;line-height:1.4}
+.pro{background:var(--okbg)}.pro h2{color:var(--ok)}.con{background:var(--warnbg)}.con h2{color:var(--warn)}
+.who{margin:14px 0;color:var(--muted);font-size:20px}.who b{color:var(--fg)}
+.ask{margin-top:auto;padding-top:6px}
+.ask h3{font-size:24px;margin-bottom:12px}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.dec{flex:1;min-width:170px;min-height:76px;font-size:24px;font-weight:700}
+.dec.yes{background:var(--ok);border-color:var(--ok);color:#fff}
+.dec.check{background:var(--warnbg);border-color:#E3BE74;color:var(--warn)}
+.dec.no{background:var(--nobg);border-color:#E3AFAF;color:var(--no)}
+.start{margin:auto;text-align:center;max-width:760px}
+.start .n{font-size:150px;font-weight:800;line-height:1;color:var(--blue)}
+.start h1{font-size:44px;line-height:1.2}.start p{font-size:22px;color:var(--muted);margin:14px 0 30px}
+.start .go{font-size:26px;padding:14px 44px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:24px 0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.box h2{font-size:22px;margin-bottom:8px}.box li{padding:7px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.box ul{list-style:none;margin:0;padding:0}.box span{color:var(--muted)}
+@media(max-width:760px){main{padding:18px}.sides,.sum,.facts{grid-template-columns:1fr}.hero{flex-wrap:wrap;gap:14px}.logo{width:64px;height:64px;font-size:26px;border-radius:16px}.mk{margin:0;font-size:18px}.hero p{font-size:18px}.side{padding:18px}.side p{font-size:20px}.start .n{font-size:100px}.start h1{font-size:32px}.top{flex-wrap:wrap}.bar{order:3;flex-basis:100%}.dec{min-height:58px;min-width:100%}}
+</style>
+</head>
+<body><main id="m"></main>
+<script>
+const D=[
+['Eco Wave Power','מייצרת חשמל מגלי ים','הודו','קיבלה באוקטובר הזמנה ראשונה מחברת הדלק ההודית BPCL, לקראת פיילוט במומבאי.','לא ידוע מה ההכנסות שלה.','Inna Braverman','מנכ"לית'],
+['MER Group','מערכות ביטחון, מודיעין ותקשורת','הודו','הזמנה ראשונה של 6 מיליון דולר, ותוכנית לייצור מקומי בהודו.','כבר נבחר שותף הודי, ולא ידוע מי הוא.','Avi Shechter','מנכ"ל'],
+['P-Cure','מערכת להקרנות פרוטונים לטיפול בסרטן','הודו','חתמה בספטמבר על הסכם ראשון עם רשת בתי חולים בהודו. עדיין נדרשים אישורים, התקנה ושירות.','לא ידוע אם כבר יש לה נציג מקומי.','Michael Marash','מייסד ומנכ"ל'],
+['Imagry','תוכנת נהיגה אוטונומית לאוטובוסים','יפן','ניסוי ראשון בכביש ציבורי ביפן, החודש, עם NTT Mobility.','כבר עובדת עם שותפים ביפן. לא ידוע אם מחפשת עוד.','Eran Ofir','מנכ"ל'],
+['SecuPi','הגנה על מידע רגיש בארגונים','הודו','דווח שהייתה במשלחת סייבר להודו, ויש לה עמוד באתר על חוק הפרטיות ההודי.','החברה עצמה לא אישרה שהשתתפה במשלחת.','Alon Rosenthal','מנכ"ל'],
+['Globasity','ניתוח מדידות בפרויקטי תשתית','הודו','זכתה בנובמבר בתחרות לחברות ישראליות בהודו, ובוחרת עכשיו כיוון בשוק.','אולי קטנה מדי. לא נמצאו הכנסות או לקוח בחו"ל.','Nir Elbaz','מנכ"ל'],
+['Autonomous Guard','מערכות נגד רחפנים ואבטחת גבולות','הודו','הודיעה בפברואר על עסקה ראשונה בהודו, כ-1.9 מיליון דולר.','לא ידוע מה קרה מאז.','',''],
+['AIR','כלי טיס חשמליים למטען ולנוסעים','הודו','ברשימת המשלחת הישראלית להיידראבאד בנובמבר, וכבר מספקת כלי טיס למטען.','לא ידוע אם באמת הגיעה למשלחת.','',''],
+['Ruby.AI','רובוטים לתדלוק ולתחזוקת כלי רכב','הודו','ברשימת המשלחת הישראלית להיידראבאד בנובמבר. הרובוט שלה כבר עובד באמירויות.','לא ידוע אם הגיעה למשלחת, ולא נמצאו הכנסות או אתר.','Daniel Ben Dov','מנכ"ל'],
+['JEEN AI','תוכנת AI לארגונים גדולים','הודו','ברשימת המשלחת הישראלית להיידראבאד בנובמבר.','לא ידוע אם הגיעה, ולא נמצא לקוח בחו"ל.','',''],
+['B.O.S.','פתרונות לשרשרת אספקה ורכיבים','הודו','מוכרת להודו כבר שנים, והמנכ"ל אומר שזה שוק צומח עבורה.','חתמה במרץ על הסכם הפצה בלעדי בהודו.','',''],
+['Netzer','מקודדי סיבוב לרובוטיקה ולתעשייה','הודו','השקיעה ביולי בביתן משלה בתערוכה במומבאי.','יש לה כבר שני מפיצים בהודו.','Moshe Poolat','מנהל שיווק ומכירות, APAC'],
+['Rail Vision','זיהוי מכשולים לפני רכבות','הודו','סיימה ניסוי עם מפעיל רכבות גדול בהודו, ועכשיו צריך להפוך אותו להזמנות.','יש שותף מקומי, Sujan. החברה הודיעה החודש על קיצוצים.','Doron Cohadier','סמנכ"ל פיתוח עסקי'],
+['ParaZero','מערכות נגד רחפנים ומצנחי בטיחות','הודו','המנכ"ל אומר שהודו שוק חשוב, ולא נמצאו הזמנות משם מאז ההסכם.','ל-BonV Aero יש בלעדיות בהודו בתחום הביטחון.','Ariel Alon','מנכ"ל']
+].map(r=>({name:r[0],does:r[1],mk:r[2],pro:r[3],con:r[4],who:r[5],role:r[6],d:null,o:null}));
+const T={yes:'מתאימות',check:'לבדוק קודם',no:'לא מתאימות'};
+const X={"Eco Wave Power": [["yes", "כן", "פורטוגל, ארה\"ב וטייוואן", "https://www.barchart.com/story/news/711142/eco-wave-power-reports-strong-operational-progress-and-files-2025-annual-report-on-form-20-f"], ["val", "13.6 מיליון $", "שווי בבורסה, 23.12.2026", "https://www.morningstar.com/stocks/xnas/wave/quote"], ["yes", "כן", "המטה בתל אביב, רשומה בשוודיה", "https://stockanalysis.com/stocks/wave/company"]], "MER Group": [["yes", "כן", "אפריקה, אמריקה הלטינית ואירופה", "https://www.jpost.com/defense-and-tech/article-914473"], ["val", "כ-231 מיליון $", "שווי בבורסה, 18.12.2026", "https://pitchbook.com/profiles/company/53524-99"], ["yes", "כן", "חברה ישראלית, נסחרת בתל אביב", "https://www.investing.com/equities/c.-mer-ord1"]], "P-Cure": [["yes", "כן", "סין וארה\"ב, ואישור שיווק בטייוואן", "https://www.ptcog-na.org/ptcog-na-10th-annual-meeting/company-profiles"], ["unk", "לא פורסם", "פרטית. גייסה כ-36 מיליון $", "https://finder.startupnationcentral.org/company_page/p-cure"], ["yes", "כן", "המטה בשילת", "https://www.p-cure.com/about-us"]], "Imagry": [["yes", "כן", "ארה\"ב, גרמניה ויפן", "https://www.linkedin.com/company/imagry"], ["unk", "לא פורסם", "פרטית. המקורות סותרים על הגיוסים", "https://pitchbook.com/profiles/company/90558-28"], ["ask", "לבדוק", "מטה בקליפורניה, פיתוח בחיפה", "https://imagry.co/management-team/"]], "SecuPi": [["yes", "כן", "לקוחות באסיה, משרד בסינגפור", "https://www.prnewswire.com/il/news-releases/data-centric-security-leader-secupi-to-open-its-first-asia-pacific-office-in-singapore-301688988.html"], ["unk", "לא פורסם", "פרטית. גייסה כ-40 מיליון $, ממקור אחד", "https://www.startuphub.ai/startups/secupi"], ["ask", "לבדוק", "מקורות סותרים: רעננה או ניו יורק", "https://startupim.com/company/secupi"]], "Globasity": [["ask", "לא ברור", "אבו דאבי והודו, בלי שם של לקוח", "https://globasity.com/"], ["unk", "לא נמצא", "חברה פרטית", ""], ["yes", "כן", "המטה בתל מונד", "https://globasity.com/"]], "Autonomous Guard": [["yes", "כן", "חוזה של 12 מיליון ₪ עם לקוח באירופה", "https://www.jpost.com/defense-and-tech/article-873309"], ["val", "כ-21 מיליון ₪", "שווי בבורסה, 17.12.2026", "https://market.tase.co.il/en/market_data/security/01083419/major_data"], ["yes", "כן", "חברה ישראלית, נסחרת בתל אביב", "https://market.tase.co.il/en/market_data/security/01083419/major_data"]], "AIR": [["yes", "כן", "סינגפור, ומרכז תפעול בארה\"ב", "https://www.ynetnews.com/business/article/r1ejrlnowx"], ["unk", "לא פורסם", "פרטית. גייסה כ-50 מיליון $", "https://www.calcalistech.com/ctechnews/article/rknmoyddxx"], ["yes", "כן", "63 מתוך כ-70 העובדים בישראל", "https://www.ynetnews.com/business/article/r1ejrlnowx"]], "Ruby.AI": [["yes", "כן", "איחוד האמירויות", "https://www.jpost.com/israel-news/defense-news/article-886585"], ["unk", "לא נמצא", "חברה פרטית", ""], ["yes", "כן", "המטה בתל אביב", "https://startupim.com/company/ruby-ai-robotic-technologies-ltd"]], "JEEN AI": [["yes", "כן, לפי החברה", "משרדים בלונדון, ניו יורק וסינגפור", "https://www.jpost.com/defense-and-tech/article-903395"], ["val", "כ-220 מיליון ₪", "שווי בבורסה, 1.11.2026", "https://spiritt.ai/he/what-is-jeen-ai"], ["yes", "כן", "המטה בתל אביב", "https://startupim.com/company/jeen-ai"]], "B.O.S.": [["yes", "כן", "הודו ואירופה. הרוב בישראל", "https://stockanalysis.com/stocks/bosc/financials/metrics/"], ["val", "כ-30 מיליון $", "שווי בבורסה, 16.11.2026", "https://www.morningstar.com/stocks/xnas/bosc/quote"], ["yes", "כן", "המטה בראשון לציון", "https://finviz.com/news/341123/bos-reports-financial-results-for-the-fourth-quarter-and-full-year-2025"]], "Netzer": [["yes", "כן", "מפיצים בהודו ובגרמניה", "https://www.mev-elektronik.com/en/netzer-precision-and-mev-elektronik-agree-on-a-partnership-to-promote-electric-encoders-in-the-dach-area"], ["val", "12.2 מיליון $", "מחיר המכירה שלה ב-2020", "https://startupim.com/company/netzer-precision-motion-sensors"], ["yes", "כן", "המטה במשגב", "https://netzerprecision.com/about-us"]], "Rail Vision": [["yes", "כן", "ארה\"ב, מרכז ודרום אמריקה", "https://www.barchart.com/story/news/1093769/rail-vision-nasdaq-rvsn-reports-2025-results-highlights-revenue-growth-and-global-expansion"], ["val", "כ-2.5 מיליון $", "שווי בבורסה, 16.12.2026", "https://tgmcharts.com/stocks/RVSN/market-cap"], ["yes", "כן", "המטה ברעננה", "https://railvision.io/about-us"]], "ParaZero": [["yes", "כן", "ארה\"ב ואירופה", "https://finviz.com/news/435655/parazero-receives-second-defendair-order-for-net-pods-from-us-federal-agency"], ["val", "כ-7.3 מיליון $", "שווי בבורסה, 8.12.2026", "https://6ix.com/stock/nasdaq-przo/parazero-technologies-ltd-ordinary-shares"], ["yes", "כן", "המטה בכפר סבא", "https://startupim.com/company/parazero"]]};
+const L3=['כבר פעילה בחו"ל?','כמה היא שווה','ההחלטות מתקבלות בישראל?'];
+let i=-1,step=0;const m=document.getElementById('m');
+const bar=()=>`<div class="bar">${D.map((x,n)=>`<i class="${n===i?'cur':x.d||''}"></i>`).join('')}</div>`;
+function draw(){
+  if(i<0){m.innerHTML=`<div class="start"><div class="n">${D.length}</div><h1>חברות מחכות להחלטה שלנו</h1><p>עוברים אחת אחת ומחליטים ביחד אם היא מתאימה.<br>בסוף מקבלים סיכום: במי מטפלים ומי אחראי.</p><button class="go" data-a="next">להתחיל</button></div>`;return}
+  if(i>=D.length){const open=D.filter(x=>!x.d).length;m.innerHTML=`<h1>סיכום הישיבה</h1>${open?`<p class="who">${open} חברות נשארו בלי החלטה ויחכו לישיבה הבאה.</p>`:''}<div class="sum">${Object.keys(T).map(k=>{const L=D.filter(x=>x.d===k);return `<section class="box"><h2>${T[k]} · ${L.length}</h2><ul>${L.map(x=>`<li><bdi>${x.name}</bdi><span>${x.o||''}</span></li>`).join('')}</ul></section>`}).join('')}</div><div class="row"><button data-a="back">חזרה</button></div>`;return}
+  const x=D[i],ini=x.name.replace(/[^A-Za-z ]/g,'').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  m.innerHTML=`<div class="top"><button data-a="back">הקודמת</button><span>${i+1} מתוך ${D.length}</span>${bar()}<button data-a="next">לדלג</button><button data-a="end">לסיכום</button></div>
+  <div class="hero"><div class="logo" aria-hidden="true">${ini}</div><div><h1><bdi>${x.name}</bdi></h1><p>${x.does}</p></div><div class="mk">${x.mk}</div></div>
+  <div class="facts">${X[x.name].map((f,n)=>`<section class="fact"><h2>${L3[n]}</h2><b class="${f[0]==='ask'?'ask2':f[0]}">${f[1]}</b><p>${f[2]}${f[3]?` · <a href="${f[3]}" target="_blank" rel="noopener">מקור</a>`:''}</p></section>`).join('')}</div>
+  <div class="sides"><section class="side pro"><h2>למה כן</h2><p>${x.pro}</p></section><section class="side con"><h2>סימן שאלה</h2><p>${x.con}</p></section></div>
+  <p class="who">${x.who?`למי פונים: <b><bdi>${x.who}</bdi></b>, ${x.role}`:'עוד אין איש קשר'}</p>
+  <div class="ask">${step?`<h3>מי מטפל?</h3><div class="row"><button class="dec" data-o="שיר">שיר</button><button class="dec" data-o="עומר">עומר</button><button data-a="undo">חזרה</button></div>`:`<h3>מתאימה לנו?</h3><div class="row"><button class="dec yes" data-d="yes">מתאימה</button><button class="dec check" data-d="check">לבדוק קודם</button><button class="dec no" data-d="no">לא מתאימה</button></div>`}</div>`;
+}
+function move(n){i=Math.max(-1,Math.min(D.length,i+n));step=0;draw()}
+m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;
+  if(s.d){D[i].d=s.d;D[i].o=null;if(s.d==='no')move(1);else{step=1;draw()}}
+  else if(s.o){D[i].o=s.o;move(1)}
+  else if(s.a==='undo'){D[i].d=null;step=0;draw()}
+  else if(s.a==='end'){i=D.length;step=0;draw()}
+  else move(s.a==='back'?-1:1)});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')move(1);if(e.key==='ArrowRight')move(-1)});
+draw();
+</script>
+</body>
+</html>

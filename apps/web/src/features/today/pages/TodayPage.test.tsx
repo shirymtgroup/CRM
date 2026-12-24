@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTables, failed, ok } from '@/test/fakeQuery.ts';
-import { FLOW_NOW, FLOW_ROWS, FLOW_SETTINGS } from '@/test/flowRows.ts';
+import { FLOW_NOW, FLOW_ROWS, FLOW_SETTINGS, flowRow } from '@/test/flowRows.ts';
 import { meetingRow } from '@/test/meetings.ts';
 import { SETTINGS, answerRpc, queueRow, rpcOk } from '@/test/outreachDrafts.ts';
 import { renderWithProviders } from '@/test/render.tsx';
@@ -44,18 +44,43 @@ describe('TodayPage', () => {
     expect(screen.queryByRole('region', { name: 'Today' })).not.toBeInTheDocument();
   });
 
-  it('shows everyone\'s day with the person of each row, and only mine on request', async () => {
+  it('opens on my own day, and shows everyone\'s with the person of each row on request', async () => {
     const hers = { ...task(53, 'Ring the port', '2026-12-09'), assignee_id: 'u2', assignee: { id: 'u2', display_name: 'Dana' } };
     const owed = { ...task(54, 'Send us the forecast', '2026-12-09'), is_client_commitment: true };
     answers({ tasks: ok([...TASKS, hers, owed]) });
     renderWithProviders(<TodayPage />);
     await screen.findByRole('region', { name: 'Today' });
+    expect(screen.getByRole('radio', { name: 'Only mine' })).toBeChecked();
+    expect(screen.queryByText('Ring the port')).not.toBeInTheDocument();
+    expect(section('Today').getByText('Send the deck')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Everyone' }));
     expect(section('Today').getByText('Ring the port')).toBeInTheDocument();
     expect(section('Today').getByText('Dana')).toBeInTheDocument();
     expect(screen.queryByText('Send us the forecast')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('radio', { name: 'Only mine' }));
-    expect(screen.queryByText('Ring the port')).not.toBeInTheDocument();
-    expect(section('Today').getByText('Send the deck')).toBeInTheDocument();
+  });
+
+  it('leads from my count of leads without a first message to mine alone', async () => {
+    answers({ leads: ok([flowRow(21, 'One'), flowRow(22, 'Two')]), tasks: ok([]) });
+    renderWithProviders(<TodayPage />);
+    const link = () => section('Today').getByRole('link', { name: /Leads without a first message/ });
+    await screen.findByRole('region', { name: 'Today' });
+    expect(link()).toHaveAttribute('href', '/flow?step=approved&needs=all&owner=u1');
+    await userEvent.click(screen.getByRole('radio', { name: 'Everyone' }));
+    expect(link()).toHaveAttribute('href', '/flow?step=approved&needs=all');
+  });
+
+  it('puts what the app dated by itself under Time to check, one line that opens to its leads', async () => {
+    const quiet = (id: number, name: string) => flowRow(id, name, { approach_step: 'invite_sent' }, { kind: 'fund', outbound: [{ occurred_at: '2026-12-01T09:00:00+00:00', channel: 'linkedin' }] });
+    answers({ leads: ok([quiet(21, 'Hula Capital'), quiet(22, 'Jordan Fund')]), tasks: ok([]) });
+    renderWithProviders(<TodayPage />);
+    await screen.findByRole('region', { name: 'Time to check' });
+    expect(screen.queryByRole('region', { name: 'Overdue' })).not.toBeInTheDocument();
+    const line = section('Time to check').getByRole('button', { name: /Check whether they accepted.*2 funds/ });
+    expect(screen.queryByText('Hula Capital')).not.toBeInTheDocument();
+    await userEvent.click(line);
+    expect(line).toHaveAttribute('aria-expanded', 'true');
+    expect(section('Time to check').getByRole('link', { name: /Hula Capital/ })).toHaveAttribute('href', '/leads/21');
+    expect(section('Time to check').getByRole('link', { name: /Jordan Fund/ })).toBeInTheDocument();
   });
 
   it('sorts what waits for me into Overdue, Today and Next 7 days, each row with its one button', async () => {
@@ -76,7 +101,7 @@ describe('TodayPage', () => {
     expect(section('Next 7 days').getByText('Check the price list')).toBeInTheDocument();
     // A card that waits on someone else, a closed card and a task without a date are not listed.
     expect(screen.queryByText(/Galil|Carmel|No date yet/)).not.toBeInTheDocument();
-    expect(screen.getByText(/7 waiting for the team, 1 overdue$/)).toBeInTheDocument();
+    expect(screen.getByText(/6 waiting for you, 1 overdue$/)).toBeInTheDocument();
   });
 
   it('lists my meetings that no card shows, with the summary to write as overdue', async () => {
@@ -97,6 +122,7 @@ describe('TodayPage', () => {
     answers();
     renderWithProviders(<TodayPage />);
     await screen.findByRole('region', { name: 'Today' });
+    await userEvent.click(screen.getByRole('radio', { name: 'Everyone' }));
     const today = section('Today');
     expect(await today.findByRole('link', { name: /Drafts to approve.*3/ })).toHaveAttribute('href', '/outreach?view=approve');
     expect(screen.getAllByText('Leads to review')).toHaveLength(1);
@@ -166,11 +192,11 @@ describe('TodayPage', () => {
     answers({ leads: ok([]), tasks: ok([task(60, 'Renew the contract', '2027-01-20')])});
     answerRpc({ outreach_queue: rpcOk([]), outreach_settings: rpcOk(SETTINGS) });
     renderWithProviders(<TodayPage />);
-    expect(await screen.findByText('The team is clear for today')).toBeInTheDocument();
+    expect(await screen.findByText('You are clear for today')).toBeInTheDocument();
     expect(screen.getByText('Next: Renew the contract · 20 Jan 2027')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to Review' })).toHaveAttribute('href', '/review');
     expect(screen.getByRole('link', { name: 'Open Lead flow' })).toHaveAttribute('href', '/flow');
-    expect(screen.getByText(/nothing is waiting for the team$/)).toBeInTheDocument();
+    expect(screen.getByText(/nothing is waiting for you$/)).toBeInTheDocument();
   });
 
   it('shows the error with a retry in place of the lists', async () => {

@@ -77,10 +77,33 @@ describe('todayLists', () => {
     expect(todayLists({ cards: board(rows), tasks: [task(1, TODAY)], today: TODAY }).today.map((item) => item.key)).toEqual(['task-1']);
   });
 
-  it('lists a late follow-up under Overdue from the day it was due, after late tasks', () => {
-    const rows = [flowRow(8, 'Quiet', { approach_step: 'email_sent' }, { outbound: [{ occurred_at: '2026-12-01T09:00:00+00:00', channel: 'email' }] })];
-    const lists = todayLists({ cards: board(rows), tasks: [task(1, '2026-12-08')], today: TODAY });
-    expect(lists.overdue).toMatchObject([{ key: 'task-1' }, { key: 'card-8', day: '2026-12-06' }]);
+  describe('a step that came due by the count of days', () => {
+    const quiet = (id: number, name: string, at: string, changes: Parameters<typeof flowRow>[2] = {}, tasks: ReturnType<typeof flowRow>['company']['tasks'] = []) => (
+      flowRow(id, name, { approach_step: 'email_sent', ...changes }, { outbound: [{ occurred_at: `${at}T09:00:00+00:00`, channel: 'email' }], tasks }));
+
+    it('is a time to check and not overdue, also on the day itself', () => {
+      const lists = todayLists({ cards: board([quiet(8, 'Quiet', '2026-12-01'), quiet(9, 'Silent', '2026-12-04', { owner_id: 'u2' })]), tasks: [task(1, '2026-12-08')], today: TODAY });
+      expect(lists.overdue.map((item) => item.key)).toEqual(['task-1']);
+      expect(lists.check).toMatchObject([{ key: 'card-8', day: '2026-12-06' }, { key: 'card-9', day: TODAY }]);
+    });
+
+    it('is one row for each person and step, the longest waiting first, and every lead counts', () => {
+      const dana = { owner_id: 'u2', owner: { display_name: 'Dana' } };
+      const rows = [
+        quiet(8, 'Later', '2026-12-02', dana), quiet(9, 'Earlier', '2026-12-01', dana), quiet(10, 'Mine', '2026-12-01'),
+        quiet(11, 'Asked', '2026-12-01', { ...dana, approach_step: 'invite_sent' }), quiet(12, 'Asked too', '2026-12-01', { ...dana, approach_step: 'invite_sent' }),
+      ];
+      const lists = todayLists({ cards: board(rows), tasks: [], today: TODAY });
+      expect(lists.check.map((item) => [item.key, personOf(item), item.kind === 'check' ? item.cards.map((card) => card.id) : null])).toEqual([
+        ['card-10', 'Shir', null], ['check-check_invite-u2', 'Dana', [11, 12]], ['check-followup-u2', 'Dana', [9, 8]],
+      ]);
+      expect(lists.waiting).toBe(5);
+    });
+
+    it('is overdue when a person dated it and that day passed', () => {
+      const rows = [quiet(8, 'Dated', '2026-12-01', {}, [{ id: 1, description: 'Write again', due_date: '2026-12-08', done: false }])];
+      expect(todayLists({ cards: board(rows), tasks: [], today: TODAY })).toMatchObject({ overdue: [{ key: 'card-8' }], check: [] });
+    });
   });
 
   it('keeps only what is one person\'s, and names whose a row is', () => {

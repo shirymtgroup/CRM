@@ -1,4 +1,4 @@
-// Today: the day of the whole team, or of the signed-in person alone (`?mine=1`): Today, Overdue and Next 7 days, built
+// Today: the day of the signed-in person, or of the whole team (`?all=1`): Today, Overdue, Time to check and Next 7 days, built
 // from the leads, meetings, drafts and tasks. The person's own lead flow is a short summary at the side.
 
 import { useMemo, useRef, useState } from 'react';
@@ -42,7 +42,7 @@ export function TodayPage() {
   const [newTask, setNewTask] = useState(false);
 
   const [params, setParams] = useSearchParams();
-  const mine = params.get('mine') === '1';
+  const mine = params.get('all') !== '1';
 
   const board = useQuery(leadFlowBoardQuery({ owner: 'all', userId: profile.id }));
   const tasks = useQuery(openTasksQuery());
@@ -84,7 +84,7 @@ export function TodayPage() {
   const loading = (board.data === undefined && !board.error) || (tasks.data === undefined && !tasks.error);
   const failed = [board, tasks].find((query) => query.data === undefined && query.error);
   const undated = openTasks.filter((task) => task.due_date === null && !isDone(task)).length;
-  const shown = lists.overdue.length + lists.today.length + lists.week.length;
+  const shown = lists.overdue.length + lists.today.length + lists.check.length + lists.week.length;
   const date = format.longDate(new Date());
   const later = lists.later;
 
@@ -92,8 +92,8 @@ export function TodayPage() {
     <div ref={body}>
       <PageHeader title={t('today.title')} actions={(
         <>
-          <SegmentedControl label={t('today.scope.label')} value={mine ? 'mine' : 'all'} onChange={(next) => setParams(next === 'mine' ? { mine: '1' } : {}, { replace: true })}
-            options={[{ key: 'all', label: t('today.scope.all') }, { key: 'mine', label: t('today.scope.mine') }]} />
+          <SegmentedControl label={t('today.scope.label')} value={mine ? 'mine' : 'all'} onChange={(next) => setParams(next === 'all' ? { all: '1' } : {}, { replace: true })}
+            options={[{ key: 'mine', label: t('today.scope.mine') }, { key: 'all', label: t('today.scope.all') }]} />
           <Button variant="secondary" icon={Plus} kbd="T" onClick={() => setNewTask(true)}>{t('today.newTask')}</Button>
         </>
       )} />
@@ -150,7 +150,7 @@ export function TodayPage() {
                     </EmptyState>
                   </div>
                 )
-                : <TodaySections lists={lists} showPerson={!mine} onTaskDone={(id) => { void setDone(id, true); }} />}
+                : <TodaySections lists={lists} ownerId={mine ? profile.id : null} onTaskDone={(id) => { void setDone(id, true); }} />}
           {/* Tasks without a day are in no section here, so they are named instead of being forgotten. */}
           {undated > 0 && (
             <p className="text-sm text-muted">
