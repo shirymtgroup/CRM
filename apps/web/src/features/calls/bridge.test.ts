@@ -9,7 +9,7 @@ const contact = (id: number, extra: Partial<CallPrepContact> = {}): CallPrepCont
 
 function prep(extra: Partial<CallPrep> = {}, contacts: CallPrepContact[] = []): CallPrep {
   return {
-    id: 1, company_id: 2, lead_id: 3, meeting_id: null, previous: null, state: {}, summarised_at: null, updated_by: null, created_at: '', updated_at: '',
+    id: 1, company_id: 2, lead_id: 3, meeting_id: null, meeting: null, previous: null, state: {}, summarised_at: null, updated_by: null, created_at: '', updated_at: '',
     company: { id: 2, name: 'Arava', sector: 'agri_food', country: 'Israel', employees_min: 50, employees_max: null, revenue_usd_min: 1, revenue_usd_max: 9, contacts },
     lead: { id: 3, business_need: 'A distributor', reason_to_act: 'New product', target_country: 'India', service_code: 'GL-6' },
     ...extra,
@@ -84,6 +84,15 @@ describe('openMessage', () => {
       state: null, company: { name: 'Arava', sector: 'agri_food', revenue_usd: 9, employees: 50 }, contact: { name: 'Person 3' }, language: 'he',
       target_country: 'India', service_code: 'GL-6', notes: 'A distributor\nNew product', caller: 'Shir',
     });
+  });
+
+  it('R-CALL-04: the person the meeting is with comes first, unless they opted out', () => {
+    const people = [contact(1, { lead_id: 3, verified: true }), contact(2), contact(5), contact(6, { opted_out_at: 'x' })];
+    const withPeople = (...ids: number[]) => openMessage(prep({ meeting_id: 4, meeting: { attendee_contact_ids: ids } }, people), 'Shir');
+    expect(withPeople(5, 2)).toMatchObject({ contact: { name: 'Person 5', attending: true } });
+    expect(withPeople(6, 2)).toMatchObject({ contact: { name: 'Person 2', attending: true } });
+    expect(withPeople(6)).toMatchObject({ contact: { name: 'Person 1', attending: false } });
+    expect(withPeople()).toMatchObject({ contact: { name: 'Person 1', attending: false } });
   });
 
   it('works without a lead and without people', () => {

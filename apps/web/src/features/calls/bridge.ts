@@ -63,11 +63,15 @@ export function toolProblem(file: { name: string; size: number }, html: string):
   return html.includes(BRIDGE_VERSION) ? null : 'notConnected';
 }
 
-/** The person the call is most likely with: confirmed and reachable, of this lead before the others, checked first. */
-function callContact(contacts: readonly CallPrepContact[], leadId: number | null): CallPrepContact | null {
+/**
+ * The person the call is most likely with, confirmed and not opted out: who the meeting on the card is with, in the order
+ * chosen there, then someone of this lead, checked first.
+ */
+function callContact(contacts: readonly CallPrepContact[], leadId: number | null, attending: readonly number[]): CallPrepContact | null {
+  const place = (contact: CallPrepContact) => (attending.includes(contact.id) ? attending.indexOf(contact.id) : attending.length);
   const rank = (contact: CallPrepContact) => (leadId !== null && contact.lead_id === leadId ? 0 : 2) + (contact.verified ? 0 : 1);
   return contacts.filter((contact) => contact.status === 'confirmed' && contact.opted_out_at === null)
-    .sort((a, b) => rank(a) - rank(b) || a.id - b.id)[0] ?? null;
+    .sort((a, b) => place(a) - place(b) || rank(a) - rank(b) || a.id - b.id)[0] ?? null;
 }
 
 const meetingPart = (meeting: CallMeeting | null) => meeting && { id: meeting.id, title: meeting.title, kind: meeting.kind, at: meeting.scheduled_at };
@@ -89,7 +93,8 @@ export function isHeldNow(meeting: CallMeeting | null, now: Date = new Date()): 
 export function openMessage(prep: CallPrep, caller: string) {
   if (Object.keys(isRecord(prep.state) ? prep.state : {}).length > 0) return { ymt: 'crm', type: 'open', state: prep.state } as const;
   const { company, lead } = prep;
-  const contact = callContact(company.contacts, prep.lead_id);
+  const attending = (prep.meeting?.attendee_contact_ids ?? []).map(Number);
+  const contact = callContact(company.contacts, prep.lead_id, attending);
   return {
     ymt: 'crm',
     type: 'open',
@@ -98,7 +103,8 @@ export function openMessage(prep: CallPrep, caller: string) {
       name: company.name, sector: company.sector, hq: company.country,
       revenue_usd: company.revenue_usd_max ?? company.revenue_usd_min, employees: company.employees_max ?? company.employees_min,
     },
-    contact: contact && { name: contact.full_name, role: contact.job_title, phone: contact.phone, email: contact.email },
+    // Someone the card says is coming goes before the person of the call before.
+    contact: contact && { name: contact.full_name, role: contact.job_title, phone: contact.phone, email: contact.email, attending: attending.includes(contact.id) },
     language: contact?.preferred_language ?? null,
     target_country: lead?.target_country ?? null,
     service_code: lead?.service_code ?? null,
