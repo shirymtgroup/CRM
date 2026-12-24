@@ -442,6 +442,8 @@ For each screen: regions, what each width shows, the primary action, secondary a
 - **Compact.** Side column moves under the main column below 1040.
 - **Phone.** Tiles 2×2. Rows keep icon, text and button; the date is hidden (the section says it). Side blocks follow.
 - **Primary action.** The first row's button. Header bar: "Task" (secondary) and "New company" (`N`).
+- **Whose.** Everyone's day, with the person's name on each row; "Only mine" (`?mine=1`) narrows it. Today comes first,
+  then Overdue (six rows, then "Show all"), then Next 7 days. Leads before their first message without a date are one row.
 - **Row sources.** Cards whose next step needs me and has a date; my tasks with a due date; meetings in the next 7
   days; meetings that ended without a summary (Overdue). Sorted by date, overdue first.
 - **States.** Loading: tiles and six rows as skeletons. Nothing due: one calm block "You are clear for today" with the

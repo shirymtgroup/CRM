@@ -1,29 +1,32 @@
-// What Today lists, built from the person's lead-flow board and their open tasks: which rows there are and under
-// which heading each one goes. Pure, so the rules are tested without a screen.
+// What Today lists, built from the lead-flow board, the meetings and the open tasks, everyone's or one person's: which
+// rows there are and under which heading each one goes. Pure, so the rules are tested without a screen.
 
-import { AWAITING_REVIEW } from '@ymt/domain';
+import { AWAITING_REVIEW, type LeadFlowAction } from '@ymt/domain';
 import { needsYou } from '@/features/flow/index.ts';
 import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
 import { nextDayOf } from '@/features/flow/components/flowText.ts';
-import { needsSummary, type MeetingItem } from '@/features/meetings/index.ts';
+import { isMyMeeting, needsSummary, type MeetingItem } from '@/features/meetings/index.ts';
 import type { TaskWithCompany } from '@/features/tasks/index.ts';
 import { addDays, dayOf } from '@/shared/lib/days.ts';
 import type { PendingDraft } from '../api.ts';
 
-export const TODAY_SECTIONS = ['overdue', 'today', 'week'] as const;
+/** In the order of the page: the day itself comes first. */
+export const TODAY_SECTIONS = ['today', 'overdue', 'week'] as const;
 export type TodaySection = (typeof TODAY_SECTIONS)[number];
 export const WEEK_DAYS = 7;
 
 export type TodayItem =
-  /** A lead whose next step is mine, or that has a meeting coming. `day` is null when the step has no date. */
+  /** A lead whose next step is its owner's, or that has a meeting coming. `day` is null when the step has no date. */
   | { kind: 'card'; key: string; day: string | null; card: LeadFlowBoardCard }
-  /** One of my tasks with a due date. */
+  /** A task with a due date. */
   | { kind: 'task'; key: string; day: string; task: TaskWithCompany }
-  /** All my leads that wait for review, as one row that leads to Review. */
+  /** All leads that wait for review, as one row that leads to Review. */
   | { kind: 'review'; key: 'review'; day: null; count: number }
-  /** My drafts that wait for approval and that no card of mine asks for, as one row that leads to Outreach. */
+  /** The leads before their first message that have no date, as one row that leads to the Lead flow. */
+  | { kind: 'prepare'; key: 'prepare'; day: null; count: number }
+  /** The drafts that wait for approval and that no card asks for, as one row that leads to Outreach. */
   | { kind: 'drafts'; key: 'drafts'; day: null; count: number }
-  /** A meeting I organise or take part in that no card of mine already shows: coming, or waiting for its summary. */
+  /** A meeting that no card already shows: coming, or waiting for its summary. */
   | { kind: 'meeting'; key: string; day: string; meeting: MeetingItem; toSummarize: boolean };
 
 export interface TodayLists {
@@ -32,8 +35,8 @@ export interface TodayLists {
   week: TodayItem[];
   /** The earliest dated item after the coming week, for the "you are clear" block. */
   later: TodayItem | null;
-  /** Rows that wait for me (everything but coming meetings). */
-  needsMe: number;
+  /** Things that wait for someone here (everything but coming meetings). */
+  waiting: number;
 }
 
 const awaitingReview = (card: LeadFlowBoardCard): boolean => AWAITING_REVIEW.some((status) => status === card.status);
@@ -44,26 +47,51 @@ function dayOfCard(card: LeadFlowBoardCard): string | null {
   return kind === 'meeting_upcoming' && typeof at === 'string' ? dayOf(at) : nextDayOf(card);
 }
 
-/** How many of the cards wait for the person's review decision. */
+/** The steps before the first message. Without a date they are a pile to work through, not something of the day. */
+const PREPARING: readonly LeadFlowAction[] = ['pick_contact', 'find_route', 'draft_message'];
+const isUndatedPreparation = (card: LeadFlowBoardCard): boolean => PREPARING.includes(card.flow.next.kind) && dayOfCard(card) === null;
+
+/** Steps that stay a row of their own when their only date is a task's: they have a moment of their own. */
+const OWN_MOMENT: readonly LeadFlowAction[] = ['meeting_upcoming', 'summarize'];
+
+/** The card's date is only that of a task listed here too: the task's row says it, so the card would say it twice. */
+function isSaidByTask(card: LeadFlowBoardCard, taskIds: ReadonlySet<number>): boolean {
+  return card.next_task !== null && card.next_task.due_date !== null && taskIds.has(card.next_task.id) && !OWN_MOMENT.includes(card.flow.next.kind);
+}
+
+/** How many of the cards wait for a review decision. */
 function reviewCount(cards: readonly LeadFlowBoardCard[]): number {
   return cards.filter(awaitingReview).length;
 }
 
 function sectionOf(item: TodayItem, today: string): TodaySection | 'later' {
   if (item.day === null) {
-    // A meeting that ended without a summary is late by definition; any other undated step of mine is for today.
+    // A meeting that ended without a summary is late by definition; any other undated step is for today.
     return item.kind === 'card' && item.card.flow.next.kind === 'summarize' ? 'overdue' : 'today';
   }
-  // A meeting that ended without a summary is late, whatever its day.
+  // The same for a meeting that no card shows.
   if (item.kind === 'meeting' && item.toSummarize) return 'overdue';
   if (item.day < today) return 'overdue';
   if (item.day === today) return 'today';
   return item.day <= addDays(today, WEEK_DAYS) ? 'week' : 'later';
 }
 
-const ORDER = { card: 0, meeting: 1, review: 2, drafts: 3, task: 4 } as const;
+const ORDER = { meeting: 0, task: 1, card: 2, review: 3, drafts: 4, prepare: 5 } as const;
 
-/** The meetings a card of mine already shows as its next step. */
+/** Meetings by their hour, then tasks, then the steps of the leads, then the piles. */
+function rank(item: TodayItem): number {
+  return item.kind === 'card' && item.card.flow.next.kind === 'meeting_upcoming' ? ORDER.meeting : ORDER[item.kind];
+}
+
+/** When a coming meeting starts; empty for every other row. */
+function startOf(item: TodayItem): string {
+  if (item.kind === 'meeting') return new Date(item.meeting.scheduled_at).toISOString();
+  return item.kind === 'card' && item.card.flow.next.kind === 'meeting_upcoming' && typeof item.card.flow.next.at === 'string' ? item.card.flow.next.at : '';
+}
+
+const isFollowup = (item: TodayItem): boolean => item.kind === 'card' && item.card.flow.next.kind === 'followup';
+
+/** The meetings a card already shows as its next step. */
 function meetingsOnCards(cards: readonly LeadFlowBoardCard[]): Set<unknown> {
   return new Set(cards.flatMap((card) => {
     const { kind, meeting_id: meetingId } = card.flow.next;
@@ -71,14 +99,14 @@ function meetingsOnCards(cards: readonly LeadFlowBoardCard[]): Set<unknown> {
   }));
 }
 
-/** My scheduled meetings that no card shows, as rows: those of the coming week and those waiting for a summary. */
+/** The scheduled meetings that no card shows, as rows: those of the coming week and those waiting for a summary. */
 function meetingItems(cards: readonly LeadFlowBoardCard[], meetings: readonly MeetingItem[], now: Date): TodayItem[] {
   const shown = meetingsOnCards(cards);
   return meetings.filter((meeting) => meeting.status === 'scheduled' && !shown.has(meeting.id))
     .map((meeting): TodayItem => ({ kind: 'meeting', key: `meeting-${meeting.id}`, day: dayOf(meeting.scheduled_at), meeting, toSummarize: needsSummary(meeting, now) }));
 }
 
-/** How many of my waiting drafts are not already asked for by a card ("Approve the draft" is that card's next step). */
+/** How many of the waiting drafts are not already asked for by a card ("Approve the draft" is that card's next step). */
 function otherDrafts(cards: readonly LeadFlowBoardCard[], drafts: readonly PendingDraft[]): number {
   const asked = new Set<number | null>(cards.filter((card) => card.flow.next.kind === 'send').map((card) => card.id));
   return drafts.filter((draft) => !asked.has(draft.lead_id)).length;
@@ -94,37 +122,61 @@ export interface TodaySources {
   now?: Date;
 }
 
+/** Only what is one person's: the leads they own, their own tasks and the meetings they take part in. */
+export function onlyMine<Sources extends Pick<TodaySources, 'cards' | 'tasks' | 'meetings'>>(sources: Sources, userId: string): Sources {
+  return {
+    ...sources,
+    cards: sources.cards.filter((card) => card.owner_id === userId),
+    tasks: sources.tasks.filter((task) => task.assignee_id === userId),
+    meetings: sources.meetings?.filter((meeting) => isMyMeeting(meeting, userId)),
+  };
+}
+
+/** The person a row waits for, or null for a pile and for what nobody owns. */
+export function personOf(item: TodayItem): string | null {
+  if (item.kind === 'card') return item.card.owner_name;
+  if (item.kind === 'task') return item.task.assignee?.display_name ?? null;
+  return item.kind === 'meeting' ? item.meeting.organizer?.display_name ?? null : null;
+}
+
 /**
- * Row sources (DESIGN.md 7.2): my cards whose next step needs me, meetings to come, meetings that wait for a summary,
- * my tasks with a due date. Cards that wait for review are one row; closed cards and cards that wait on someone else
- * are left out. My meetings that no card of mine shows (another person's lead, or no lead) come as meeting rows, and my
- * drafts that no card asks for are one row.
+ * Row sources (DESIGN.md 7.2): cards whose next step waits on their owner, meetings to come, meetings that wait for a
+ * summary, tasks with a due date. Cards that wait for review are one row, and so are those before their first message
+ * without a date; closed cards and cards that wait on the company are left out. A task that dates its card is listed
+ * alone. Meetings that no card shows come as meeting rows, and drafts that no card asks for are one row.
  */
 export function todayLists({ cards, tasks, today, meetings = [], drafts = [], now = new Date() }: TodaySources): TodayLists {
   const review = reviewCount(cards);
   const waitingDrafts = otherDrafts(cards, drafts);
+  const dated = tasks.filter((task) => task.due_date !== null && !task.done);
+  const taskIds = new Set(dated.map((task) => task.id));
+  const active = cards.filter((card) => !awaitingReview(card) && (needsYou(card) || card.flow.next.kind === 'meeting_upcoming'));
+  const preparing = active.filter(isUndatedPreparation).length;
   const items: TodayItem[] = [
-    ...cards.filter((card) => !awaitingReview(card) && (needsYou(card) || card.flow.next.kind === 'meeting_upcoming'))
+    ...active.filter((card) => !isUndatedPreparation(card) && !isSaidByTask(card, taskIds))
       .map((card): TodayItem => ({ kind: 'card', key: `card-${card.id}`, day: dayOfCard(card), card })),
     ...meetingItems(cards, meetings, now),
     ...(review > 0 ? [{ kind: 'review', key: 'review', day: null, count: review } satisfies TodayItem] : []),
     ...(waitingDrafts > 0 ? [{ kind: 'drafts', key: 'drafts', day: null, count: waitingDrafts } satisfies TodayItem] : []),
-    ...tasks.flatMap((task): TodayItem[] => (task.due_date === null || task.done ? [] : [{ kind: 'task', key: `task-${task.id}`, day: task.due_date, task }])),
+    ...(preparing > 0 ? [{ kind: 'prepare', key: 'prepare', day: null, count: preparing } satisfies TodayItem] : []),
+    ...dated.flatMap((task): TodayItem[] => (task.due_date === null ? [] : [{ kind: 'task', key: `task-${task.id}`, day: task.due_date, task }])),
   ].sort((a, b) => {
     const [dayA, dayB] = [a.day ?? today, b.day ?? today];
     if (dayA !== dayB) return dayA < dayB ? -1 : 1;
-    return ORDER[a.kind] - ORDER[b.kind] || a.key.localeCompare(b.key, 'en', { numeric: true });
+    return rank(a) - rank(b) || startOf(a).localeCompare(startOf(b)) || a.key.localeCompare(b.key, 'en', { numeric: true });
   });
 
-  const lists: TodayLists = { overdue: [], today: [], week: [], later: null, needsMe: 0 };
+  const lists: TodayLists = { overdue: [], today: [], week: [], later: null, waiting: 0 };
   for (const item of items) {
     const section = sectionOf(item, today);
     if (section === 'later') lists.later ??= item;
     else {
       lists[section].push(item);
       const coming = (item.kind === 'card' && item.card.flow.next.kind === 'meeting_upcoming') || (item.kind === 'meeting' && !item.toSummarize);
-      if (!coming) lists.needsMe += item.kind === 'review' || item.kind === 'drafts' ? item.count : 1;
+      if (!coming) lists.waiting += 'count' in item ? item.count : 1;
     }
   }
+  // Late follow-ups can be many: a task or a summary that is late stays above them.
+  lists.overdue.sort((a, b) => Number(isFollowup(a)) - Number(isFollowup(b)));
   return lists;
 }

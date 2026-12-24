@@ -199,6 +199,12 @@ test('R-BOARD-06: the message statuses are outbound activities; reminders use th
     { channel: 'note', direction: 'internal', summary: 'Status set on the board: meeting', user_id: owner },
   ]);
 
+  // Back from a meeting to a message status corrects the status: no message is recorded.
+  await setStatus(company.id, 'email_sent');
+  assert.deepEqual((await activities(lead.id)).slice(7).map(({ direction, summary }) => [direction, summary]), [
+    ['internal', 'stage: meeting → approach'], ['internal', 'Status set on the board: email_sent'],
+  ]);
+
   // A reminder on a lead with no message yet is an e-mail; one after a call is a call.
   const quiet = await newCompany();
   const quietLead = await newLead(quiet.id);

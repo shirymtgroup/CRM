@@ -44,12 +44,18 @@ describe('TodayPage', () => {
     expect(screen.queryByRole('region', { name: 'Today' })).not.toBeInTheDocument();
   });
 
-  it('reads my board and my open tasks', async () => {
-    const { leads: cards, tasks } = answers();
+  it('shows everyone\'s day with the person of each row, and only mine on request', async () => {
+    const hers = { ...task(53, 'Ring the port', '2026-12-09'), assignee_id: 'u2', assignee: { id: 'u2', display_name: 'Dana' } };
+    const owed = { ...task(54, 'Send us the forecast', '2026-12-09'), is_client_commitment: true };
+    answers({ tasks: ok([...TASKS, hers, owed]) });
     renderWithProviders(<TodayPage />);
     await screen.findByRole('region', { name: 'Today' });
-    expect(cards[0]?.calls).toContainEqual(['eq', 'owner_id', 'u1']);
-    expect(tasks[0]?.calls).toContainEqual(['eq', 'assignee_id', 'u1']);
+    expect(section('Today').getByText('Ring the port')).toBeInTheDocument();
+    expect(section('Today').getByText('Dana')).toBeInTheDocument();
+    expect(screen.queryByText('Send us the forecast')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Only mine' }));
+    expect(screen.queryByText('Ring the port')).not.toBeInTheDocument();
+    expect(section('Today').getByText('Send the deck')).toBeInTheDocument();
   });
 
   it('sorts what waits for me into Overdue, Today and Next 7 days, each row with its one button', async () => {
@@ -70,7 +76,7 @@ describe('TodayPage', () => {
     expect(section('Next 7 days').getByText('Check the price list')).toBeInTheDocument();
     // A card that waits on someone else, a closed card and a task without a date are not listed.
     expect(screen.queryByText(/Galil|Carmel|No date yet/)).not.toBeInTheDocument();
-    expect(screen.getByText(/6 waiting for you, 1 overdue$/)).toBeInTheDocument();
+    expect(screen.getByText(/7 waiting for the team, 1 overdue$/)).toBeInTheDocument();
   });
 
   it('lists my meetings that no card shows, with the summary to write as overdue', async () => {
@@ -80,19 +86,19 @@ describe('TodayPage', () => {
     ]) });
     renderWithProviders(<TodayPage />);
     await screen.findByRole('region', { name: 'Overdue' });
-    expect(meetings[0]?.calls).toContainEqual(['or', 'organizer_id.eq.u1,attendee_person_ids.cs.{u1}']);
+    expect(meetings[0]?.calls).toContainEqual(['eq', 'status', 'scheduled']);
     const overdue = section('Overdue');
     expect(overdue.getByRole('link', { name: 'Summarize' })).toHaveAttribute('href', '/meetings?meeting=70');
     expect(section('Next 7 days').getByRole('link', { name: /Negev Water.*Second call/ })).toHaveAttribute('href', '/meetings?meeting=71');
   });
 
   it('says each thing once: the drafts no card asks for are one row, and there are no tiles', async () => {
-    // The same two that Outreach lists under Mine: not a colleague's, and not what is approved.
+    // Everyone's: a colleague's too, and not what is approved.
     answers();
     renderWithProviders(<TodayPage />);
     await screen.findByRole('region', { name: 'Today' });
     const today = section('Today');
-    expect(await today.findByRole('link', { name: /Drafts to approve.*2/ })).toHaveAttribute('href', '/outreach?view=approve');
+    expect(await today.findByRole('link', { name: /Drafts to approve.*3/ })).toHaveAttribute('href', '/outreach?view=approve');
     expect(screen.getAllByText('Leads to review')).toHaveLength(1);
     expect(screen.queryByRole('region', { name: 'At a glance' })).not.toBeInTheDocument();
   });
@@ -160,11 +166,11 @@ describe('TodayPage', () => {
     answers({ leads: ok([]), tasks: ok([task(60, 'Renew the contract', '2027-01-20')])});
     answerRpc({ outreach_queue: rpcOk([]), outreach_settings: rpcOk(SETTINGS) });
     renderWithProviders(<TodayPage />);
-    expect(await screen.findByText('You are clear for today')).toBeInTheDocument();
+    expect(await screen.findByText('The team is clear for today')).toBeInTheDocument();
     expect(screen.getByText('Next: Renew the contract · 20 Jan 2027')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to Review' })).toHaveAttribute('href', '/review');
     expect(screen.getByRole('link', { name: 'Open Lead flow' })).toHaveAttribute('href', '/flow');
-    expect(screen.getByText(/nothing is waiting for you$/)).toBeInTheDocument();
+    expect(screen.getByText(/nothing is waiting for the team$/)).toBeInTheDocument();
   });
 
   it('shows the error with a retry in place of the lists', async () => {

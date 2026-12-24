@@ -128,12 +128,17 @@ export function toSummarizeCountQuery(userId: string) {
   });
 }
 
-/** The person's scheduled meetings up to `until` (ISO date-time), those waiting for a summary included: Today's rows. */
-export function myMeetingsUntilQuery({ userId, until }: { userId: string; until: string }) {
+/** Whether the person organises the meeting or is one of its YMT attendees: the rule of `mineFilter`, on a row already read. */
+export function isMyMeeting(meeting: Pick<Meeting, 'organizer_id' | 'attendee_person_ids'>, userId: string): boolean {
+  return meeting.organizer_id === userId || meeting.attendee_person_ids.includes(userId);
+}
+
+/** Everyone's scheduled meetings up to `until` (ISO date-time), those waiting for a summary included: Today's rows. */
+export function scheduledMeetingsUntilQuery({ until }: { until: string }) {
   return queryOptions({
-    queryKey: ['meetings', 'mine', userId, until],
+    queryKey: ['meetings', 'until', until],
     queryFn: async (): Promise<MeetingItem[]> => asItems(unwrap(await supabase.from('meetings').select(ITEM_COLUMNS)
-      .eq('status', 'scheduled').lt('scheduled_at', until).or(mineFilter(userId))
+      .eq('status', 'scheduled').lt('scheduled_at', until)
       .order('scheduled_at').order('id').limit(MEETING_LIST_LIMIT))),
   });
 }

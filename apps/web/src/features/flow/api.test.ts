@@ -203,7 +203,7 @@ describe('boardCardFor', () => {
 
   it('a follow-up is due once the settings\' days passed, and none is offered past the limit', () => {
     const first = draft({ id: 30, status: 'sent', sent_at: '2026-12-01T12:00:00+00:00' });
-    expect(boardCardFor(row({ drafts: [first] }), SETTINGS, NOW)?.flow.next).toEqual({ kind: 'followup', contact_id: 5, number: 1 });
+    expect(boardCardFor(row({ drafts: [first] }), SETTINGS, NOW)?.flow.next).toEqual({ kind: 'followup', contact_id: 5, number: 1, due_at: expect.any(String) as string });
     const second = draft({ id: 31, kind: 'approach_followup', status: 'sent', sent_at: '2026-12-02T12:00:00+00:00' });
     const limited = boardCardFor(row({ drafts: [first, second] }), { max_followups: 1, followup_after_days: 5 }, NOW);
     expect(limited?.flow.next).toEqual({ kind: 'wait', contact_id: 5, due_at: null });
@@ -303,7 +303,7 @@ describe('fetchLeadFlowBoard', () => {
     const { leads: cards, settings: settingsQueries } = answerTables({ leads: ok([row({ drafts: [draft({ status: 'sent', sent_at: '2026-12-01T12:00:00+00:00' })] })]), settings });
     const board = await fetchLeadFlowBoard({ owner: 'me', userId: 'u1' }, NOW);
     expect(board).toHaveLength(1);
-    expect(board[0]?.flow.next).toEqual({ kind: 'followup', contact_id: 5, number: 1 });
+    expect(board[0]?.flow.next).toEqual({ kind: 'followup', contact_id: 5, number: 1, due_at: expect.any(String) as string });
     expect(cards).toHaveLength(1);
     const select = String(cards[0]?.argsOf('select')?.[0]);
     for (const part of [
