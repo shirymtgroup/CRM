@@ -59,7 +59,7 @@ together. In an area, `api.ts` holds every read and write.
 | Every `api.ts` has a test; every component file of `shared/ui` has a story. | test: same file |
 
 From the bottom up, the areas about one company are: `companyPicker`, `tasks`, `flow` (where a lead stands and its next
-step), `meetings`, `markets`, `leads` (the board and the lead's page), `companies`. When two areas need each other, move the
+step), `meetings`, `calls` (the call tool and its preparations; a meeting leads to its own by address), `markets`, `leads` (the board and the lead's page), `companies`. When two areas need each other, move the
 shared part down: to the lower area, to a small one below both (as `companyPicker` and `markets` are), to `shared/` or to
 `packages/domain`. Or let the page that shows both put them together.
 

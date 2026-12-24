@@ -80,7 +80,9 @@ function PeekBody({ card, today }: { card: LeadFlowBoardCard; today: string }) {
   let action: ReactNode;
   if (writing) action = <WriteFirstApproach lead={approachLead} size="lg" variant="primary" />;
   else if (card.flow.next.kind === 'schedule') action = <Button size="lg" onClick={() => setScheduling(true)}>{doLabel}</Button>;
-  else if (doLabel !== null) action = <ButtonLink to={actionTarget(card)} variant="primary" size="lg">{doLabel}</ButtonLink>;
+  else if (card.flow.next.kind === 'meeting_upcoming' && typeof card.flow.next.meeting_id === 'number') {
+    action = <ButtonLink to={`/calls/meeting/${card.flow.next.meeting_id}`} variant="primary" size="lg">{t('nav.calls')}</ButtonLink>;
+  } else if (doLabel !== null) action = <ButtonLink to={actionTarget(card)} variant="primary" size="lg">{doLabel}</ButtonLink>;
 
   return (
     <>

@@ -23,6 +23,7 @@ export function MeetingRows({ meetings, label, onOpen, showCompany = false }: Me
     <ul aria-label={label} className="divide-y divide-line rounded-card border border-line bg-surface">
       {meetings.map((meeting) => {
         const state = meetingState(meeting);
+        const kind = text.kindLabel(meeting.kind);
         const who = meeting.attendees ?? meeting.contact?.full_name;
         return (
           <li key={meeting.id}>
@@ -32,6 +33,7 @@ export function MeetingRows({ meetings, label, onOpen, showCompany = false }: Me
                 <span dir="auto" className="block truncate font-medium text-fg">{meeting.title}</span>
                 <span className="block truncate text-xs text-subtle">
                   <bdi>{text.when(meeting.scheduled_at)}</bdi>
+                  {kind && <> · {kind}</>}
                   {showCompany && meeting.company && <> · <bdi>{meeting.company.name}</bdi></>}
                   {who && <> · <bdi>{who}</bdi></>}
                 </span>

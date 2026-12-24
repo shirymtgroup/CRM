@@ -18,6 +18,8 @@ const SCREENS: readonly (readonly [name: string, path: string])[] = [
   ['meetings', '/meetings'],
   ['meetings-week', '/meetings?view=week'],
   ['meeting', '/meetings?meeting=41'],
+  ['calls', '/calls'],
+  ['calls-new', '/calls?new=1'],
   ['companies', '/companies'],
   ['company', `/companies/${IDS.companies.arava}`],
   ['lead', `/leads/${IDS.leads.arava}`],

@@ -10,7 +10,7 @@ import {
 
 const NOW = new Date('2026-12-10T09:00:00Z');
 const INPUT = {
-  title: '  First call  ', scheduled_at: '2026-12-15T10:30:00.000Z', duration_minutes: 60, location: ' https://meet.example.com/x ',
+  kind: 'phone' as const, title: '  First call  ', scheduled_at: '2026-12-15T10:30:00.000Z', duration_minutes: 60, location: ' https://meet.example.com/x ',
   contact_ids: [5], person_ids: ['u1'],
 };
 
@@ -92,7 +92,7 @@ describe('writing meetings', () => {
     await scheduleMeeting({ ...INPUT, lead_id: 12, company_id: 7 });
     expect(fakeSupabase.rpc).toHaveBeenLastCalledWith('schedule_meeting', {
       p_title: 'First call', p_scheduled_at: INPUT.scheduled_at, p_lead_id: 12, p_duration_minutes: 60,
-      p_location: 'https://meet.example.com/x', p_contact_ids: [5], p_person_ids: ['u1'],
+      p_location: 'https://meet.example.com/x', p_contact_ids: [5], p_person_ids: ['u1'], p_kind: 'phone',
     });
     await scheduleMeeting({ ...INPUT, lead_id: null, company_id: 7 });
     // Without a lead the meeting is for the company; the argument left out is null in the database.
@@ -103,6 +103,9 @@ describe('writing meetings', () => {
   it('changes and cancels a meeting, and passes on a refusal', async () => {
     await changeMeeting(40, INPUT);
     expect(fakeSupabase.rpc).toHaveBeenLastCalledWith('change_meeting', expect.objectContaining({ p_meeting_id: 40, p_title: 'First call', p_contact_ids: [5] }));
+    // A meeting made before meetings had a kind keeps having none.
+    await changeMeeting(40, { ...INPUT, kind: null });
+    expect(fakeSupabase.rpc.mock.lastCall?.[1]).not.toHaveProperty('p_kind');
     await cancelMeeting(40, '  ');
     expect(fakeSupabase.rpc).toHaveBeenLastCalledWith('cancel_meeting', { p_meeting_id: 40 });
     await cancelMeeting(40, ' They moved it ');

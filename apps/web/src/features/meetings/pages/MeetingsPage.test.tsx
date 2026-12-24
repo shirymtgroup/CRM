@@ -168,11 +168,12 @@ describe('MeetingsPage', () => {
     await user.type(dialog.getByLabelText(/^Purpose/), 'Intro call');
     fireEvent.change(dialog.getByLabelText(/^Date/), { target: { value: '2026-12-15' } });
     fireEvent.change(dialog.getByLabelText(/^Time/), { target: { value: '10:30' } });
+    await user.click(dialog.getByRole('radio', { name: 'Phone call' }));
     await user.type(dialog.getByLabelText(/^Place or link/), 'Zoom');
     fakeSupabase.rpc.mockResolvedValue({ data: { ...COMING, title: 'Intro call' }, error: null });
     await user.click(dialog.getByRole('button', { name: 'Schedule' }));
     await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('schedule_meeting', expect.objectContaining({
-      p_title: 'Intro call', p_company_id: 7, p_location: 'Zoom', p_person_ids: ['u1'], p_contact_ids: [],
+      p_title: 'Intro call', p_company_id: 7, p_location: 'Zoom', p_person_ids: ['u1'], p_contact_ids: [], p_kind: 'phone',
     })));
     await waitFor(() => expect(screen.getByText('Meeting scheduled: Intro call')).toBeInTheDocument());
     expect(await screen.findByRole('complementary', { name: 'AquaPure Systems' })).toBeInTheDocument();

@@ -85,6 +85,8 @@ export class FakeBackend {
   async install(page: Page): Promise<void> {
     const session = this.options.signedIn ? sessionFor(this.me()) : null;
     await page.addInitScript(([key, value]) => {
+      // A closed frame (the call tool) has no storage.
+      if (window.top !== window) return;
       // Only on the first load of the test: a sign-out must stay signed out after a reload.
       if (window.sessionStorage.getItem('e2e.seeded') !== null) return;
       window.sessionStorage.setItem('e2e.seeded', '1');

@@ -509,8 +509,11 @@ export const RPC: Record<string, Handler> = {
     const meeting = db.insert('meetings', {
       title: args.p_title, scheduled_at: args.p_scheduled_at, duration_minutes: args.p_duration_minutes ?? 60, location: text(args.p_location) || null,
       lead_id: lead?.id ?? null, company_id: lead?.company_id ?? args.p_company_id ?? null, contact_id: contactIds[0] ?? null,
-      attendee_contact_ids: contactIds, attendee_person_ids: args.p_person_ids ?? [], organizer_id: me, status: 'scheduled', created_at: now,
+      attendee_contact_ids: contactIds, attendee_person_ids: args.p_person_ids ?? [], organizer_id: me, status: 'scheduled', kind: args.p_kind ?? null, created_at: now,
     });
+    // The preparation follows the card (R-CALL-07).
+    const waiting = db.rows('call_preps').findLast((prep) => prep.company_id === meeting.company_id && !prep.summarised_at && !prep.meeting_id);
+    if (waiting) db.update('call_preps', waiting, { meeting_id: meeting.id });
     if (lead && lead.stage === 'approach') db.update('leads', lead, { stage: 'meeting' });
     timeline(db, me, now, { company_id: meeting.company_id, lead_id: meeting.lead_id, channel: 'meeting', summary: `Meeting scheduled: ${text(args.p_title)}` });
     return meeting;
@@ -518,7 +521,7 @@ export const RPC: Record<string, Handler> = {
   change_meeting: ({ db }, args) => {
     const meeting = db.find('meetings', args.p_meeting_id) ?? refuse('There is no such meeting.');
     const contactIds = (args.p_contact_ids as number[] | undefined) ?? [];
-    return db.update('meetings', meeting, { title: args.p_title, scheduled_at: args.p_scheduled_at, duration_minutes: args.p_duration_minutes,
+    return db.update('meetings', meeting, { title: args.p_title, scheduled_at: args.p_scheduled_at, duration_minutes: args.p_duration_minutes, kind: args.p_kind ?? meeting.kind ?? null,
       location: text(args.p_location) || null, contact_id: contactIds[0] ?? null, attendee_contact_ids: contactIds, attendee_person_ids: args.p_person_ids ?? [] });
   },
   cancel_meeting: ({ db }, { p_meeting_id, p_reason }) => {
@@ -530,6 +533,7 @@ export const RPC: Record<string, Handler> = {
     if (meeting.status !== 'scheduled') refuse('Only a scheduled meeting can be summarised.');
     if (text(p_summary).trim() === '') refuse('A summary is needed.');
     db.update('meetings', meeting, { status: 'done', summary: p_summary, decisions: text(p_decisions) || null });
+    for (const prep of db.rows('call_preps').filter((row) => row.meeting_id === meeting.id && !row.summarised_at)) db.update('call_preps', prep, { summarised_at: now });
     for (const task of (p_tasks as Row[] | undefined) ?? []) {
       db.insert('tasks', { ...task, company_id: meeting.company_id, lead_id: meeting.lead_id, meeting_id: meeting.id, done: false, created_at: now });
     }

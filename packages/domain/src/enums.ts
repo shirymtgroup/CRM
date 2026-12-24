@@ -35,6 +35,9 @@ export const PREFERRED_CHANNELS = ['email', 'linkedin', 'phone', 'whatsapp', 'sw
 export const ACTIVITY_CHANNELS = ['phone', 'email', 'linkedin', 'whatsapp', 'meeting', 'note'] as const;
 export const ACTIVITY_DIRECTIONS = ['outbound', 'inbound', 'internal'] as const;
 export const MEETING_STATUSES = ['scheduled', 'done', 'cancelled'] as const;
+/** How a meeting is held (rule R-MEET-12). Meetings made before 24 December 2026 have none. */
+export const MEETING_KINDS = ['phone', 'video', 'in_person'] as const;
+export type MeetingKind = (typeof MEETING_KINDS)[number];
 
 // ---------------------------------------------------------------- drafts (messages a person approves and sends)
 export const DRAFT_KINDS = ['first_approach', 'approach_followup'] as const;

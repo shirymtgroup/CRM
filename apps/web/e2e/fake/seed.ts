@@ -30,6 +30,34 @@ export const IDS = {
   watchList: 1,
 };
 
+/** A small call tool that speaks the messages of the real one (which is not in this repository). */
+const CALL_TOOL = `<!DOCTYPE html><html lang="en"><head><title>Tool</title></head><body><main>
+<h1 id="name">…</h1><label>Answer <input id="answer"></label>
+<button id="sum">Save the summary</button><button id="out">Call out</button>
+<p data-testid="storage" id="storage"></p><p data-testid="parent" id="parent"></p><p data-testid="network" id="network"></p><p id="kept"></p><p data-testid="mode" id="mode"></p>
+<label>Agreed <select id="agreed"><option value="">-</option><option>booked</option><option>material</option><option>no_fit</option></select></label></main>
+<script>
+const CRM_BRIDGE = 'ymt.call.bridge.1', $ = (id) => document.getElementById(id);
+let state = {};
+const send = (message) => parent.postMessage({ ymt: 'call', bridge: CRM_BRIDGE, ...message }, '*');
+const closed = (id, look) => { try { look(); $(id).textContent = 'open'; } catch { $(id).textContent = 'closed'; } };
+closed('storage', () => localStorage.length);
+closed('parent', () => parent.document.title);
+addEventListener('message', ({ data }) => {
+  if (data.type === 'open') {
+    state = data.state ?? { company: data.company.name, answer: '' };
+    $('name').textContent = state.company;
+    $('answer').value = state.answer;
+  } else if (data.type === 'meeting') $('mode').textContent = data.meeting?.kind ?? 'none';
+  else $('kept').textContent = 'Kept: ' + data.type;
+});
+$('answer').oninput = () => { state.answer = $('answer').value; send({ type: 'state', state }); };
+$('sum').onclick = () => send({ type: 'summary', mode: 'phone', text: 'Summary: ' + state.answer, state,
+  outcome: { kind: $('agreed').value, at: '2026-12-28T10:00:00+02:00', format: 'in_person' } });
+$('out').onclick = () => fetch('https://example.com').then(() => 'open', () => 'closed').then((text) => { $('network').textContent = text; });
+send({ type: 'ready' });
+</script></body></html>`;
+
 function company(id: number, name: string, extra: Row = {}): Row {
   return {
     id, name, kind: 'company', country: 'Israel', industry: 'Water', origin: 'research', website: `${name.toLowerCase().split(' ')[0]}.example`, israel_connection: 'hq_israel',
@@ -166,9 +194,9 @@ export function scenario(): Seed {
       meetings: [
         { id: 40, title: 'First call about desalination', scheduled_at: days(-2, 8), duration_minutes: 60, location: 'https://meet.example.com/golan',
           lead_id: 7, company_id: 106, contact_id: 9, attendee_contact_ids: [9], attendee_person_ids: [SHIR.id], organizer_id: SHIR.id, status: 'scheduled',
-          created_at: days(-9) },
+          kind: 'video', created_at: days(-9) },
         { id: 41, title: 'Reseller terms', scheduled_at: days(2, 11), duration_minutes: 45, location: 'Hermon office', lead_id: 6, company_id: 105, contact_id: 8,
-          attendee_contact_ids: [8], attendee_person_ids: [SHIR.id], organizer_id: SHIR.id, status: 'scheduled', created_at: days(-3) },
+          attendee_contact_ids: [8], attendee_person_ids: [SHIR.id], organizer_id: SHIR.id, status: 'scheduled', kind: 'phone', created_at: days(-3) },
       ],
       tasks: [
         { id: 71, description: 'Call Dana about the controller price list', company_id: 101, lead_id: 1, assignee_id: SHIR.id, due_date: day(-2), created_at: days(-9) },
@@ -186,6 +214,8 @@ export function scenario(): Seed {
         { id: 4, company_id: 104, lead_id: 5, contact_id: 7, channel: 'email', direction: 'outbound', summary: 'Reminder to Noa Bar', occurred_at: days(-5),
           user_id: DANA.id },
       ],
+      call_tools: [{ id: 1, file_name: 'YMT-call-tool.html', html: CALL_TOOL, uploaded_by: SHIR.id, created_at: days(-3) }],
+      call_preps: [],
       exclusions: [
         { id: 1, kind: 'company', name: 'Dead Sea Minerals', name_key: 'dead sea minerals', domain: 'deadsea.example', category: 'competitor',
           reason: 'Works with a competitor', created_by: DANA.id, created_at: days(-30) },

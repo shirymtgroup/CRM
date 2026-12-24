@@ -94,6 +94,8 @@ Screen labels in Hebrew and English are added to this file when the translation 
 | Deal model (`leads.deal_model`) | commission, brokerage_fee, future_orders_pct, retainer. Set when a lead is accepted: the search template's default, else retainer. | the deal's model |
 | Activity (`activities`) | One entry on a company's timeline: phone, email, linkedin, whatsapp, meeting, note; outbound, inbound or internal. May point at a lead. | `interactions` |
 | Meeting (`meetings`) | A scheduled talk with its summary and decisions. Status: scheduled, done, cancelled. May point at a lead. Written only through `schedule_meeting`, `change_meeting`, `cancel_meeting` and `complete_meeting`. | |
+| Call tool (`call_tools`) | One HTML page: the live presentation and what to say at each slide. Uploaded, never in the repository, which is public. The newest version is in use. | |
+| Call preparation (`call_preps`) | A call prepared in the call tool for one company, with the answers written in it. | |
 | Task (`tasks`) | Something to do, for a listed person (`assignee_id`), with an optional due date and an optional lead. Many are marked done at once with `complete_tasks`. | (the assignee was a typed name, `assignee`) |
 | Client commitment | A task the client owes, not YMT. Left out of "my tasks". | `is_client_commitment` |
 | Stale lead | An open lead with no activity for `stale_days` days or more (14 unless Settings › Outreach says otherwise). "Gone quiet" on screen. | stale deal |

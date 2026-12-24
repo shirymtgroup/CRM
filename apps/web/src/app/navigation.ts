@@ -1,8 +1,8 @@
 // Single navigation map shared by the sidebar, the phone's tab bar, the command palette, the shortcuts and the routes.
-// Ten destinations in two groups, and Settings in the sidebar's footer (design/DESIGN.md section 3).
+// Eleven destinations in two groups, and Settings in the sidebar's footer (design/DESIGN.md section 3).
 
 import {
-  Building2, CalendarDays, ChartColumn, ListFilter, ListTodo, Route as RouteIcon, ScanSearch, Send, Settings, Sun, Target, type LucideIcon,
+  Building2, CalendarDays, ChartColumn, ListFilter, ListTodo, Presentation, Route as RouteIcon, ScanSearch, Send, Settings, Sun, Target, type LucideIcon,
 } from 'lucide-react';
 import type { StringKey } from '@/shared/i18n/index.ts';
 import type { NavCounts } from './useNavCounts.ts';
@@ -33,6 +33,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     { to: '/flow', key: 'nav.flow', icon: RouteIcon, hotkey: 'g f', count: 'flow', mobile: true },
     { to: '/outreach', key: 'nav.outreach', icon: Send, hotkey: 'g o', count: 'outreach', mobile: true },
     { to: '/meetings', key: 'nav.meetings', icon: CalendarDays, hotkey: 'g m', count: 'meetings' },
+    { to: '/calls', key: 'nav.calls', icon: Presentation, hotkey: 'g d' },
     { to: '/tasks', key: 'nav.tasks', icon: ListTodo, hotkey: 'g k', count: 'tasks' },
     { to: '/companies', key: 'nav.companies', icon: Building2, hotkey: 'g c' },
   ] },
@@ -54,6 +55,7 @@ export const DETAIL_ROUTES: readonly { path: string; parent: NavItem['to'] }[] =
   { path: '/review/list', parent: '/review' },
   { path: '/leads/:id', parent: '/flow' },
   { path: '/companies/:id', parent: '/companies' },
+  { path: '/calls/:id', parent: '/calls' },
   { path: '/search/:id', parent: '/search' },
   { path: '/lists/watch/:id', parent: '/lists' },
   { path: '/settings/:section', parent: '/settings' },

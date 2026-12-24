@@ -69,7 +69,7 @@ describe('CommandPalette', () => {
   it('says when the search fails, and still offers the screens that match', async () => {
     answers({ leads: failed('permission denied') });
     const { input } = renderPalette();
-    await userEvent.type(input, 'rep');
+    await userEvent.type(input, 'repo');
     expect(await screen.findByText('The search did not work: permission denied')).toBeInTheDocument();
     expect(options()).toEqual(['Reports']);
   });

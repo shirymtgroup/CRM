@@ -16,7 +16,7 @@ const INVALIDATES = [['tasks'], ['leads']] as const;
 
 /** What the dialog is open for. */
 export type TaskDialogMode =
-  | { kind: 'new'; company?: CompanyChoice; leadId?: number }
+  | { kind: 'new'; company?: CompanyChoice; leadId?: number; preset?: { description: string; due_date: string } }
   | { kind: 'edit'; task: TaskWithCompany };
 
 interface TaskFormProps {
@@ -33,10 +33,11 @@ function TaskForm({ mode, onClose, suggestions }: TaskFormProps) {
   const formId = useId();
   const people = useQuery(peopleQuery());
   const existing = mode.kind === 'edit' ? mode.task : null;
+  const given = mode.kind === 'edit' ? mode.task : mode.preset;
   const [company, setCompany] = useState<CompanyChoice | null>(existing ? existing.company : mode.kind === 'new' ? (mode.company ?? null) : null);
-  const [description, setDescription] = useState(existing?.description ?? '');
+  const [description, setDescription] = useState(given?.description ?? '');
   const [assignee, setAssignee] = useState(existing?.assignee_id ?? profile.id);
-  const [due, setDue] = useState(existing?.due_date ?? '');
+  const [due, setDue] = useState(given?.due_date ?? '');
   const [commitment, setCommitment] = useState(existing?.is_client_commitment ?? false);
   const [checked, setChecked] = useState(false);
   const today = todayUtc();

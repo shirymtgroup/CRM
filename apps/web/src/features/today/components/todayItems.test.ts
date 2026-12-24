@@ -11,7 +11,7 @@ const task = (id: number, dueDate: string | null): TaskWithCompany => ({
   id, description: `Task ${id}`, due_date: dueDate, done: false, assignee_id: 'u1', is_client_commitment: false, company_id: 101,
   company: { id: 101, name: 'Arava' },
 } as TaskWithCompany);
-const meeting = (id: number, status: string, at: string) => ({ id, status, scheduled_at: at, created_at: '2026-12-01T08:00:00+00:00', lead_id: null });
+const meeting = (id: number, status: string, at: string) => ({ id, status, scheduled_at: at, created_at: '2026-12-01T08:00:00+00:00', lead_id: null, kind: null });
 
 describe('todayLists', () => {
   it('puts each row under its heading, by date, and counts what waits for me', () => {

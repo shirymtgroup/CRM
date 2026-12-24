@@ -107,7 +107,7 @@ test.describe('keyboard', () => {
     await page.goto('/today');
     await expect(h1(page, 'Today')).toBeVisible();
     for (const [keys, path, title] of [
-      ['r', '/review', 'Review'], ['k', '/tasks', 'Tasks'], ['f', '/flow', 'Lead flow'], ['o', '/outreach', 'Outreach'], ['m', '/meetings', 'Meetings'],
+      ['r', '/review', 'Review'], ['k', '/tasks', 'Tasks'], ['f', '/flow', 'Lead flow'], ['o', '/outreach', 'Outreach'], ['m', '/meetings', 'Meetings'], ['d', '/calls', 'Call preparation'],
       ['c', '/companies', 'Companies'], ['s', '/search', 'Search templates'], ['l', '/lists', 'Lists'], ['p', '/reports', 'Reports'],
       [',', '/settings/general', 'General'], ['t', '/today', 'Today'],
     ] as const) {

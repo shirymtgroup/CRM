@@ -3,7 +3,7 @@
 // by complete_meeting (migration 9). The database checks every rule; the checks here only give a quicker answer.
 
 import { queryOptions } from '@tanstack/react-query';
-import type { LeadStage } from '@ymt/domain';
+import type { LeadStage, MeetingKind } from '@ymt/domain';
 import { TASK_DESCRIPTION_MAX } from '@/features/tasks/index.ts';
 import { addDays } from '@/shared/lib/days.ts';
 import { supabase } from '@/shared/supabase/client.ts';
@@ -186,6 +186,8 @@ export function openLeadsQuery(companyId: number) {
 export interface MeetingInput {
   /** What the meeting is for; its title. */
   title: string;
+  /** By phone, by video or in person; null leaves it as it is. */
+  kind: MeetingKind | null;
   /** ISO date-time. */
   scheduled_at: string;
   duration_minutes: number;
@@ -227,6 +229,7 @@ export async function scheduleMeeting(input: ScheduleInput): Promise<Meeting> {
     p_location: input.location.trim(),
     p_contact_ids: [...input.contact_ids],
     p_person_ids: [...input.person_ids],
+    ...(input.kind === null ? {} : { p_kind: input.kind }),
   }));
 }
 
@@ -240,6 +243,7 @@ export async function changeMeeting(id: number, input: MeetingInput): Promise<Me
     p_location: input.location.trim(),
     p_contact_ids: [...input.contact_ids],
     p_person_ids: [...input.person_ids],
+    ...(input.kind === null ? {} : { p_kind: input.kind }),
   }));
 }
 

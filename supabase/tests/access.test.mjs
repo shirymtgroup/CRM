@@ -36,12 +36,12 @@ before(async () => {
 const count = async (table) => Number((await db.query(`select count(*) as n from ${table}`)).rows[0].n);
 const denied = (promise) => assert.rejects(promise, /row-level security|permission denied/);
 
-test('the model has its 20 tables, each with row level security and at least one policy', async () => {
+test('the model has its 22 tables, each with row level security and at least one policy', async () => {
   const { rows } = await db.query(`
     select c.relname, c.relrowsecurity, (select count(*) from pg_policy p where p.polrelid = c.oid) as policies
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r' order by c.relname`);
-  assert.deepEqual(rows.map((r) => r.relname), ['activities', 'audit_log', 'companies', 'contacts', 'drafts', 'evidence_facts',
+  assert.deepEqual(rows.map((r) => r.relname), ['activities', 'audit_log', 'call_preps', 'call_tools', 'companies', 'contacts', 'drafts', 'evidence_facts',
     'evidence_sources', 'exclusions', 'leads', 'meetings', 'message_templates', 'offerings', 'profiles', 'search_sessions',
     'search_template_versions', 'search_templates', 'settings', 'tasks', 'watch_list_entries', 'watch_lists']);
   for (const row of rows) {
