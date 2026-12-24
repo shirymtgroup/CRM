@@ -132,6 +132,7 @@ export function MeetingsPage() {
         actions={<Button icon={CalendarPlus} kbd="N" onClick={() => setScheduling(true)}>{t('meetings.schedule')}</Button>}
       />
       <FilterBar
+        wrap
         end={(
           <SegmentedControl
             label={t('meetings.who')}

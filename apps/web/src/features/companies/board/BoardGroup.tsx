@@ -1,16 +1,17 @@
 // One group of the companies board: a title that collapses and expands, with its count (and, collapsed, a
 // distribution bar), then a fixed-layout table of its companies. The select box and the company name stay at the start
 // edge while the table scrolls sideways. The column titles are shown once, over the first open group; a click on one
-// sorts every group by it.
+// sorts every group by it. On a phone the companies are cards instead (BoardCards).
 
 import { useId } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight } from 'lucide-react';
 import { BOARD_STATUSES } from '@ymt/domain';
 import { shortDay, useI18n } from '@/shared/i18n/index.ts';
 import { localDay } from '@/shared/lib/days.ts';
-import { Badge, Checkbox } from '@/shared/ui/index.ts';
+import { Badge, Checkbox, PHONE_QUERY, useMediaQuery } from '@/shared/ui/index.ts';
 import { FundBadge } from '@/features/leads/components/CompanyKind.tsx';
 import type { CompanyListRow, MandateOption } from '../types.ts';
+import { BoardCards } from './BoardCards.tsx';
 import {
   DateField, DistributionBar, MandateCell, NextStepCell, OwnerCell, ReapproachCell, SegmentCell, StatusCell, statusParts, type EditRow,
 } from './cells.tsx';
@@ -62,6 +63,7 @@ export function BoardGroupSection(props: BoardGroupProps) {
   const { groupBy, group, label, color, collapsed, onToggle, people, selected, onSelect } = props;
   const { t } = useI18n();
   const tableId = useId();
+  const phone = useMediaQuery(PHONE_QUERY);
   const count = group.rows.length;
   const ids = group.rows.map((row) => row.id);
   const chosen = ids.filter((id) => selected.has(id)).length;
@@ -73,11 +75,11 @@ export function BoardGroupSection(props: BoardGroupProps) {
     : <DistributionBar field={t('companies.board.column.status')} parts={statusParts(t, distribution(group.rows, (row) => row.board_status, BOARD_STATUSES))} />;
 
   return (
-    <section className="mb-6 w-max">
+    <section className="mb-6 md:w-max">
       <div
         className={`sticky start-0 flex w-max items-center gap-2 pb-1.5 ${collapsed ? 'min-w-[min(520px,calc(100vw-2rem))] rounded-tile border border-line bg-surface px-2.5 py-2' : 'px-1'}`}
       >
-        {!collapsed && (
+        {!collapsed && !phone && (
           <Checkbox
             className="ms-2"
             aria-label={t('companies.board.selectGroup', { group: label })}
@@ -102,7 +104,9 @@ export function BoardGroupSection(props: BoardGroupProps) {
         <span className="tabular text-sm text-subtle"><span aria-hidden="true">{count}</span><span className="sr-only">{count === 1 ? t('companies.board.groupCountOne') : t('companies.board.groupCount', { count })}</span></span>
         {collapsed && <span className="ms-auto w-40">{spread}</span>}
       </div>
-      {!collapsed && <GroupTable {...props} tableId={tableId} />}
+      {!collapsed && (phone
+        ? <BoardCards id={tableId} label={label} rows={group.rows} openId={props.openId} onOpen={props.onOpen} people={people} onEdit={props.onEdit} today={props.today} />
+        : <GroupTable {...props} tableId={tableId} />)}
     </section>
   );
 }

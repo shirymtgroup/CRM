@@ -51,6 +51,13 @@ html, body, #root { min-height: 100%; }
 body { background: var(--canvas); color: var(--fg); font-size: 14px; line-height: 20px; -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { line-height: 1.3; }
 
+/* On a phone a field's text is 16px: below that, an iPhone zooms the page in whenever a field is tapped.
+   Check boxes are larger, for a finger. */
+@media (width < 768px) {
+  input:not([type='checkbox'], [type='radio']), select, textarea { font-size: 16px; }
+  input[type='checkbox'] { width: 22px; height: 22px; }
+}
+
 /* One focus language for the whole app: keyboard only, never removed. */
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 

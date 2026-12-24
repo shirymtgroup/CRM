@@ -172,7 +172,7 @@ export function CompaniesPage() {
       />
       <FilterBar
         wrap
-        className="sticky top-0 z-10 bg-surface"
+        className="z-10 bg-surface md:sticky md:top-0"
         end={list.data && shownRows.length < total && <span className="text-xs text-subtle">{t('companies.shown', { shown: shownRows.length, total })}</span>}
       >
         <label className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm text-muted">

@@ -18,7 +18,7 @@ import { mandateLabel, type BoardPeople } from './model.ts';
 
 export type EditRow = (id: number, edit: BoardEdit) => Promise<EditOutcome>;
 
-const COLOR_BUTTON = 'flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2.5 text-sm font-medium text-fg transition-[filter] transition-ui hover:brightness-95 focus-visible:outline-offset-[-2px]';
+const COLOR_BUTTON = 'flex h-9 w-full min-w-0 md:h-7 items-center gap-2 rounded-control px-2.5 text-sm font-medium text-fg transition-[filter] transition-ui hover:brightness-95 focus-visible:outline-offset-[-2px]';
 
 /** The trigger look shared by the coloured cells: a dot in the value's colour and its label, on a light tint of that colour. */
 function ColorButton({ color, label, value, ...props }: { color: string; label: string; value: string } & PickerTriggerProps) {
