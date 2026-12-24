@@ -47,8 +47,8 @@ function dayOfCard(card: LeadFlowBoardCard): string | null {
   return kind === 'meeting_upcoming' && typeof at === 'string' ? dayOf(at) : nextDayOf(card);
 }
 
-/** The steps before the first message. Without a date they are a pile to work through, not something of the day. */
-const PREPARING: readonly LeadFlowAction[] = ['pick_contact', 'find_route', 'draft_message'];
+/** The steps before the first message, a request to connect included. Without a date they are a pile to work through, not something of the day. */
+const PREPARING: readonly LeadFlowAction[] = ['pick_contact', 'find_route', 'draft_message', 'check_invite'];
 const isUndatedPreparation = (card: LeadFlowBoardCard): boolean => PREPARING.includes(card.flow.next.kind) && dayOfCard(card) === null;
 
 /** Steps that stay a row of their own when their only date is a task's: they have a moment of their own. */

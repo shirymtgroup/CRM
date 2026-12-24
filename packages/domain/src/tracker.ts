@@ -4,13 +4,16 @@
 
 import type { CloseReason, LeadStage } from './enums.ts';
 
-/** How far the first approach got, while the lead is open in stage `approach` (`leads.approach_step`). Empty means not started. */
-export const APPROACH_STEPS = ['not_started', 'linkedin_sent', 'email_sent', 'reminder_sent'] as const;
+/**
+ * How far the first approach got, while the lead is open in stage `approach` (`leads.approach_step`). Empty means not
+ * started. On LinkedIn a connection request comes first: only after it is accepted can a message go out (`linkedin_sent`).
+ */
+export const APPROACH_STEPS = ['not_started', 'invite_sent', 'invite_accepted', 'linkedin_sent', 'email_sent', 'reminder_sent'] as const;
 export type ApproachStep = (typeof APPROACH_STEPS)[number];
 
 /** The statuses a person picks on the board, in the order of the work. */
-export const TRACKER_STATUSES = ['not_started', 'linkedin_sent', 'email_sent', 'reminder_sent', 'meeting', 'proposal',
-  'not_interested', 'no_answer', 'not_relevant'] as const;
+export const TRACKER_STATUSES = ['not_started', 'invite_sent', 'invite_accepted', 'linkedin_sent', 'email_sent', 'reminder_sent',
+  'meeting', 'proposal', 'not_interested', 'no_answer', 'not_relevant'] as const;
 export type TrackerStatus = (typeof TRACKER_STATUSES)[number];
 /** Tracker statuses of a closed (lost) lead. */
 export const CLOSED_TRACKER_STATUSES = ['not_interested', 'no_answer', 'not_relevant'] as const;

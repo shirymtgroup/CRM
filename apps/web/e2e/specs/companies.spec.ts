@@ -24,8 +24,8 @@ test('groups the companies by status, closed ones included', async ({ page }) =>
 test('sets the status of a company without a lead: the gate creates it and logs the approach', async ({ page, backend }) => {
   const row = page.getByRole('row', { name: /Tabor Labs/ });
   await row.getByRole('button', { name: 'Status: No lead' }).click();
-  await page.getByRole('listbox', { name: 'Status of Tabor Labs' }).getByRole('option', { name: 'LinkedIn sent' }).click();
-  await expect(section(page, 'LinkedIn sent').getByRole('button', { name: 'Tabor Labs', exact: true })).toBeVisible();
+  await page.getByRole('listbox', { name: 'Status of Tabor Labs' }).getByRole('option', { name: 'LinkedIn message sent' }).click();
+  await expect(section(page, 'LinkedIn message sent').getByRole('button', { name: 'Tabor Labs', exact: true })).toBeVisible();
   const lead = backend.db.rows('leads').find((item) => item.company_id === IDS.companies.tabor);
   expect(lead).toMatchObject({ status: 'open', stage: 'approach', approach_step: 'linkedin_sent' });
   expect(backend.db.rows('activities').find((item) => item.company_id === IDS.companies.tabor)).toMatchObject({ direction: 'outbound', channel: 'linkedin' });

@@ -39,8 +39,8 @@ export type FlowBoardRow = Pick<Tables<'leads'>, 'id' | 'company_id' | 'status' 
 export type FlowContact = Pick<Tables<'contacts'>, 'id' | 'full_name' | 'job_title' | 'email' | 'phone' | 'linkedin_url'>;
 
 export interface FlowLastAction {
-  type: 'sent' | 'reply' | 'meeting';
-  /** The channel of a sent message; null for a reply and a meeting. */
+  type: 'sent' | 'invite' | 'reply' | 'meeting';
+  /** The channel of a sent message or a connection request; null for a reply and a meeting. */
   channel: string | null;
   at: string;
 }

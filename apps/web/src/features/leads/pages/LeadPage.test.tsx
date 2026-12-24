@@ -569,6 +569,25 @@ describe('LeadPage', () => {
     });
   });
 
+  it('records from the next step that a connection request was accepted, before and after it is time to check (R-FLOW-28)', async () => {
+    const user = userEvent.setup();
+    const invited = (occurred_at: string) => ok(withCompany({ meetings: [], outbound: [{ occurred_at, channel: 'linkedin' }] } as never, { stage: 'approach', approach_step: 'invite_sent', drafts: [] }));
+    answers({ leads: invited('2026-12-09T09:00:00+00:00') });
+    fakeSupabase.rpc.mockResolvedValue({ data: LEAD, error: null });
+    const { unmount } = renderPage();
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for a reply' }));
+    expect(waiting.getByText(/^If they do not accept, check again on/)).toBeInTheDocument();
+    expect(waiting.getByRole('button', { name: 'They accepted' })).toBeInTheDocument();
+    unmount();
+
+    answers({ leads: invited('2026-11-20T09:00:00+00:00') });
+    renderPage();
+    const check = within(await screen.findByRole('region', { name: 'Check whether they accepted the connection' }));
+    await user.click(check.getByRole('button', { name: 'They accepted' }));
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('set_tracker_status', { p_company_id: 7, p_status: 'invite_accepted' });
+    expect(await screen.findByText('Recorded: the connection was accepted')).toBeInTheDocument();
+  });
+
   it('says why the next step could not be worked out, without losing the page', async () => {
     answers({ settings: failed('permission denied for table settings') });
     renderPage();

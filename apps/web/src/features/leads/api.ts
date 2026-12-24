@@ -124,6 +124,11 @@ export async function setLeadStep(id: number, step: LeadStep, note?: string): Pr
   return unwrap(await supabase.rpc('set_lead_step', { p_lead_id: id, p_step: step, ...(text === '' ? {} : { p_note: text }) }));
 }
 
+/** Records that the connection request on LinkedIn was accepted: the first message is next (rule R-FLOW-28). */
+export async function markInviteAccepted(companyId: number): Promise<Lead> {
+  return unwrap(await supabase.rpc('set_tracker_status', { p_company_id: companyId, p_status: 'invite_accepted' }));
+}
+
 /** Records when the company replied (an accepted lead only, not in the future); null clears it. */
 export async function recordLeadReply(id: number, repliedAt: string | null): Promise<Lead> {
   // The generated types say text; the database takes null for "no reply".

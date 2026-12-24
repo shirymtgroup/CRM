@@ -86,12 +86,12 @@ describe('CompaniesPage: the board', () => {
     answerTables(TABLES());
     renderPage();
     await screen.findByRole('button', { name: 'AquaPure Systems' });
-    expect(groupTitles()).toEqual(['LinkedIn sent', 'Not interested', 'No lead']);
-    const linkedin = within(group('LinkedIn sent'));
+    expect(groupTitles()).toEqual(['LinkedIn message sent', 'Not interested', 'No lead']);
+    const linkedin = within(group('LinkedIn message sent'));
     expect(linkedin.getByText('2 companies')).toBeInTheDocument();
-    expect(linkedin.getByRole('table', { name: 'LinkedIn sent: 2 companies' })).toBeInTheDocument();
+    expect(linkedin.getByRole('table', { name: 'LinkedIn message sent: 2 companies' })).toBeInTheDocument();
     const aqua = within(rowOf('AquaPure Systems'));
-    expect(aqua.getByRole('button', { name: 'Status: LinkedIn sent' })).toBeInTheDocument();
+    expect(aqua.getByRole('button', { name: 'Status: LinkedIn message sent' })).toBeInTheDocument();
     expect(aqua.getByRole('button', { name: 'Owner: Shir Cohen' })).toBeInTheDocument();
     expect(aqua.getByText('Noa Levi')).toBeInTheDocument();
     expect(aqua.getByText('VP Sales')).toBeInTheDocument();
@@ -123,9 +123,9 @@ describe('CompaniesPage: the board', () => {
     answerTables(TABLES(ok([...ROWS, long])));
     renderPage();
     await screen.findByRole('button', { name: 'AquaPure Systems' });
-    const headers = within(group('LinkedIn sent')).getAllByRole('columnheader').map((th) => th.textContent);
+    const headers = within(group('LinkedIn message sent')).getAllByRole('columnheader').map((th) => th.textContent);
     expect(headers).toEqual(['Company', 'Status', 'Owner', 'Next step', 'Next step date', 'Approach again', 'Contact', 'Last touch', 'Mandate', 'Segment']);
-    const widths = [...(within(group('LinkedIn sent')).getByRole('table').querySelectorAll('col'))].map((col) => col.style.width);
+    const widths = [...(within(group('LinkedIn message sent')).getByRole('table').querySelectorAll('col'))].map((col) => col.style.width);
     expect(widths).toEqual(['36px', '210px', '150px', '130px', '240px', '105px', '130px', '160px', '90px', '100px', '150px']);
     expect(screen.getByRole('button', { name: long.name })).toHaveAttribute('title', long.name);
     expect(within(rowOf(long.name)).getByTitle('Water treatment, desalination and irrigation systems')).toBeInTheDocument();
@@ -190,12 +190,12 @@ describe('CompaniesPage: the board', () => {
     answerTables(TABLES());
     renderPage();
     await screen.findByRole('button', { name: 'AquaPure Systems' });
-    const names = () => within(group('LinkedIn sent')).getAllByRole('row').slice(1).map((tr) => tr.querySelector('[data-focus-key^="open-"]')?.textContent);
+    const names = () => within(group('LinkedIn message sent')).getAllByRole('row').slice(1).map((tr) => tr.querySelector('[data-focus-key^="open-"]')?.textContent);
     expect(names()).toEqual(['AquaPure Systems', 'Galil Foods']);
-    await user.click(within(group('LinkedIn sent')).getByRole('button', { name: 'Company' }));
+    await user.click(within(group('LinkedIn message sent')).getByRole('button', { name: 'Company' }));
     expect(names()).toEqual(['Galil Foods', 'AquaPure Systems']);
-    expect(within(group('LinkedIn sent')).getByRole('columnheader', { name: 'Company' })).toHaveAttribute('aria-sort', 'descending');
-    await user.click(within(group('LinkedIn sent')).getByRole('button', { name: 'Owner' }));
+    expect(within(group('LinkedIn message sent')).getByRole('columnheader', { name: 'Company' })).toHaveAttribute('aria-sort', 'descending');
+    await user.click(within(group('LinkedIn message sent')).getByRole('button', { name: 'Owner' }));
     expect(names()).toEqual(['Galil Foods', 'AquaPure Systems']); // Omer before Shir
   });
 
@@ -230,7 +230,7 @@ describe('CompaniesPage: the board', () => {
     renderPage();
     await user.click(within(await screen.findByRole('row', { name: /Tavor Dairy/ })).getByRole('button', { name: 'Status: No lead' }));
     const picker = screen.getByRole('listbox', { name: 'Status of Tavor Dairy' });
-    expect(within(picker).getAllByRole('option')).toHaveLength(9);
+    expect(within(picker).getAllByRole('option')).toHaveLength(11);
     await user.click(within(picker).getByRole('option', { name: 'E-mail sent' }));
     expect(fakeSupabase.rpc).toHaveBeenCalledWith('set_tracker_status', { p_company_id: 4, p_status: 'email_sent' });
     expect(within(group('E-mail sent')).getByRole('button', { name: 'Tavor Dairy' })).toBeInTheDocument();
@@ -283,7 +283,7 @@ describe('CompaniesPage: the board', () => {
     const picker = screen.getByRole('listbox', { name: 'Status of Tavor Dairy' });
     expect(within(picker).getByRole('option', { name: 'Not started' })).toHaveFocus();
     await user.keyboard('{ArrowDown}{ArrowDown}');
-    expect(within(picker).getByRole('option', { name: 'E-mail sent' })).toHaveFocus();
+    expect(within(picker).getByRole('option', { name: 'Connection accepted' })).toHaveFocus();
     await user.keyboard('{End}');
     expect(within(picker).getByRole('option', { name: 'Not relevant' })).toHaveFocus();
     await user.keyboard('{Escape}');
@@ -302,11 +302,11 @@ describe('CompaniesPage: the board', () => {
     renderPage();
     const galil = await screen.findByRole('row', { name: /Galil Foods/ });
     holdListReads();
-    await user.click(within(galil).getByRole('button', { name: 'Status: LinkedIn sent' }));
+    await user.click(within(galil).getByRole('button', { name: 'Status: LinkedIn message sent' }));
     await user.click(screen.getByRole('option', { name: 'Proposal' }));
     expect(await screen.findByText('The change was not saved')).toBeInTheDocument();
     expect(screen.getByText('Agents cannot change the board status.')).toBeInTheDocument();
-    expect(within(group('LinkedIn sent')).getByRole('button', { name: 'Galil Foods' })).toBeInTheDocument();
+    expect(within(group('LinkedIn message sent')).getByRole('button', { name: 'Galil Foods' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Proposal', expanded: true })).not.toBeInTheDocument();
   });
 
@@ -417,7 +417,7 @@ describe('CompaniesPage: the board', () => {
     answerTables(TABLES());
     fakeSupabase.rpc.mockResolvedValue({ data: lead(), error: null });
     renderPage();
-    await user.click(await screen.findByRole('checkbox', { name: 'Select every company in LinkedIn sent' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Select every company in LinkedIn message sent' }));
     await user.click(screen.getByRole('checkbox', { name: 'Select Tavor Dairy' }));
     const bar = within(screen.getByRole('toolbar', { name: 'Change the selected companies' }));
     expect(bar.getByText('3 selected')).toBeInTheDocument();
@@ -435,7 +435,7 @@ describe('CompaniesPage: the board', () => {
     answerTables(TABLES());
     fakeSupabase.rpc.mockResolvedValueOnce({ data: lead(), error: null }).mockResolvedValueOnce({ data: null, error: { message: 'Lead 42 is locked.' } });
     renderPage();
-    const all = await screen.findByRole('checkbox', { name: 'Select every company in LinkedIn sent' });
+    const all = await screen.findByRole('checkbox', { name: 'Select every company in LinkedIn message sent' });
     holdListReads();
     await user.click(all);
     await user.click(within(screen.getByRole('toolbar')).getByRole('button', { name: 'Set status' }));
@@ -443,7 +443,7 @@ describe('CompaniesPage: the board', () => {
     expect(await screen.findByText('1 of 2 companies were not updated')).toBeInTheDocument();
     expect(screen.getByText('Lead 42 is locked.')).toBeInTheDocument();
     // The refused company is back in its group; the saved one stays where its change put it.
-    expect(within(group('LinkedIn sent')).getByRole('button', { name: 'Galil Foods' })).toBeInTheDocument();
+    expect(within(group('LinkedIn message sent')).getByRole('button', { name: 'Galil Foods' })).toBeInTheDocument();
     expect(within(group('Proposal')).getByRole('button', { name: 'AquaPure Systems' })).toBeInTheDocument();
   });
 
@@ -486,7 +486,7 @@ describe('CompaniesPage: the board', () => {
     const user = userEvent.setup();
     const { companies } = answerTables(TABLES(ok([...ROWS, row(5, 'Arava Agri', { outreach_owner_id: 'omer' })])));
     renderPage();
-    await user.click(await screen.findByRole('checkbox', { name: 'Select every company in LinkedIn sent' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Select every company in LinkedIn message sent' }));
     await user.click(screen.getByRole('checkbox', { name: 'Select every company in No lead' }));
     const bar = within(screen.getByRole('toolbar', { name: 'Change the selected companies' }));
     expect(bar.getByText('4 selected')).toBeInTheDocument();
@@ -503,15 +503,15 @@ describe('CompaniesPage: the board', () => {
     const user = userEvent.setup();
     answerTables(TABLES());
     const first = renderPage();
-    await user.click(await screen.findByRole('button', { name: 'LinkedIn sent', expanded: true }));
+    await user.click(await screen.findByRole('button', { name: 'LinkedIn message sent', expanded: true }));
     expect(screen.queryByRole('button', { name: 'AquaPure Systems' })).not.toBeInTheDocument();
-    const shut = screen.getByRole('button', { name: 'LinkedIn sent', expanded: false }).closest('section') as HTMLElement;
+    const shut = screen.getByRole('button', { name: 'LinkedIn message sent', expanded: false }).closest('section') as HTMLElement;
     expect(within(shut).getByRole('img', { name: 'Owner: Omer Levi 1, Shir Cohen 1' })).toBeInTheDocument();
     first.unmount();
     answerTables(TABLES());
     renderPage();
-    expect(await screen.findByRole('button', { name: 'LinkedIn sent', expanded: false })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'LinkedIn sent', expanded: false }));
+    expect(await screen.findByRole('button', { name: 'LinkedIn message sent', expanded: false })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'LinkedIn message sent', expanded: false }));
     expect(screen.getByRole('button', { name: 'AquaPure Systems' })).toBeInTheDocument();
   });
 
@@ -531,8 +531,8 @@ describe('CompaniesPage: the board', () => {
     // The board's column order.
     expect(header).toBe('Company,Company or fund,Client,Status,Owner,Next step,Next step date,Approach again,Contact,Job title,Last touch,Touches,Mandate,Segment');
     expect(lines).toEqual([
-      'AquaPure Systems,Company,,LinkedIn sent,Shir Cohen,Send the price list,2020-01-05,Approach,Noa Levi,VP Sales,2026-12-09,2,SH1,Water',
-      'Galil Foods,Company,Client,LinkedIn sent,Omer Levi,,,,,,,0,,Food',
+      'AquaPure Systems,Company,,LinkedIn message sent,Shir Cohen,Send the price list,2020-01-05,Approach,Noa Levi,VP Sales,2026-12-09,2,SH1,Water',
+      'Galil Foods,Company,Client,LinkedIn message sent,Omer Levi,,,,,,,0,,Food',
       'Tavor Dairy,Company,,No lead,,,,,,,,0,,Food',
     ]);
     click.mockRestore();
@@ -553,7 +553,7 @@ describe('CompaniesPage: the board', () => {
     answerTables(TABLES());
     renderPage('he');
     expect(await screen.findByRole('button', { name: 'AquaPure Systems' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'נשלח בלינקדאין', expanded: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'נשלחה הודעה בלינקדאין', expanded: true })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'סגמנט' }).length).toBeGreaterThan(0);
     expect(within(rowOf('AquaPure Systems')).getByRole('button', { name: 'פנייה מחדש: לפנות' })).toBeInTheDocument();
     await waitFor(() => expect(document.documentElement).toHaveAttribute('dir', 'rtl'));
@@ -626,7 +626,7 @@ describe('CompaniesPage: the side panel', () => {
     await user.click(panel.getByRole('button', { name: 'Mark done' }));
     await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('complete_tasks', { p_ids: [71] }));
     expect(await screen.findByText('The next step was marked done')).toBeInTheDocument();
-    await user.click(panel.getByRole('button', { name: 'Status: LinkedIn sent' }));
+    await user.click(panel.getByRole('button', { name: 'Status: LinkedIn message sent' }));
     await user.click(screen.getByRole('option', { name: 'Call / meeting' }));
     expect(fakeSupabase.rpc).toHaveBeenCalledWith('set_tracker_status', { p_company_id: 1, p_status: 'meeting' });
   });

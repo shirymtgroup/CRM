@@ -56,10 +56,10 @@ test('R-BOARD-02: the SQL board status is boardStatus of packages/domain for eve
     assert.equal(await sqlBoardStatus(lead), boardStatus(lead), JSON.stringify(lead));
     checked += 1;
   }
-  assert.equal(checked, 10 * 5 * 5 * 6);
+  assert.equal(checked, 10 * 5 * 5 * steps.length);
 });
 
-test('R-BOARD-03: each of the nine statuses from an open lead applies trackerFields, and reads back as itself', async () => {
+test('R-BOARD-03: each of the eleven statuses from an open lead applies trackerFields, and reads back as itself', async () => {
   for (const status of TRACKER_STATUSES) {
     const company = await newCompany();
     const before = await newLead(company.id, { stage: 'meeting', approach_step: 'email_sent', search_template_id: template });
@@ -222,6 +222,31 @@ test('R-BOARD-06: the message statuses are outbound activities; reminders use th
   await newLead(stale.id, { last_activity_at: '2026-01-01T00:00:00Z' });
   const touched = await setStatus(stale.id, 'linkedin_sent');
   assert.ok(Date.now() - touched.last_activity_at.getTime() < 60_000);
+});
+
+test('R-BOARD-06: a connection request is an outbound entry, an accepted one a note, and a corrected status sends nothing', async () => {
+  const company = await newCompany();
+  const lead = await newLead(company.id);
+  await setStatus(company.id, 'invite_sent');
+  await setStatus(company.id, 'invite_accepted');
+  await setStatus(company.id, 'linkedin_sent');
+  await setStatus(company.id, 'invite_sent');   // it was only a request after all
+  assert.deepEqual((await activities(lead.id)).map(({ channel, direction, summary }) => [channel, direction, summary]), [
+    ['linkedin', 'outbound', 'LinkedIn connection request sent (set on the board)'],
+    ['note', 'internal', 'Status set on the board: invite_accepted'],
+    ['linkedin', 'outbound', 'LinkedIn message sent (set on the board)'],
+    ['note', 'internal', 'Status set on the board: invite_sent'],
+  ]);
+  // After an e-mail, a request is a new way to reach them.
+  const mailed = await newCompany();
+  const mailedLead = await newLead(mailed.id, { approach_step: 'email_sent' });
+  await setStatus(mailed.id, 'invite_sent');
+  assert.deepEqual((await activities(mailedLead.id)).map((a) => [a.channel, a.direction]), [['linkedin', 'outbound']]);
+  // A LinkedIn message marked sent moves the lead on from the request.
+  const contact = await one(`insert into contacts (company_id, full_name, email, department) values ($1, 'P', 'p@example.com', 'sales') returning id`, [mailed.id]);
+  await db.query(`insert into drafts (company_id, lead_id, contact_id, kind, channel, language, content, status, sent_at, created_by)
+    values ($1, $2, $3, 'first_approach', 'linkedin', 'en', 'x', 'sent', now(), $4)`, [mailed.id, mailedLead.id, contact.id, owner]);
+  assert.equal((await one('select approach_step from leads where id = $1', [mailedLead.id])).approach_step, 'linkedin_sent');
 });
 
 test('R-BOARD-07: nothing happens when the status is already the one asked and no note is given', async () => {

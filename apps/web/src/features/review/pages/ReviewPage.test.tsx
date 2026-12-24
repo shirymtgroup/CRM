@@ -86,6 +86,7 @@ describe('ReviewPage', () => {
     expect(options()).toHaveLength(1);
     answer({ data: { ...FIRST, status: 'open' }, error: null });
     expect(await screen.findByText('AquaPure Systems was accepted and is in the lead flow')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open the lead flow' })).toBeInTheDocument();
   });
 
   it('brings the lead back with the reason when the database refuses', async () => {

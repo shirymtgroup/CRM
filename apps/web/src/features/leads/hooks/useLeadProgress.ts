@@ -6,7 +6,7 @@ import { leadStageLabel } from '@/features/flow/index.ts';
 import { useI18n } from '@/shared/i18n/index.ts';
 import { useAction } from '@/shared/lib/useAction.ts';
 import { useConfirm, useToast } from '@/shared/ui/index.ts';
-import { closeLead, reopenLead, setLeadStage, type LeadDetail } from '../api.ts';
+import { closeLead, markInviteAccepted, reopenLead, setLeadStage, type LeadDetail } from '../api.ts';
 
 /** What a change of a lead makes out of date. */
 export const LEAD_CHANGE = [['leads'], ['companies'], ['activities'], ['exclusions']] as const;
@@ -18,18 +18,22 @@ export interface LeadProgress {
   moveTo: (stage: string) => Promise<void>;
   markWon: () => Promise<void>;
   reopen: () => Promise<void>;
+  /** The connection request on LinkedIn was accepted. */
+  acceptInvite: () => Promise<void>;
   moving: boolean;
   winning: boolean;
   reopening: boolean;
+  accepting: boolean;
 }
 
-export function useLeadProgress(lead: Pick<LeadDetail, 'id' | 'status' | 'stage'>): LeadProgress {
+export function useLeadProgress(lead: Pick<LeadDetail, 'id' | 'company_id' | 'status' | 'stage'>): LeadProgress {
   const { t } = useI18n();
   const toast = useToast();
   const confirm = useConfirm();
   const move = useAction((stage: LeadStage) => setLeadStage(lead.id, stage), { invalidates: LEAD_CHANGE });
   const win = useAction(() => closeLead(lead.id, { outcome: 'won' }), { invalidates: LEAD_CHANGE });
   const reopening = useAction(() => reopenLead(lead.id), { invalidates: LEAD_CHANGE });
+  const accept = useAction(() => markInviteAccepted(lead.company_id), { invalidates: LEAD_CHANGE });
 
   const open = lead.status === 'open';
   const current = LEAD_STAGES.find((stage) => stage === lead.stage);
@@ -66,8 +70,12 @@ export function useLeadProgress(lead: Pick<LeadDetail, 'id' | 'status' | 'stage'
     async reopen() {
       toast(await reopening.run() ? { tone: 'success', title: t('leads.reopened') } : { tone: 'error', title: t('leads.saveFailed') });
     },
+    async acceptInvite() {
+      toast(await accept.run() ? { tone: 'success', title: t('leads.inviteAccepted') } : { tone: 'error', title: t('leads.saveFailed') });
+    },
     moving: move.busy,
     winning: win.busy,
     reopening: reopening.busy,
+    accepting: accept.busy,
   };
 }

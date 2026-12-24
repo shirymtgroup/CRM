@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import {
-  CalendarClock, CalendarPlus, CircleCheck, FileSearch, Handshake, Hourglass, MessageCircleReply, NotebookPen, PenLine, Reply, Route, Send, UserCog,
+  CalendarClock, CalendarPlus, CircleCheck, FileSearch, Handshake, Hourglass, MessageCircleReply, NotebookPen, PenLine, Reply, Route, Send, UserCheck, UserCog,
   UserPlus, type LucideIcon,
 } from 'lucide-react';
 import { CLOSE_REASONS, LEAD_FLOW_STEPS } from '@ymt/domain';
@@ -15,7 +15,7 @@ import type { LeadFlowBoardCard } from '../types.ts';
 // Typed over the domain list: an action without an icon does not compile.
 export const ACTION_ICONS: Record<LeadFlowAction, LucideIcon> = {
   decide: FileSearch, assign: UserCog, pick_contact: UserPlus, find_route: Route, draft_message: PenLine, send: Send, wait: Hourglass,
-  followup: Reply, answer: MessageCircleReply, schedule: CalendarPlus, meeting_upcoming: CalendarClock, summarize: NotebookPen, close: Handshake,
+  check_invite: UserCheck, followup: Reply, answer: MessageCircleReply, schedule: CalendarPlus, meeting_upcoming: CalendarClock, summarize: NotebookPen, close: Handshake,
   done: CircleCheck,
 };
 
@@ -102,7 +102,7 @@ export interface FlowText {
   lastActivity: (card: Pick<LeadFlowBoardCard, 'last_action'>) => string | null;
 }
 
-const LAST_KEYS = { sent: 'flow.last.sent', reply: 'flow.last.reply', meeting: 'flow.last.meeting' } as const;
+const LAST_KEYS = { sent: 'flow.last.sent', invite: 'flow.last.invite', reply: 'flow.last.reply', meeting: 'flow.last.meeting' } as const;
 
 export function useFlowText(): FlowText {
   const { t, language } = useI18n();

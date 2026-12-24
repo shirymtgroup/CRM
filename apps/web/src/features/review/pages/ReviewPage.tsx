@@ -104,7 +104,11 @@ export function ReviewPage() {
     const stays = VIEW_STATUSES[view].some((status) => status === STATUS_AFTER[choice.decision]);
     if (failure === null) {
       if (stays) setHidden((list) => new Set([...list].filter((item) => item !== id)));
-      toast({ tone: 'success', title: decisionDoneText(t, format, choice, company) });
+      toast({
+        tone: 'success',
+        title: decisionDoneText(t, format, choice, company),
+        action: choice.decision === 'accept' ? { label: t('review.openFlow'), onClick: () => { void navigate('/flow'); } } : undefined,
+      });
       return;
     }
     setHidden((list) => new Set([...list].filter((item) => item !== id)));

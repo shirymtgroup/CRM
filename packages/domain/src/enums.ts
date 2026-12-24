@@ -124,9 +124,9 @@ export type ServiceFitLevel = (typeof SERVICE_FIT_LEVELS)[number];
 // Where a lead stands, from the find to the close. Derived from the data, never stored.
 export const LEAD_FLOW_STEPS = ['review', 'approved', 'message', 'waiting', 'replied', 'meeting', 'quote', 'closed'] as const;
 export type LeadFlowStep = (typeof LEAD_FLOW_STEPS)[number];
-export const LEAD_FLOW_ACTIONS = ['decide', 'assign', 'pick_contact', 'find_route', 'draft_message', 'send', 'wait', 'followup',
+export const LEAD_FLOW_ACTIONS = ['decide', 'assign', 'pick_contact', 'find_route', 'draft_message', 'send', 'wait', 'check_invite', 'followup',
   'answer', 'schedule', 'meeting_upcoming', 'summarize', 'close', 'done'] as const;
 export type LeadFlowAction = (typeof LEAD_FLOW_ACTIONS)[number];
 /** Next actions that wait on the owner: the board's "needs you" and the navigation badge. */
-export const NEEDS_YOU_ACTIONS = ['decide', 'assign', 'pick_contact', 'find_route', 'draft_message', 'send', 'followup', 'answer',
+export const NEEDS_YOU_ACTIONS = ['decide', 'assign', 'pick_contact', 'find_route', 'draft_message', 'send', 'check_invite', 'followup', 'answer',
   'schedule', 'summarize', 'close'] as const;

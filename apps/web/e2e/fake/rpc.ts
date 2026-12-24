@@ -37,7 +37,7 @@ const refuse = (message: string): never => {
 };
 
 const DAY = 86_400_000;
-const TRACKER_STATUSES = ['not_started', 'linkedin_sent', 'email_sent', 'reminder_sent', 'meeting', 'proposal', 'not_interested', 'no_answer', 'not_relevant'];
+const TRACKER_STATUSES = ['not_started', 'invite_sent', 'invite_accepted', 'linkedin_sent', 'email_sent', 'reminder_sent', 'meeting', 'proposal', 'not_interested', 'no_answer', 'not_relevant'];
 const text = (value: Value): string => (typeof value === 'string' ? value : '');
 const lower = (value: Value): string => text(value).trim().toLowerCase();
 
@@ -256,7 +256,15 @@ export const RPC: Record<string, Handler> = {
     if (lead.owner_id === null) refuse('Assign an owner before deciding.');
     const note = text(p_note) || null;
     const base = { decided_at: now, decided_by: me, decision_note: note };
-    if (p_decision === 'accept') db.update('leads', lead, { ...base, status: 'open', stage: 'approach', stage_changed_at: now });
+    // The task of the decision this one replaces is closed (trigger decision_closes_its_task, migration 20261224000005).
+    const opened = lead.status === 'verify' ? 'Verify: ' : lead.status === 'deferred' ? 'Come back (deferred): ' : null;
+    for (const task of opened === null ? [] : db.rows('tasks').filter((row) => row.lead_id === lead.id && row.done !== true && text(row.description).startsWith(opened))) {
+      db.update('tasks', task, { done: true });
+    }
+    if (p_decision === 'accept') {
+      db.update('leads', lead, { ...base, status: 'open', stage: 'approach', stage_changed_at: now });
+      db.update('companies', db.get('companies', lead.company_id), { outreach_owner_id: lead.owner_id });
+    }
     else if (p_decision === 'verify') db.update('leads', lead, { ...base, status: 'verify' });
     else if (p_decision === 'defer') db.update('leads', lead, { ...base, status: 'deferred', defer_until: p_defer_until });
     else if (p_decision === 'reject') {
@@ -286,7 +294,7 @@ export const RPC: Record<string, Handler> = {
     const company = db.find('companies', p_company_id) ?? refuse(`Company ${String(p_company_id)} was not found.`);
     const lost = ['not_interested', 'no_answer', 'not_relevant'].includes(status);
     const stage = status === 'meeting' ? 'meeting' : status === 'proposal' ? 'quote' : lost ? null : 'approach';
-    const step = ['not_started', 'linkedin_sent', 'email_sent', 'reminder_sent'].includes(status) ? status : null;
+    const step = ['not_started', 'invite_sent', 'invite_accepted', 'linkedin_sent', 'email_sent', 'reminder_sent'].includes(status) ? status : null;
     const current = [...db.rows('leads').filter((row) => row.company_id === company.id)].sort((a, b) =>
       ((a.status === 'open') !== (b.status === 'open') ? (a.status === 'open' ? -1 : 1)
         : text(b.created_at).localeCompare(text(a.created_at)) || Number(b.id) - Number(a.id)))[0];
@@ -319,11 +327,13 @@ export const RPC: Record<string, Handler> = {
       close_note: lost ? (note ?? lead.close_note ?? null) : null,
       closed_at: !lost ? null : wasLost ? lead.closed_at : now,
     });
-    if (step !== null && step !== 'not_started' && previous !== status) {
+    const invited = step === 'invite_sent' && !['meeting', 'proposal', 'invite_accepted', 'linkedin_sent'].includes(previous);
+    const messaged = ['linkedin_sent', 'email_sent', 'reminder_sent'].includes(text(step)) && !['meeting', 'proposal'].includes(previous);
+    if ((invited || messaged) && previous !== status) {
       const lastOutbound = db.rows('activities').filter((row) => row.lead_id === lead.id && row.direction === 'outbound')
         .sort((a, b) => text(b.occurred_at).localeCompare(text(a.occurred_at)) || Number(b.id) - Number(a.id))[0];
-      const channel = step === 'linkedin_sent' ? 'linkedin' : step === 'email_sent' ? 'email' : text(lastOutbound?.channel) || 'email';
-      const what = step === 'linkedin_sent' ? 'LinkedIn message sent' : step === 'email_sent' ? 'Email sent' : 'Reminder sent';
+      const channel = step === 'linkedin_sent' || step === 'invite_sent' ? 'linkedin' : step === 'email_sent' ? 'email' : text(lastOutbound?.channel) || 'email';
+      const what = step === 'invite_sent' ? 'LinkedIn connection request sent' : step === 'linkedin_sent' ? 'LinkedIn message sent' : step === 'email_sent' ? 'Email sent' : 'Reminder sent';
       db.insert('activities', { company_id: company.id, lead_id: lead.id, channel, direction: 'outbound',
         summary: `${what} (set on the board)${note ? ` – ${note}` : ''}`, occurred_at: now, user_id: me });
       lead = db.update('leads', lead, { last_activity_at: now });

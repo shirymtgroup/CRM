@@ -129,13 +129,17 @@ function nextTask(tasks: FlowBoardRow['company']['tasks']): FlowNextTask | null 
   return first === undefined ? null : { id: first.id, description: first.description, due_date: first.due_date };
 }
 
+/** Steps at which the last thing that went out on LinkedIn was a connection request, not a message. */
+const INVITE_STEPS: readonly string[] = ['invite_sent', 'invite_accepted'];
+
 function lastAction(row: FlowBoardRow, now: Date): FlowLastAction | null {
   const until = now.toISOString();
   const outbound = lastOutbound(row);
+  const invited = outbound?.channel === 'linkedin' && INVITE_STEPS.includes(row.approach_step ?? '');
   const actions: FlowLastAction[] = [
     ...row.drafts.flatMap((draft): FlowLastAction[] => (
       draft.status === 'sent' && draft.sent_at !== null ? [{ type: 'sent', channel: draft.channel, at: iso(draft.sent_at) }] : [])),
-    ...(outbound === null ? [] : [{ type: 'sent' as const, channel: outbound.channel, at: outbound.at }]),
+    ...(outbound === null ? [] : [{ type: invited ? 'invite' as const : 'sent' as const, channel: outbound.channel, at: outbound.at }]),
     ...(row.replied_at === null ? [] : [{ type: 'reply' as const, channel: null, at: iso(row.replied_at) }]),
     ...row.company.meetings.filter((meeting) => meeting.status !== 'cancelled')
       .map((meeting): FlowLastAction => ({ type: 'meeting', channel: null, at: iso(meeting.scheduled_at) }))
