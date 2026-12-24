@@ -24,7 +24,7 @@ test.describe('in Hebrew', () => {
   test.use({ language: 'he' });
 
   test('the review queue widens when its edge is dragged toward the lead, and keeps the width', async ({ page }) => {
-    await page.goto('/review');
+    await page.goto('/review/list');
     await expect(page.getByRole('listbox')).toBeVisible();
     const before = await width(master(page));
     // The queue is on the left: its edge moves right to widen it.
@@ -39,7 +39,7 @@ test.describe('in Hebrew', () => {
 });
 
 test('in English the queue edge moves left to widen it, and the arrow keys move it', async ({ page }) => {
-  await page.goto('/review');
+  await page.goto('/review/list');
   await expect(page.getByRole('listbox')).toBeVisible();
   const before = await width(master(page));
   const handle = master(page).getByRole('separator');

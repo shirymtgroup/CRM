@@ -155,6 +155,7 @@ export type Database = {
       }
       companies: {
         Row: {
+          brief: NonNullable<Json>
           business_unit: string | null
           contact_page_url: string | null
           country: string
@@ -204,6 +205,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          brief?: NonNullable<Json>
           business_unit?: string | null
           contact_page_url?: string | null
           country?: string
@@ -252,6 +254,7 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          brief?: NonNullable<Json>
           business_unit?: string | null
           contact_page_url?: string | null
           country?: string
@@ -2661,6 +2664,7 @@ export type Database = {
           wrong_market: number
         }[]
       }
+      save_company_brief: { Args: { p_brief: Json; p_company_id: number }; Returns: Json }
       save_message_template: {
         Args: {
           p_body: string

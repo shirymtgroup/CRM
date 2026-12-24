@@ -57,6 +57,7 @@ const DEFINER_FUNCTIONS = {
   'public.finish_search_session': 'sessions have no direct write policy',
   'public.suggest_contact': 'an agent has no insert policy on contacts',
   'public.add_note': 'an agent has no insert policy on activities',
+  'public.save_company_brief': 'an agent has no update policy on companies; it may write the brief',
   'public.create_task': 'an agent has no insert policy on tasks',
   'public.create_draft': 'drafts have no direct write policy',
   'public.update_draft': 'drafts have no direct write policy',

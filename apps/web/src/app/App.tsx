@@ -17,6 +17,7 @@ const FlowPage = lazy(() => import('@/features/leads/pages/FlowPage.tsx').then((
 const CompaniesPage = lazy(() => import('@/features/companies/pages/CompaniesPage.tsx').then((module) => ({ default: module.CompaniesPage })));
 const CompanyPage = lazy(() => import('@/features/companies/pages/CompanyPage.tsx').then((module) => ({ default: module.CompanyPage })));
 const LeadPage = lazy(() => import('@/features/leads/pages/LeadPage.tsx').then((module) => ({ default: module.LeadPage })));
+const WeeklyReviewPage = lazy(() => import('@/features/review/pages/WeeklyReviewPage.tsx').then((module) => ({ default: module.WeeklyReviewPage })));
 const ReviewPage = lazy(() => import('@/features/review/pages/ReviewPage.tsx').then((module) => ({ default: module.ReviewPage })));
 const TemplatesPage = lazy(() => import('@/features/templates/pages/TemplatesPage.tsx').then((module) => ({ default: module.TemplatesPage })));
 const NewTemplatePage = lazy(() => import('@/features/templates/pages/NewTemplatePage.tsx').then((module) => ({ default: module.NewTemplatePage })));
@@ -53,7 +54,8 @@ export function App() {
       <Route element={<AppShell />}>
         <Route path="/" element={<Navigate to={HOME_PATH} replace />} />
         <Route path={HOME_PATH} element={<TodayPage />} />
-        <Route path="/review" element={<ReviewPage />} />
+        <Route path="/review" element={<WeeklyReviewPage />} />
+        <Route path="/review/list" element={<ReviewPage />} />
         <Route path="/flow" element={<FlowPage />} />
         <Route path="/companies" element={<CompaniesPage />} />
         <Route path="/companies/:id" element={<CompanyPage />} />

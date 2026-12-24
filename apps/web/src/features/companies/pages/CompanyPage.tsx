@@ -28,6 +28,7 @@ import {
 } from '@/shared/ui/index.ts';
 import { FundBadge } from '@/features/leads/components/CompanyKind.tsx';
 import { companyDetailQuery, deleteCompany } from '../api.ts';
+import { CompanyBriefSection } from '../components/CompanyBriefSection.tsx';
 import { CompanyDetails } from '../components/CompanyDetails.tsx';
 import { MarketsSection } from '@/features/markets/components/MarketsSection.tsx';
 import { useCompanyEdit } from '../hooks/useCompanyEdit.ts';
@@ -127,6 +128,7 @@ function CompanyRecord({ company }: { company: CompanyDetail }) {
         rail={(
           <>
             <PeopleSection companyId={company.id} contacts={people} />
+            {company.kind !== 'fund' && <CompanyBriefSection company={company} />}
             <CompanyDetails company={company} />
             <MarketsSection companyId={company.id} markets={company.markets} />
           </>

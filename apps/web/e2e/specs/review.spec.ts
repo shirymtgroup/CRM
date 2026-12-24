@@ -4,8 +4,8 @@ import { expect, test } from '../fixtures.ts';
 import { IDS } from '../fake/seed.ts';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/review');
-  await expect(page.getByRole('heading', { level: 1, name: 'Review' })).toBeVisible();
+  await page.goto('/review/list');
+  await expect(page.getByRole('heading', { level: 1, name: 'All leads' })).toBeVisible();
 });
 
 const queue = (page: Page) => page.getByRole('listbox', { name: 'Leads to decide on' });

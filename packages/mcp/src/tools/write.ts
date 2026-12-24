@@ -127,6 +127,38 @@ export const createTask = defineTool<{ description: string; assignee_email?: str
   },
 });
 
+const PART = { maxLength: 600 };
+const ANSWERS = ['yes', 'no', 'check'] as const;
+
+export const saveCompanyBrief = defineTool<{ company_id: number } & Record<string, unknown>>({
+  name: 'save_company_brief',
+  title: 'Write the company brief',
+  description: 'The short brief shown in the weekly review, where people decide whether a company fits. Write it in plain Hebrew, one or two '
+    + 'short sentences a part, only from pages you read. abroad, worth and home each need their source address. What you did not find '
+    + 'stays out, or is "check"; never guess. A part you give replaces the stored one, the others stay. Write it after submit_lead created '
+    + 'a lead, or when the person asks.',
+  readOnly: false,
+  inputSchema: object({
+    company_id: id('The company.'),
+    about: text('What the company does.', PART),
+    why: text('Why it may fit YMT now: the dated event.', PART),
+    question: text('What is still open and should be checked.', PART),
+    abroad: oneOf(ANSWERS, 'Does it already sell or work outside Israel?'),
+    abroad_note: text('Where.', PART),
+    abroad_url: url('The page that says so.'),
+    worth: text('What the company is worth, with the currency (market value or a published valuation). Not its funding.', PART),
+    worth_note: text('What the figure is and its date; or, without a figure, what is known.', PART),
+    worth_url: url('The page of the figure.'),
+    home: oneOf(ANSWERS, 'Are its decisions taken in Israel?'),
+    home_note: text('Where the headquarters and the management are.', PART),
+    home_url: url('The page that says so.'),
+  }, ['company_id']),
+  async run({ company_id: companyId, ...brief }, { db }) {
+    const saved = await rows<Record<string, unknown>>(db.rpc('save_company_brief', { p_company_id: companyId, p_brief: brief }));
+    return { result: 'saved', company_id: companyId, brief: saved };
+  },
+});
+
 /** The criteria fields an agent may change, as the database's parse_criteria reads them. */
 const TEMPLATE_CHANGES = object({
   instructions: text('The instructions for the agent ("הנחיות לסוכן"), the whole new text (at most 20,000 characters).', { maxLength: 20000 }),
@@ -174,4 +206,4 @@ export const updateSearchTemplate = defineTool<{ search_template_id: number; cha
   },
 });
 
-export const WRITE_TOOLS = [suggestContact, createDraftMessage, addNote, createTask, updateSearchTemplate];
+export const WRITE_TOOLS = [suggestContact, createDraftMessage, addNote, createTask, saveCompanyBrief, updateSearchTemplate];

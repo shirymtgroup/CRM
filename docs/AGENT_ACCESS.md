@@ -80,6 +80,7 @@ and `offset`, and say `total` and `next_offset`.
 | `create_draft_message` | write | A first approach or follow-up to a confirmed contact (gate `create_draft`): pending in the approval queue. |
 | `add_note` | write | An internal note on a company's timeline, as the person (gate `add_note`). |
 | `create_task` | write | A task for the person (or another listed person, gate `create_task`); also how the agent proposes a stage change. |
+| `save_company_brief` | write | The short brief of the weekly review (rule R-CO-27): what the company does, why now, the open question, and whether it works abroad, what it is worth and whether its decisions are taken in Israel, each of these with its source; gate `save_company_brief` (migration 20261224000003). Marked as the agent's until a person changes it. |
 | `update_search_template` | write | A new version of a template's criteria (only the fields given change) with a change note, and/or a new owner by e-mail; gate `agent_save_search_template` (migration 20261221000001). Name, status, code and new templates stay with a person. |
 
 There is deliberately no tool for anything an agent may not do. The database refuses those actions for an agent token
@@ -103,6 +104,7 @@ not" table as an agent.
 | `add_do_not_contact(p_kind text, p_value text, p_reason text, p_contact_id bigint)` | adding (never removing) a do-not-contact address |
 | `add_note(p_company_id bigint, p_summary text, p_lead_id bigint, p_contact_id bigint) → activities` | an internal note as the person |
 | `create_task(p_description text, p_assignee_id uuid, p_due_date date, p_company_id bigint, p_lead_id bigint) → tasks` | a task for a listed person |
+| `save_company_brief(p_company_id bigint, p_brief jsonb) → jsonb` | the given parts of the brief replace the stored ones |
 | `agent_save_search_template(p_template_id bigint, p_changes jsonb, p_change_note text, p_owner_id uuid) → search_templates` | a new version merged with the current one, and/or a new owner |
 
 ## Connecting Claude

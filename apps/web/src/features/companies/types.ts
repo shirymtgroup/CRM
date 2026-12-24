@@ -76,7 +76,7 @@ export type CompanyDetail = Omit<Company, 'markets'> & {
 /** What a person may fill in. The database sets `origin = manual`, the dates and the id. */
 export type CompanyInput = Pick<TablesInsert<'companies'>, 'name' | 'kind' | 'industry' | 'country' | 'website' | 'employees_min' | 'employees_max'
   | 'revenue_usd_min' | 'revenue_usd_max' | 'other_names' | 'export_proof' | 'is_client' | 'notes' | 'description' | 'general_email'
-  | 'general_phone' | 'linkedin_page_url' | 'contact_page_url' | 'registry_number'>;
+  | 'general_phone' | 'linkedin_page_url' | 'contact_page_url' | 'registry_number' | 'brief'>;
 
 /** The longest text each field takes. */
 export const COMPANY_LIMITS = { name: 200, industry: 120, country: 80, notes: 5000 } as const;

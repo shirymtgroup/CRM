@@ -30,6 +30,7 @@ export function reviewLead(over: Partial<LeadEvidence> & { companyName?: string 
     company: {
       id: 7, name: companyName, industry: 'Water', sector: null, subsector: null, country: 'Israel', website: 'aquapure.example', employees_min: 50,
       employees_max: 200, revenue_usd_min: null, revenue_usd_max: null, israel_connection: 'hq_israel', export_proof: 'proven', markets: {}, excluded: [],
+      description: 'Makes drip irrigation systems.', customer_markets: ['Spain'], brief: {},
       contacts: [personAt({ lead_id: id })],
       facts: [{ id: 1, field: 'employees', value: '120', quote: null, checked_at: '2026-11-25T09:00:00Z', source: { url: 'https://aquapure.example/about', published_on: null } }],
     },

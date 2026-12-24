@@ -1,4 +1,4 @@
-// Review: the leads waiting for a decision, as a queue beside the open lead. Accept acts at once; Verify, Defer and
+// All leads of the review (/review/list): the leads waiting for a decision, as a queue beside the open lead, with every detail. Accept acts at once; Verify, Defer and
 // Reject ask for their note, date or reason. After a decision the lead leaves the list at once and the next one opens;
 // if the database refuses, the lead comes back with the reason. Deferred and rejected leads are views of their own.
 
@@ -196,7 +196,7 @@ export function ReviewPage() {
 
   return (
     <PageBody layout="flush" className="flex flex-col">
-      <PageHeader title={t('review.title')} />
+      <PageHeader title={t('review.allLeads')} breadcrumb={[{ label: t('review.title'), to: '/review' }]} />
       <FilterBar
         end={(
           <SegmentedControl

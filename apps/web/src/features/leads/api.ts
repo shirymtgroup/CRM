@@ -139,7 +139,8 @@ export type CompanyFact = Pick<Tables<'evidence_facts'>, 'id' | 'field' | 'value
   source: Pick<Tables<'evidence_sources'>, 'url' | 'published_on'> | null;
 };
 export type EvidenceCompany = Pick<Tables<'companies'>, 'id' | 'name' | 'industry' | 'sector' | 'subsector' | 'country' | 'website'
-  | 'employees_min' | 'employees_max' | 'revenue_usd_min' | 'revenue_usd_max' | 'israel_connection' | 'export_proof' | 'markets'> & {
+  | 'employees_min' | 'employees_max' | 'revenue_usd_min' | 'revenue_usd_max' | 'israel_connection' | 'export_proof' | 'markets' | 'description'
+  | 'customer_markets' | 'brief'> & {
   /** Entries of the lists the company is on: excluded by YMT (kind "company"), or on SHEPHA's list. */
   excluded: Pick<Tables<'exclusions'>, 'id' | 'kind'>[];
   /** Every person of the company: confirmed, suggested and dismissed. */
@@ -190,7 +191,7 @@ export const EVIDENCE_COLUMNS = `id, company_id, status, owner_id, origin, targe
   template:search_templates(id, code, name),
   version:search_template_versions(id, version, service_codes),
   company:companies(id, name, industry, sector, subsector, country, website, employees_min, employees_max, revenue_usd_min, revenue_usd_max,
-    israel_connection, export_proof, markets,
+    israel_connection, export_proof, markets, description, customer_markets, brief,
     excluded:exclusions(id, kind),
     contacts(*),
     facts:evidence_facts(id, field, value, quote, checked_at, source:evidence_sources(url, published_on)))`;
