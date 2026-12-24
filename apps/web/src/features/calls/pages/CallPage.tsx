@@ -10,13 +10,15 @@ import { logActivity } from '@/features/activities/index.ts';
 import { useProfile } from '@/features/auth/index.ts';
 import { ScheduleMeetingDialog } from '@/features/meetings/components/MeetingDialog.tsx';
 import { useMeetingText } from '@/features/meetings/components/meetingText.ts';
+import { updateContact } from '@/features/contacts/index.ts';
 import { completeMeeting } from '@/features/meetings/index.ts';
 import { TaskDialog } from '@/features/tasks/components/TaskDialog.tsx';
 import { useI18n, type StringKey } from '@/shared/i18n/index.ts';
 import { addDays, todayUtc } from '@/shared/lib/days.ts';
+import { useAction } from '@/shared/lib/useAction.ts';
 import { ButtonLink, Button, EmptyState, ErrorBox, Notice, PageBody, PageHeader, SkeletonRows, useConfirm, useToast } from '@/shared/ui/index.ts';
 import { callPrepQuery, callPrepWriter, callToolPageQuery, callToolQuery, prepMeetingQuery, type CallPrep } from '../api.ts';
-import { isHeldNow, meetingMessage, openMessage, type CallOutcome, type FrameMessage } from '../bridge.ts';
+import { contactCorrection, isHeldNow, meetingMessage, openMessage, type CallOutcome, type ContactCorrection, type FrameMessage } from '../bridge.ts';
 import { CallToolFrame } from '../components/CallToolFrame.tsx';
 import { createSaver, type SaveStatus } from '../saver.ts';
 
@@ -47,6 +49,28 @@ function AfterCall({ prep, outcome, onDone }: { prep: CallPrep; outcome: CallOut
   );
 }
 
+/** Details of the person that were corrected on the call, for someone to put on the card (rule R-CALL-09). */
+function CorrectContact({ correction, onDone }: { correction: ContactCorrection; onDone: () => void }) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const update = useAction(updateContact, { invalidates: [['contacts'], ['companies'], ['leads']] });
+  async function onUpdate() {
+    if (await update.run(correction.id, correction.changes) === undefined) return;
+    toast({ tone: 'success', title: t('calls.contact.updated') });
+    onDone();
+  }
+  return (
+    <Notice tone="signal" className="m-3">
+      <span className="block">{t('calls.contact.changed', { name: correction.name })} <bdi>{Object.values(correction.changes).join(' · ')}</bdi></span>
+      {update.error && <span role="alert" className="block text-danger-fg">{update.error}</span>}
+      <span className="mt-2 flex gap-2">
+        <Button size="sm" loading={update.busy} onClick={() => { void onUpdate(); }}>{t('calls.contact.update')}</Button>
+        <Button size="sm" variant="ghost" onClick={onDone}>{t('calls.contact.leave')}</Button>
+      </span>
+    </Notice>
+  );
+}
+
 function CallRecord({ prep, page, onReload }: { prep: CallPrep; page: string; onReload: () => void }) {
   const { t } = useI18n();
   const profile = useProfile();
@@ -58,6 +82,7 @@ function CallRecord({ prep, page, onReload }: { prep: CallPrep; page: string; on
   const meeting = card.data;
   const update = useMemo(() => (meeting === undefined ? undefined : meetingMessage(meeting)), [meeting]);
   const [outcome, setOutcome] = useState<CallOutcome | null>(null);
+  const [correction, setCorrection] = useState<ContactCorrection | null>(null);
   const [status, setStatus] = useState<SaveStatus>('saved');
   const state = useRef(prep.state);
   const summarised = useRef(prep.summarised_at !== null);
@@ -66,8 +91,16 @@ function CallRecord({ prep, page, onReload }: { prep: CallPrep; page: string; on
   // Leaving the page, or the window going to the background, does not wait for the pause.
   useEffect(() => {
     const onHide = () => { if (document.visibilityState === 'hidden') void saver.flush(); };
+    // Closing the tab before the last answers are saved asks first.
+    const onClose = (event: BeforeUnloadEvent) => {
+      if (!saver.pending()) return;
+      void saver.flush();
+      event.preventDefault();
+    };
     document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('beforeunload', onClose);
     return () => {
+      window.removeEventListener('beforeunload', onClose);
       document.removeEventListener('visibilitychange', onHide);
       void saver.flush();
     };
@@ -95,6 +128,7 @@ function CallRecord({ prep, page, onReload }: { prep: CallPrep; page: string; on
     for (const queryKey of [['activities'], ['leads'], ['companies'], ['meetings'], ['call_preps', 'meeting']]) void queryClient.invalidateQueries({ queryKey });
     if (held) toast({ tone: 'success', title: t('calls.meetingSummarised') });
     setOutcome(message.outcome);
+    setCorrection(contactCorrection(prep, message.person));
     return 'saved' as const;
   }
 
@@ -126,6 +160,7 @@ function CallRecord({ prep, page, onReload }: { prep: CallPrep; page: string; on
             <Button size="sm" className="mt-2" onClick={onReload}>{t('calls.reload')}</Button>
           </Notice>
         )}
+        {correction && <CorrectContact correction={correction} onDone={() => setCorrection(null)} />}
         {outcome && <AfterCall prep={prep} outcome={outcome} onDone={() => setOutcome(null)} />}
         <div className="min-h-0 flex-1">
           <CallToolFrame title={t('calls.toolTitle', { name: prep.company.name })} html={page}

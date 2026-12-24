@@ -10,6 +10,8 @@ export interface Saver {
   push: (changes: CallChanges) => void;
   /** Writes what waits now. */
   flush: () => Promise<void>;
+  /** Whether something written is not in the CRM yet and still may get there. */
+  pending: () => boolean;
 }
 
 export function createSaver(save: SaveCall, onStatus: (status: SaveStatus) => void, { delayMs = 1500, retryMs = 5000 } = {}): Saver {
@@ -58,5 +60,6 @@ export function createSaver(save: SaveCall, onStatus: (status: SaveStatus) => vo
       later(delayMs);
     },
     flush,
+    pending: () => !stopped && (waiting !== null || running !== null),
   };
 }

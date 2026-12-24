@@ -89,6 +89,7 @@ function Row({ item, section, first, showPerson, onTaskDone }: RowProps) {
         <Person item={item} show={showPerson} />
         <When day={item.day} section={section} />
         {toSummarize && <ButtonLink to={target} size="sm" variant={first ? 'primary' : 'secondary'}>{t('flowAction.do.summarize')}</ButtonLink>}
+        {!toSummarize && meeting.company && <ButtonLink to={`/calls/meeting/${meeting.id}`} size="sm">{t('nav.calls')}</ButtonLink>}
       </li>
     );
   }
@@ -127,6 +128,7 @@ function Row({ item, section, first, showPerson, onTaskDone }: RowProps) {
       <Person item={item} show={showPerson} />
       <When day={item.day} section={section} />
       {doLabel !== null && <ButtonLink to={actionTarget(card)} size="sm" variant={first ? 'primary' : 'secondary'}>{doLabel}</ButtonLink>}
+      {meetingAt !== null && <ButtonLink to={`/calls/meeting/${card.flow.next.meeting_id}`} size="sm">{t('nav.calls')}</ButtonLink>}
     </li>
   );
 }

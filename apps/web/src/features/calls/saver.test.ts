@@ -8,6 +8,21 @@ afterEach(() => { vi.useRealTimers(); });
 const at = (slide: number) => ({ state: { slide } });
 
 describe('createSaver', () => {
+  it('R-CALL-05: says while something written is not saved yet, also after a failure', async () => {
+    const save = vi.fn<SaveCall>().mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce('saved').mockResolvedValue('conflict');
+    const saver = createSaver(save, vi.fn());
+    expect(saver.pending()).toBe(false);
+    saver.push(at(1));
+    expect(saver.pending()).toBe(true);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(saver.pending()).toBe(true);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(saver.pending()).toBe(false);
+    saver.push(at(2));
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(saver.pending()).toBe(false);
+  });
+
   it('waits until the changes pause and saves only the last', async () => {
     const save = vi.fn<SaveCall>().mockResolvedValue('saved');
     const saver = createSaver(save, vi.fn());
