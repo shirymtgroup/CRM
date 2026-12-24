@@ -4,7 +4,9 @@ import { Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { answerTables, failed, fakeQuery, ok, type FakeAnswer } from '@/test/fakeQuery.ts';
 import { fakeSupabase } from '@/test/fakeSupabase.ts';
+import { resetMediaQueries, setMediaQuery } from '@/test/matchMedia.ts';
 import { renderWithProviders } from '@/test/render.tsx';
+import { PHONE_QUERY } from '@/shared/ui/index.ts';
 import { PREFS_KEY } from '../board/prefs.ts';
 import { CompaniesPage } from './CompaniesPage.tsx';
 
@@ -715,5 +717,24 @@ describe('CompaniesPage: new company', () => {
       name: 'Galil Foods', kind: 'company', industry: 'Food', country: 'Israel', website: null, employees_min: 50, employees_max: 200, revenue_usd_min: 3000000,
       revenue_usd_max: 3000000, registry_number: null,
     }]);
+  });
+});
+
+describe('on a phone', () => {
+  afterEach(resetMediaQueries);
+
+  it('shows cards instead of the wide table: status, next step and owner, and a tap opens the company', async () => {
+    setMediaQuery(PHONE_QUERY, true);
+    answerTables(TABLES());
+    renderPage();
+    const name = await screen.findByRole('button', { name: 'AquaPure Systems' });
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    const card = within(name.closest('li') as HTMLElement);
+    expect(card.getByText('Send the price list')).toBeInTheDocument();
+    expect(card.getByText('Overdue')).toBeInTheDocument();
+    expect(card.getByText('Owner: Shir Cohen')).toBeInTheDocument();
+    expect(card.getByRole('button', { name: 'Status: LinkedIn message sent' })).toBeInTheDocument();
+    await userEvent.click(name);
+    expect(await screen.findByRole('complementary', { name: /AquaPure Systems/ })).toBeInTheDocument();
   });
 });

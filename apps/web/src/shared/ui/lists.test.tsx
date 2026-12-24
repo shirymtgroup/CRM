@@ -202,11 +202,13 @@ describe('filters', () => {
   });
 
   it('scrolls sideways on a phone, or wraps when asked to', () => {
-    const { container, rerender } = renderWithProviders(<FilterBar><span>One</span></FilterBar>);
-    expect(container.firstElementChild).toHaveClass('max-md:overflow-x-auto');
-    rerender(<FilterBar wrap><span>One</span></FilterBar>);
-    expect(container.firstElementChild).toHaveClass('flex-wrap');
-    expect(container.firstElementChild).not.toHaveClass('max-md:overflow-x-auto');
+    const { rerender } = renderWithProviders(<FilterBar end={<b>Views</b>}><span>One</span></FilterBar>);
+    // The filters and the view controls are two rows, each scrolling on its own.
+    expect(screen.getByText('One').parentElement).toHaveClass('max-md:overflow-x-auto');
+    expect(screen.getByText('Views').parentElement).toHaveClass('max-md:overflow-x-auto');
+    rerender(<FilterBar wrap end={<b>Views</b>}><span>One</span></FilterBar>);
+    expect(screen.getByText('One').parentElement).toHaveClass('flex-wrap');
+    expect(screen.getByText('Views').parentElement).not.toHaveClass('max-md:overflow-x-auto');
   });
 
   it('a chip is dashed until set, picks a value from its menu and clears', async () => {

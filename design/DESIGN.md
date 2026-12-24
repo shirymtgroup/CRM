@@ -361,7 +361,7 @@ Removed: the floating sign-in logo, the pulsing step dot, the section flash (the
 |---|---|---|
 | `AppFrame` | The shell: sidebar on the canvas, content sheet (white, 14px radius, 8px from the window edge), phone top bar and tab bar | Wide, compact (icon rail), phone |
 | `DataTable` | Dense table: sticky header (34px), 44px rows, sortable headers (`aria-sort`), optional group rows (sticky under the header, collapsible), row selection, row actions that appear on hover or focus at the end of the row, a whole-row click target, keyboard row navigation (`J`/`K`, `Enter`). Cells truncate with a tooltip, never wrap. Columns carry a `priority`; on a phone only priority-1 columns show and each row becomes two lines | Loading (8 skeleton rows), empty (`EmptyState` in the body), error (`ErrorBox` with Retry), selected row (`--selected` + 2px primary start edge) |
-| `FilterBar`, `FilterChip` | One row under the header bar: search field, filter chips, a spacer, view controls. A chip is dashed and grey when unset ("+ Market"), solid blue with its value when set; clicking opens a small menu | Scrolls sideways on a phone |
+| `FilterBar`, `FilterChip` | One row under the header bar: search field, filter chips, a spacer, view controls. A chip is dashed and grey when unset ("+ Market"), solid blue with its value when set; clicking opens a small menu | On a phone the filters scroll sideways in one row and the view controls have their own row under it; `wrap` wraps everything instead |
 | `SegmentedControl` | Sunken track with a raised selected segment, 26px segments; for 2–4 exclusive views | With counts; `radiogroup` semantics |
 | `SplitView` | Master list (380px; 320 in compact) and a detail pane, each scrolling on its own. On a phone the list is the page and the detail is a pushed page with a back link | Empty selection shows the first item |
 | `QueueItem` | A row of the master list: title line (name, tier, score or time), two-line summary, meta line with badges | Selected, unread (bold title), agent-written |
@@ -668,7 +668,8 @@ Made to be shown in the weekly meeting: one card, at most 768px wide, one compan
 - **New company dialog.** Name, sector, country (required); website; "More details" (employees, revenue, registry
   number). Primary: Create, then the company page opens. A duplicate found by name key or domain shows inline with a
   link to the existing company before saving.
-- **Phone.** Company and Status only.
+- **Phone.** The groups hold cards instead of the table: name, owner, next step with its date, and the status, which is
+  changed on the card. A tap opens the company. Selecting several and sorting stay on the wide screen.
 - **States.** As `DataTable`. Empty: "No companies yet" with "New company".
 
 ### 7.9 Company page (`/companies/:id`) · prototype `company.html`

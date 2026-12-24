@@ -185,7 +185,7 @@ export function TasksPage() {
   return (
     <PageBody layout="flush">
       <PageHeader title={t('nav.tasks')} actions={newTask} />
-      <FilterBar>
+      <FilterBar wrap>
         <SegmentedControl label={t('tasks.view')} value={view} onChange={(next) => change({ view: next === 'mine' ? null : next, who: next === 'mine' ? null : person })}
           options={TASK_VIEWS.map((key) => ({ key, label: t(`tasks.view.${key}`) }))} />
         {view !== 'mine' && (
