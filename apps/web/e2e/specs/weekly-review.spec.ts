@@ -27,8 +27,10 @@ test('a company that fits enters the lead flow, and every screen shows it with t
   const nav = page.getByRole('navigation').first();
   // The other screens are opened first, so that they hold what was true before the decision.
   await page.goto('/flow');
-  await expect(page.getByRole('region', { name: 'Where they stand' }).or(page.getByRole('main')).first()).toBeVisible();
-  await expect(page.getByRole('link', { name: /AquaPure Systems/ })).toHaveCount(0);
+  const notStarted = page.getByRole('region', { name: 'Where the leads stand' }).getByRole('button', { name: /^Not started/ });
+  await notStarted.click();
+  await expect(page.getByRole('row', { name: /Hermon Analytics/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /AquaPure Systems/ })).toHaveCount(0);
   await nav.getByRole('link', { name: /^Review/ }).click();
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'AquaPure Systems' })).toBeVisible();
@@ -36,7 +38,8 @@ test('a company that fits enters the lead flow, and every screen shows it with t
   await page.getByRole('button', { name: 'Dana Mizrahi', exact: true }).click();
   await page.getByRole('status').getByRole('button', { name: 'Open the lead flow' }).click();
   await expect(page).toHaveURL(/\/flow$/);
-  await expect(page.getByRole('link', { name: /AquaPure Systems/ })).toBeVisible();
+  await notStarted.click();
+  await expect(page.getByRole('row', { name: /AquaPure Systems/ })).toBeVisible();
   expect(backend.db.get('companies', IDS.companies.aquapure)).toMatchObject({ outreach_owner_id: backend.db.get('leads', IDS.review.aquapure).owner_id });
   await nav.getByRole('link', { name: /^Companies/ }).click();
   const row = page.getByRole('row', { name: /AquaPure Systems/ });

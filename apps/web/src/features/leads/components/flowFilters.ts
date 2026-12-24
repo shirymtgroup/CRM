@@ -1,6 +1,6 @@
 // The Lead flow screen's filters and order. The filters live in the address, so a filtered view can be linked to.
 
-import { BOARD_STATUSES, COMPANY_KINDS, LEAD_FLOW_ACTIONS, type BoardStatus, type CompanyKind, type LeadFlowAction, type LeadFlowStep } from '@ymt/domain';
+import { BOARD_STATUSES, COMPANY_KINDS, type BoardStatus, type CompanyKind, type LeadFlowStep } from '@ymt/domain';
 import { needsYou } from '@/features/flow/index.ts';
 import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
 import { FLOW_GROUPS, flowGroupOf, isFlowStep, isOverdueCard, nextDayOf } from '@/features/flow/components/flowText.ts';
@@ -22,8 +22,6 @@ export interface FlowFilters {
   step: LeadFlowStep | null;
   /** The company's status, as on the companies board. */
   status: BoardStatus | null;
-  /** The lead's next action. */
-  next: LeadFlowAction | null;
   /** What the lead is missing; the overview counts them. */
   gap: FlowGap | null;
 }
@@ -51,7 +49,6 @@ export function readFilters(params: URLSearchParams): FlowFilters {
     owner: params.get('owner'),
     step: isFlowStep(step) ? step : null,
     status: BOARD_STATUSES.find((status) => status === params.get('status')) ?? null,
-    next: LEAD_FLOW_ACTIONS.find((action) => action === params.get('next')) ?? null,
     gap: FLOW_GAPS.find((gap) => gap === params.get('gap')) ?? null,
   };
 }
@@ -59,7 +56,7 @@ export function readFilters(params: URLSearchParams): FlowFilters {
 /** Whether any filter narrows the list. */
 export function isFiltered(filters: FlowFilters): boolean {
   return filters.query.trim() !== '' || filters.needsMe || filters.overdue || filters.market !== null || filters.kind !== null || filters.owner !== null || filters.step !== null
-    || filters.status !== null || filters.next !== null || filters.gap !== null;
+    || filters.status !== null || filters.gap !== null;
 }
 
 /** The card's next action waits on this person: they own it, or nobody does yet. */
@@ -78,7 +75,6 @@ export function applyFilters(cards: readonly LeadFlowBoardCard[], filters: FlowF
     if (filters.owner !== null && (card.owner_id ?? NO_OWNER) !== filters.owner) return false;
     if (filters.step !== null && card.flow.step !== filters.step) return false;
     if (filters.status !== null && card.board_status !== filters.status) return false;
-    if (filters.next !== null && card.flow.next.kind !== filters.next) return false;
     if (filters.gap !== null && !hasGap(card, filters.gap, today)) return false;
     return true;
   });
@@ -110,5 +106,7 @@ export function filterChoices(cards: readonly LeadFlowBoardCard[], locale: strin
   const markets = [...new Set(cards.map((card) => card.target_country).filter((market) => market !== ''))].sort((a, b) => a.localeCompare(b, locale));
   const owners = new Map<string, string | null>();
   for (const card of cards) owners.set(card.owner_id ?? NO_OWNER, card.owner_id === null ? null : (card.owner_name ?? card.owner_id));
-  return { markets, owners: [...owners].map(([key, name]) => ({ key, name })) };
+  const byName = (a: { name: string | null }, b: { name: string | null }) =>
+    Number(a.name === null) - Number(b.name === null) || (a.name ?? '').localeCompare(b.name ?? '', locale);
+  return { markets, owners: [...owners].map(([key, name]) => ({ key, name })).sort(byName) };
 }

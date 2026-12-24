@@ -1,80 +1,80 @@
-// The lead flow from above: how many open leads stand at each status, what comes next for them, and what they are
-// missing (rule R-FLOW-18). Leads that wait for a decision belong to Review, and closed ones to Reports: neither is counted.
+// The lead flow from above: how many open leads stand at each status and how many miss something (rule R-FLOW-18).
+// Leads that wait for a decision belong to Review, and closed ones to Reports: neither is counted.
 
-import { BOARD_STATUSES, LEAD_FLOW_ACTIONS, type BoardStatus, type LeadFlowAction } from '@ymt/domain';
+import { APPROACH_STEPS, type BoardStatus } from '@ymt/domain';
 import type { LeadFlowBoardCard } from '@/features/flow/index.ts';
 import { isOverdueCard, nextDayOf } from '@/features/flow/components/flowText.ts';
 
-export const FLOW_GAPS = ['not_approached', 'not_logged', 'no_email', 'no_date', 'overdue'] as const;
+export const FLOW_GAPS = ['not_logged', 'no_date', 'overdue'] as const;
 export type FlowGap = (typeof FLOW_GAPS)[number];
 
+/** The statuses an open lead can have, in the order of the work. */
+export const OPEN_STATUSES = [...APPROACH_STEPS, 'meeting', 'proposal'] as const satisfies readonly BoardStatus[];
+export type OpenStatus = (typeof OPEN_STATUSES)[number];
+
 const isOpen = (card: LeadFlowBoardCard): boolean => card.status === 'open';
+
+/** A status that says something was sent, with nothing recorded of it. */
+export function isNotLogged(card: LeadFlowBoardCard): boolean {
+  return card.stage === 'approach' && card.board_status !== 'not_started' && card.last_action === null;
+}
 
 /** Whether an open lead is missing this. One lead can miss several. */
 export function hasGap(card: LeadFlowBoardCard, gap: FlowGap, today: string): boolean {
   if (!isOpen(card)) return false;
-  const approach = card.stage === 'approach';
   switch (gap) {
-    case 'not_approached': return approach && card.board_status === 'not_started' && card.last_action === null;
-    case 'not_logged': return approach && card.board_status !== 'not_started' && card.last_action === null;
-    // Past the approach we already talk to someone, whatever the address book says.
-    case 'no_email': return approach && !card.contact?.email;
+    case 'not_logged': return isNotLogged(card);
     case 'no_date': return nextDayOf(card) === null;
     case 'overdue': return isOverdueCard(card, today);
   }
 }
 
-export interface OverviewRow<Key extends string> {
+export interface OverviewCount<Key extends string> {
   key: Key;
-  count: number;
-  companies: number;
-  funds: number;
-  /** How many of them each person owns, the most first. A null name is nobody. */
-  owners: { name: string | null; count: number }[];
   cards: LeadFlowBoardCard[];
+  /** How many of them each person owns, everyone in the same order. A null name is nobody. */
+  owners: { name: string | null; count: number }[];
 }
 
 export interface Overview {
   total: number;
-  /** In the order of the work. */
-  statuses: OverviewRow<BoardStatus>[];
-  /** The largest first. */
-  next: OverviewRow<LeadFlowAction>[];
-  /** The largest first: the first one is where the flow is weakest. */
-  gaps: OverviewRow<FlowGap>[];
+  /** Every status, also one without leads, so that a status keeps its place. */
+  statuses: OverviewCount<OpenStatus>[];
+  /** Only what some lead misses. */
+  gaps: OverviewCount<FlowGap>[];
 }
 
-function rowsOf<Key extends string>(keys: readonly Key[], cards: readonly LeadFlowBoardCard[], has: (card: LeadFlowBoardCard, key: Key) => boolean): OverviewRow<Key>[] {
-  return keys.flatMap((key) => {
-    const found = cards.filter((card) => has(card, key));
-    if (found.length === 0) return [];
-    const owners = new Map<string | null, number>();
-    for (const card of found) owners.set(card.owner_name, (owners.get(card.owner_name) ?? 0) + 1);
-    const funds = found.filter((card) => card.company_kind === 'fund').length;
-    return [{
-      key, cards: found, count: found.length, funds, companies: found.length - funds,
-      owners: [...owners].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
-    }];
-  });
-}
-
-export function overviewOf(cards: readonly LeadFlowBoardCard[], today: string): Overview {
+export function overviewOf(cards: readonly LeadFlowBoardCard[], today: string, locale: string): Overview {
   const open = cards.filter(isOpen);
-  const largestFirst = (a: { count: number }, b: { count: number }) => b.count - a.count;
+  const people = [...new Set(open.map((card) => card.owner_name))]
+    .sort((a, b) => Number(a === null) - Number(b === null) || (a ?? '').localeCompare(b ?? '', locale));
+  const count = <Key extends string>(key: Key, found: LeadFlowBoardCard[]): OverviewCount<Key> => ({
+    key, cards: found, owners: people.map((name) => ({ name, count: found.filter((card) => card.owner_name === name).length })),
+  });
   return {
     total: open.length,
-    statuses: rowsOf(BOARD_STATUSES, open, (card, status) => card.board_status === status),
-    next: rowsOf(LEAD_FLOW_ACTIONS, open, (card, action) => card.flow.next.kind === action).sort(largestFirst),
-    gaps: rowsOf(FLOW_GAPS, open, (card, gap) => hasGap(card, gap, today)).sort(largestFirst),
+    statuses: OPEN_STATUSES.map((status) => count(status, open.filter((card) => card.board_status === status))),
+    gaps: FLOW_GAPS.map((gap) => count(gap, open.filter((card) => hasGap(card, gap, today)))).filter((row) => row.cards.length > 0),
   };
 }
 
-/** The table with the leads behind one row: the overview's own filters, and the one the row stands for. */
-export function listHref(params: URLSearchParams, filter: 'status' | 'next' | 'gap', key: string): string {
-  const list = new URLSearchParams({ view: 'table', needs: 'all', [filter]: key });
-  for (const name of ['q', 'kind', 'market', 'owner']) {
-    const value = params.get(name);
-    if (value !== null) list.set(name, value);
-  }
-  return `/flow?${list.toString()}`;
+export type OverviewChoice = { by: 'status'; key: OpenStatus } | { by: 'gap'; key: FlowGap };
+
+/** What the list under the counts shows: what the address asks for, else the status with the most leads. */
+export function overviewChoice(overview: Overview, asked: { status: BoardStatus | null; gap: FlowGap | null }): OverviewChoice {
+  if (asked.gap !== null) return { by: 'gap', key: asked.gap };
+  const status = OPEN_STATUSES.find((item) => item === asked.status);
+  if (status !== undefined) return { by: 'status', key: status };
+  const [first, ...rest] = overview.statuses;
+  return { by: 'status', key: rest.reduce((most, row) => (row.cards.length > (most?.cards.length ?? 0) ? row : most), first)?.key ?? 'not_started' };
+}
+
+/** The leads of the choice: companies before funds, the nearest date first, those without a date last. */
+export function chosenCards(overview: Overview, choice: OverviewChoice, locale: string): LeadFlowBoardCard[] {
+  const rows: readonly OverviewCount<string>[] = choice.by === 'gap' ? overview.gaps : overview.statuses;
+  const isFund = (card: LeadFlowBoardCard) => Number(card.company_kind === 'fund');
+  // After every real date.
+  const day = (card: LeadFlowBoardCard) => nextDayOf(card) ?? '9999';
+  return [...(rows.find((row) => row.key === choice.key)?.cards ?? [])].sort((a, b) =>
+    isFund(a) - isFund(b) || day(a).localeCompare(day(b)) || a.company_name.localeCompare(b.company_name, locale) || a.id - b.id);
 }

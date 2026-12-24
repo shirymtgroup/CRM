@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTables, failed, ok } from '@/test/fakeQuery.ts';
 import { fakeSupabase } from '@/test/fakeSupabase.ts';
-import { FLOW_NOW, FLOW_ROWS, FLOW_SETTINGS } from '@/test/flowRows.ts';
+import { FLOW_NOW, FLOW_ROWS, FLOW_SETTINGS, flowRow } from '@/test/flowRows.ts';
 import { setMediaQuery } from '@/test/matchMedia.ts';
 import { renderWithProviders } from '@/test/render.tsx';
 import { FlowPage } from './FlowPage.tsx';
@@ -80,20 +80,56 @@ describe('FlowPage', () => {
     expect(companies()).toEqual(['GGalilIndia']);
   });
 
-  it('opens on the overview; a row opens the table with the leads it counts, and its chip clears', async () => {
+  it('opens on the overview: a count for each status, and the leads of the largest one', async () => {
     answers();
     renderWithProviders(<FlowPage />, { route: '/flow' });
-    const status = within(await screen.findByRole('region', { name: 'Where the leads stand' }));
-    expect(status.getByRole('link', { name: /Arava/ })).toHaveAttribute('href', '/leads/1');
-    const gaps = within(await screen.findByRole('region', { name: 'Where we get stuck' }));
-    expect(gaps.getAllByRole('link')[0]).toHaveTextContent(/^Nothing was sent yet/);
-    // The filters that the rows are there to set are not offered above them.
+    const counts = within(await screen.findByRole('region', { name: 'Where the leads stand' }));
+    expect(counts.getByRole('button', { name: /^Not started/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(counts.getByRole('button', { name: /^Not started/ })).toHaveTextContent('Not started3Dana 1Shir 2');
+    expect(companies()).toEqual(['Arava', 'Galil', 'Sharon']);
+    // The filters that the counts are there to set are not offered above them.
     expect(screen.queryByRole('button', { name: /^Needs me/ })).not.toBeInTheDocument();
-    await userEvent.click(gaps.getByRole('link', { name: /date of the next step has passed/ }));
-    expect(companies()).toEqual(['AAravaIndia']);
-    expect(screen.getByRole('radio', { name: 'Table' })).toBeChecked();
-    await userEvent.click(screen.getByRole('button', { name: 'Clear the filter: Missing' }));
-    expect(companies()).toHaveLength(5);
+  });
+
+  it('a count shows its leads under it, a second click on what is missing goes back, and the table keeps the choice', async () => {
+    answers();
+    renderWithProviders(<FlowPage />, { route: '/flow' });
+    const overdue = await screen.findByRole('button', { name: /date of the next step has passed/ });
+    await userEvent.click(overdue);
+    expect(overdue).toHaveAttribute('aria-pressed', 'true');
+    expect(companies()).toEqual(['Arava']);
+    expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
+    await userEvent.click(overdue);
+    expect(companies()).toEqual(['Arava', 'Galil', 'Sharon']);
+    await userEvent.click(screen.getByRole('button', { name: /meeting/i }));
+    expect(screen.getByText('No leads here')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Not started/ }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Table' }));
+    expect(screen.getByRole('button', { name: 'Clear the filter: Status' })).toBeInTheDocument();
+    expect(companies()).toEqual(['AAravaIndia', 'SSharonJapan', 'GGalilIndia']);
+  });
+
+  it('narrows the overview to one person, and a row opens the quick view', async () => {
+    answers();
+    renderWithProviders(<FlowPage />, { route: '/flow' });
+    await userEvent.click(await screen.findByRole('radio', { name: 'Dana' }));
+    expect(companies()).toEqual(['Sharon']);
+    await userEvent.click(screen.getByRole('radio', { name: 'Everyone' }));
+    await userEvent.click(screen.getByRole('row', { name: /Arava/ }));
+    expect(screen.getByRole('complementary', { name: 'Arava' })).toBeInTheDocument();
+    await userEvent.keyboard('j');
+    expect(screen.getByRole('complementary', { name: 'Galil' })).toBeInTheDocument();
+  });
+
+  it('shows the first eight of a long list until it is asked for all, and says what was not logged', async () => {
+    answers({ leads: ok(Array.from({ length: 10 }, (_, index) => flowRow(index + 1, `Company ${index + 10}`, { approach_step: 'linkedin_sent' }))) });
+    renderWithProviders(<FlowPage />, { route: '/flow' });
+    const all = await screen.findByRole('button', { name: 'Show all 10' });
+    expect(companies()).toHaveLength(8);
+    expect(screen.getAllByText('Nothing logged')).toHaveLength(8);
+    await userEvent.click(all);
+    expect(companies()).toHaveLength(10);
+    expect(all).not.toBeInTheDocument();
   });
 
   it('says when the filters hide everything, and clears them', async () => {
